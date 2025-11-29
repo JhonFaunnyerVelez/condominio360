@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 60" fill="none">
+  <!-- Logo placeholder para COSOLAR -->
+  <rect x="10" y="10" width="40" height="40" rx="8" fill="#1F2937"/>
+  <circle cx="30" cy="25" r="8" fill="#FBBF24"/>
+  <path d="M 22 35 L 30 30 L 38 35 L 38 42 L 22 42 Z" fill="#10B981"/>
+  <text x="60" y="35" font-family="Arial, sans-serif" font-size="24" font-weight="bold" fill="#1F2937">
+    COSOLAR
+  </text>
+  <text x="60" y="48" font-family="Arial, sans-serif" font-size="10" fill="#9CA3AF">
+    Energía Sostenible
+  </text>
+</svg>
