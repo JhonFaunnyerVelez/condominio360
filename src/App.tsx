@@ -12,6 +12,14 @@ import LoginPage from './pages/LoginPage';
 import DashboardPage from './pages/DashboardPage';
 import CotizacionesPage from './pages/CotizacionesPage';
 import CotizacionDetailPage from './pages/CotizacionDetailPage';
+import CursosPage from './pages/CursosPage';
+import ClientesPage from './pages/ClientesPage';
+import ProyectosPage from './pages/ProyectosPage';
+import ServiciosPage from './pages/ServiciosPage';
+import ProductosPage from './pages/ProductosPage';
+import CuadrillasPage from './pages/CuadrillasPage';
+import ReportesPage from './pages/ReportesPage';
+import ConfiguracionPage from './pages/ConfiguracionPage';
 
 function App() {
   // Actualizar el título de la página
@@ -31,10 +39,14 @@ function App() {
             <Route path="/" element={<DashboardPage />} />
             <Route path="/cotizaciones" element={<CotizacionesPage />} />
             <Route path="/cotizaciones/:id" element={<CotizacionDetailPage />} />
-            {/* Aquí puedes agregar más rutas protegidas */}
-            {/* <Route path="/leads" element={<LeadsPage />} /> */}
-            {/* <Route path="/clientes" element={<ClientesPage />} /> */}
-            {/* <Route path="/proyectos" element={<ProyectosPage />} /> */}
+            <Route path="/cursos" element={<CursosPage />} />
+            <Route path="/clientes" element={<ClientesPage />} />
+            <Route path="/proyectos" element={<ProyectosPage />} />
+            <Route path="/servicios" element={<ServiciosPage />} />
+            <Route path="/productos" element={<ProductosPage />} />
+            <Route path="/cuadrillas" element={<CuadrillasPage />} />
+            <Route path="/reportes" element={<ReportesPage />} />
+            <Route path="/configuracion" element={<ConfiguracionPage />} />
           </Route>
         </Route>
 

@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import { APP_CONFIG } from '../config/branding';
 import { useAuth } from '../contexts/AuthContext';
 import { getAllLeadsAndQuotes, formatDate, getClientName, type LeadOrQuote } from '../services/dataService';
 import { TrendingUp, Users, FileText, Clock, Calendar } from 'lucide-react';
@@ -21,10 +20,10 @@ export default function DashboardPage() {
         setLoading(true);
         setError(null);
         console.log('🔄 Cargando datos para organización:', user.organizationId);
-        
+
         const result = await getAllLeadsAndQuotes(user.organizationId);
         setData(result);
-        
+
         console.log('✅ Datos cargados exitosamente:', result.length, 'registros');
       } catch (err) {
         console.error('❌ Error al cargar datos:', err);
@@ -46,11 +45,11 @@ export default function DashboardPage() {
           </h1>
           <p className="text-gray-500 dark:text-gray-400 flex items-center gap-2">
             <Calendar className="w-4 h-4" />
-            {new Date().toLocaleDateString('es-ES', { 
-              weekday: 'long', 
-              year: 'numeric', 
-              month: 'long', 
-              day: 'numeric' 
+            {new Date().toLocaleDateString('es-ES', {
+              weekday: 'long',
+              year: 'numeric',
+              month: 'long',
+              day: 'numeric'
             })}
           </p>
         </div>
@@ -149,8 +148,8 @@ export default function DashboardPage() {
                 </thead>
                 <tbody className="bg-white dark:bg-gray-900 divide-y divide-gray-100 dark:divide-gray-800">
                   {data.map((item) => (
-                    <tr 
-                      key={item.id} 
+                    <tr
+                      key={item.id}
                       className="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors cursor-pointer"
                     >
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
@@ -174,13 +173,12 @@ export default function DashboardPage() {
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                          item.estado === 'pendiente' 
+                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${item.estado === 'pendiente'
                             ? 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300'
                             : item.estado === 'completado' || item.estado === 'cerrado'
-                            ? 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300'
-                            : 'bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-300'
-                        }`}>
+                              ? 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300'
+                              : 'bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-300'
+                          }`}>
                           {item.estado.charAt(0).toUpperCase() + item.estado.slice(1)}
                         </span>
                       </td>
@@ -229,9 +227,8 @@ function StatCard({ title, value, icon: Icon, color, trend }: StatCardProps) {
             {value}
           </p>
           {trend && (
-            <p className={`text-sm mt-2 font-medium ${
-              trend.startsWith('+') ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
-            }`}>
+            <p className={`text-sm mt-2 font-medium ${trend.startsWith('+') ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
+              }`}>
               {trend} vs mes anterior
             </p>
           )}

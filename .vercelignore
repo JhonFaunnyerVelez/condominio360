@@ -1,0 +1,13 @@
+node_modules
+.git
+.env.local
+.env.*.local
+*.log
+.DS_Store
+dist
+.vercel
+coverage
+.vscode
+*.md
+!README.md
+scripts

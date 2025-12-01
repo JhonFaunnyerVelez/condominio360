@@ -5,7 +5,8 @@ import {
   updateCotizacionEstado,
   deleteCotizacion,
   isToday,
-  formatCotizacionDate,
+  formatCurrency,
+  getWhatsAppUrl,
   type Cotizacion,
 } from '../services/cotizacionesService';
 import {
@@ -15,6 +16,9 @@ import {
   Sparkles,
   ChevronLeft,
   ChevronRight,
+  MessageCircle,
+  FileCheck,
+  Zap,
 } from 'lucide-react';
 
 export default function CotizacionesPage() {
@@ -102,7 +106,7 @@ export default function CotizacionesPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-2">
             Cotizaciones
@@ -111,9 +115,34 @@ export default function CotizacionesPage() {
             Gestiona todas las cotizaciones de tus clientes
           </p>
         </div>
-        <div className="bg-white dark:bg-gray-900 rounded-xl px-6 py-3 border border-gray-200 dark:border-gray-800">
-          <p className="text-sm text-gray-500 dark:text-gray-400">Total</p>
-          <p className="text-3xl font-bold text-gray-900 dark:text-white">{cotizaciones.length}</p>
+      </div>
+
+      {/* Stats Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+        <div className="bg-white dark:bg-slate-800 rounded-xl px-6 py-4 border border-slate-200 dark:border-slate-700 shadow-sm">
+          <p className="text-sm text-slate-600 dark:text-slate-400 mb-1">Total Cotizaciones</p>
+          <p className="text-3xl font-bold text-slate-900 dark:text-white">{cotizaciones.length}</p>
+        </div>
+        <div className="bg-gradient-to-br from-yellow-50 to-orange-50 dark:from-yellow-900/30 dark:to-orange-900/30 rounded-xl px-6 py-4 border border-yellow-300 dark:border-yellow-700 shadow-sm">
+          <div className="flex items-center gap-2 mb-1">
+            <Sparkles className="w-4 h-4 text-yellow-600 dark:text-yellow-300" />
+            <p className="text-sm text-yellow-800 dark:text-yellow-200 font-medium">Nuevas Hoy</p>
+          </div>
+          <p className="text-3xl font-bold text-yellow-900 dark:text-yellow-50">
+            {cotizaciones.filter(c => isToday(c.creadoEn)).length}
+          </p>
+        </div>
+        <div className="bg-gradient-to-br from-orange-50 to-red-50 dark:from-orange-900/30 dark:to-red-900/30 rounded-xl px-6 py-4 border border-orange-300 dark:border-orange-700 shadow-sm">
+          <p className="text-sm text-orange-800 dark:text-orange-200 font-medium mb-1">Pendientes</p>
+          <p className="text-3xl font-bold text-orange-900 dark:text-orange-50">
+            {cotizaciones.filter(c => c.estado === 'pendiente').length}
+          </p>
+        </div>
+        <div className="bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-900/30 dark:to-emerald-900/30 rounded-xl px-6 py-4 border border-green-300 dark:border-green-700 shadow-sm">
+          <p className="text-sm text-green-800 dark:text-green-200 font-medium mb-1">Terminadas</p>
+          <p className="text-3xl font-bold text-green-900 dark:text-green-50">
+            {cotizaciones.filter(c => c.estado === 'terminado').length}
+          </p>
         </div>
       </div>
 
@@ -125,7 +154,7 @@ export default function CotizacionesPage() {
       )}
 
       {/* Tabla de Cotizaciones */}
-      <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800 overflow-hidden">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
         {cotizaciones.length === 0 ? (
           <div className="p-16 text-center">
             <FileText className="w-16 h-16 text-gray-300 dark:text-gray-700 mx-auto mb-4" />
@@ -136,56 +165,91 @@ export default function CotizacionesPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-gray-50 dark:bg-gray-800/50">
+              <thead className="bg-slate-100 dark:bg-slate-800">
                 <tr>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
                     Cliente
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">
-                    Fecha
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                    Consumo / Potencia
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">
-                    Presupuesto
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                    Inversión
                   </th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                    Ahorro Mensual
+                  </th>
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
                     Estado
                   </th>
-                  <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">
+                  <th className="px-6 py-4 text-right text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
                     Acciones
                   </th>
                 </tr>
               </thead>
-              <tbody className="bg-white dark:bg-gray-900 divide-y divide-gray-100 dark:divide-gray-800">
+              <tbody className="bg-white dark:bg-slate-900 divide-y divide-slate-200 dark:divide-slate-700">
                 {currentCotizaciones.map((cotizacion) => (
                   <tr
                     key={cotizacion.id}
-                    className="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors"
+                    className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
                   >
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
-                        <div>
-                          <p className="font-medium text-gray-900 dark:text-white">
-                            {cotizacion.clienteNombre}
-                          </p>
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2">
+                            <p className="font-medium text-gray-900 dark:text-white">
+                              {cotizacion.nombreCliente}
+                            </p>
+                            {isToday(cotizacion.creadoEn) && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-gradient-to-r from-yellow-400 to-orange-400 text-white">
+                                <Sparkles className="w-3 h-3" />
+                                Nueva
+                              </span>
+                            )}
+                          </div>
                           <p className="text-sm text-gray-500 dark:text-gray-400">
-                            {cotizacion.clienteEmail}
+                            {cotizacion.emailCliente}
                           </p>
+                          {cotizacion.telefonoCliente && (
+                            <p className="text-xs text-gray-400 dark:text-gray-500">
+                              📱 {cotizacion.telefonoCliente}
+                            </p>
+                          )}
                         </div>
-                        {isToday(cotizacion.createdAt) && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-gradient-to-r from-yellow-400 to-orange-400 text-white">
-                            <Sparkles className="w-3 h-3" />
-                            Nueva
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="text-sm">
+                        <p className="font-medium text-gray-900 dark:text-white">
+                          {cotizacion.datosFactura?.consumoKwh || 'N/A'} kWh/mes
+                        </p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
+                          <Zap className="w-3 h-3" />
+                          {cotizacion.cotizacion?.potenciaRecomendadaTexto || 'N/A'}
+                        </p>
+                        {cotizacion.pdfFactura && (
+                          <span className="inline-flex items-center gap-1 mt-1 text-xs text-purple-600 dark:text-purple-400">
+                            <FileCheck className="w-3 h-3" />
+                            Con factura
                           </span>
                         )}
                       </div>
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-400">
-                      {formatCotizacionDate(cotizacion.createdAt)}
+                    <td className="px-6 py-4">
+                      <p className="text-sm font-bold text-green-600 dark:text-green-400">
+                        {formatCurrency(cotizacion.cotizacion?.costos?.total)}
+                      </p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                        ROI: {cotizacion.cotizacion?.ahorros?.retornoInversionTexto || 'N/A'}
+                      </p>
                     </td>
-                    <td className="px-6 py-4 text-sm font-medium text-gray-900 dark:text-white">
-                      {cotizacion.presupuesto
-                        ? `$${cotizacion.presupuesto.toLocaleString('es-CO')}`
-                        : 'N/A'}
+                    <td className="px-6 py-4">
+                      <p className="text-sm font-medium text-blue-600 dark:text-blue-400">
+                        {formatCurrency(cotizacion.cotizacion?.ahorros?.ahorroMensual)}
+                      </p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                        {cotizacion.cotizacion?.ahorros?.reduccionEnergia || '0%'} reducción
+                      </p>
                     </td>
                     <td className="px-6 py-4">
                       <select
@@ -197,7 +261,7 @@ export default function CotizacionesPage() {
                           )
                         }
                         disabled={updatingId === cotizacion.id}
-                        className="text-sm rounded-lg border-0 bg-transparent font-medium cursor-pointer focus:ring-2 focus:ring-primary"
+                        className="text-sm rounded-lg px-3 py-1.5 font-medium cursor-pointer focus:ring-2 focus:ring-primary bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100"
                       >
                         <option value="pendiente">⏰ Pendiente</option>
                         <option value="en_revision">🔍 En Revisión</option>
@@ -206,16 +270,53 @@ export default function CotizacionesPage() {
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center justify-end gap-2">
+                        {/* Botón Ver Factura - Siempre visible */}
+                        {cotizacion.pdfFactura ? (
+                          <a
+                            href={cotizacion.pdfFactura}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="p-2 text-purple-600 dark:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-900/30 rounded-lg transition-colors border border-purple-300 dark:border-purple-700"
+                            title="Ver factura PDF"
+                          >
+                            <FileCheck className="w-5 h-5" />
+                          </a>
+                        ) : (
+                          <button
+                            disabled
+                            className="p-2 text-slate-300 dark:text-slate-600 rounded-lg cursor-not-allowed opacity-50"
+                            title="Sin factura adjunta"
+                          >
+                            <FileCheck className="w-5 h-5" />
+                          </button>
+                        )}
+                        
+                        {/* Botón WhatsApp */}
+                        {cotizacion.telefonoCliente && (
+                          <a
+                            href={getWhatsAppUrl(cotizacion.telefonoCliente, cotizacion.nombreCliente, cotizacion.id)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="p-2 text-green-600 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/30 rounded-lg transition-colors"
+                            title="Contactar por WhatsApp"
+                          >
+                            <MessageCircle className="w-5 h-5" />
+                          </a>
+                        )}
+                        
+                        {/* Botón Ver Detalle */}
                         <button
                           onClick={() => handleViewDetail(cotizacion.id)}
-                          className="p-2 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
-                          title="Ver detalle"
+                          className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-lg transition-colors"
+                          title="Ver detalle completo"
                         >
                           <Eye className="w-5 h-5" />
                         </button>
+                        
+                        {/* Botón Eliminar */}
                         <button
-                          onClick={() => handleDelete(cotizacion.id, cotizacion.clienteNombre)}
-                          className="p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
+                          onClick={() => handleDelete(cotizacion.id, cotizacion.nombreCliente)}
+                          className="p-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg transition-colors"
                           title="Eliminar"
                         >
                           <Trash2 className="w-5 h-5" />
@@ -232,19 +333,19 @@ export default function CotizacionesPage() {
 
       {/* Paginación */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800 px-6 py-4">
-          <div className="text-sm text-gray-600 dark:text-gray-400">
-            Mostrando <span className="font-medium text-gray-900 dark:text-white">{startIndex + 1}</span> a{' '}
-            <span className="font-medium text-gray-900 dark:text-white">{Math.min(endIndex, cotizaciones.length)}</span> de{' '}
-            <span className="font-medium text-gray-900 dark:text-white">{cotizaciones.length}</span> cotizaciones
+        <div className="flex items-center justify-between bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 px-6 py-4">
+          <div className="text-sm text-slate-600 dark:text-slate-400">
+            Mostrando <span className="font-medium text-slate-900 dark:text-white">{startIndex + 1}</span> a{' '}
+            <span className="font-medium text-slate-900 dark:text-white">{Math.min(endIndex, cotizaciones.length)}</span> de{' '}
+            <span className="font-medium text-slate-900 dark:text-white">{cotizaciones.length}</span> cotizaciones
           </div>
           <div className="flex items-center gap-2">
             <button
               onClick={() => goToPage(currentPage - 1)}
               disabled={currentPage === 1}
-              className="p-2 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="p-2 rounded-lg border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
-              <ChevronLeft className="w-5 h-5 text-gray-600 dark:text-gray-400" />
+              <ChevronLeft className="w-5 h-5 text-slate-600 dark:text-slate-300" />
             </button>
             
             <div className="flex gap-1">
@@ -255,7 +356,7 @@ export default function CotizacionesPage() {
                   className={`px-4 py-2 rounded-lg font-medium transition-colors ${
                     currentPage === page
                       ? 'bg-primary text-white'
-                      : 'text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
                   }`}
                 >
                   {page}
@@ -266,9 +367,9 @@ export default function CotizacionesPage() {
             <button
               onClick={() => goToPage(currentPage + 1)}
               disabled={currentPage === totalPages}
-              className="p-2 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="p-2 rounded-lg border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
-              <ChevronRight className="w-5 h-5 text-gray-600 dark:text-gray-400" />
+              <ChevronRight className="w-5 h-5 text-slate-600 dark:text-slate-300" />
             </button>
           </div>
         </div>

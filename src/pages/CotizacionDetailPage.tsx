@@ -5,6 +5,8 @@ import {
   updateCotizacionEstado,
   deleteCotizacion,
   formatCotizacionDate,
+  formatCurrency,
+  getWhatsAppUrl,
   type Cotizacion,
 } from '../services/cotizacionesService';
 import {
@@ -12,15 +14,18 @@ import {
   User,
   Mail,
   Phone,
-  MapPin,
-  Zap,
-  DollarSign,
   FileText,
   Calendar,
   Trash2,
   CheckCircle,
   Clock,
   AlertCircle,
+  MessageCircle,
+  Zap,
+  DollarSign,
+  TrendingUp,
+  FileCheck,
+  Download,
 } from 'lucide-react';
 
 export default function CotizacionDetailPage() {
@@ -143,13 +148,26 @@ export default function CotizacionDetailPage() {
           <ArrowLeft className="w-5 h-5" />
           Volver a cotizaciones
         </button>
-        <button
-          onClick={handleDelete}
-          className="flex items-center gap-2 px-4 py-2 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-xl hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors"
-        >
-          <Trash2 className="w-5 h-5" />
-          Eliminar
-        </button>
+        <div className="flex gap-3">
+          {cotizacion.telefonoCliente && (
+            <a
+              href={getWhatsAppUrl(cotizacion.telefonoCliente, cotizacion.nombreCliente, cotizacion.id)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 px-4 py-2 bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400 rounded-xl hover:bg-green-100 dark:hover:bg-green-900/30 transition-colors"
+            >
+              <MessageCircle className="w-5 h-5" />
+              WhatsApp
+            </a>
+          )}
+          <button
+            onClick={handleDelete}
+            className="flex items-center gap-2 px-4 py-2 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-xl hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors"
+          >
+            <Trash2 className="w-5 h-5" />
+            Eliminar
+          </button>
+        </div>
       </div>
 
       {/* Título y Estado */}
@@ -161,7 +179,7 @@ export default function CotizacionDetailPage() {
             </h1>
             <p className="text-gray-500 dark:text-gray-400 flex items-center gap-2">
               <Calendar className="w-4 h-4" />
-              {formatCotizacionDate(cotizacion.createdAt)}
+              {formatCotizacionDate(cotizacion.creadoEn)}
             </p>
           </div>
           <div className={`flex items-center gap-2 px-4 py-2 rounded-xl ${estadoInfo.color}`}>
@@ -216,58 +234,219 @@ export default function CotizacionDetailPage() {
         </div>
       </div>
 
-      {/* Información del Cliente */}
-      <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800 p-8">
-        <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
-          Información del Cliente
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <InfoItem icon={User} label="Nombre" value={cotizacion.clienteNombre} />
-          <InfoItem icon={Mail} label="Email" value={cotizacion.clienteEmail} />
-          <InfoItem icon={Phone} label="Teléfono" value={cotizacion.clienteTelefono || 'N/A'} />
-          <InfoItem icon={MapPin} label="Dirección" value={cotizacion.clienteDireccion || 'N/A'} />
-        </div>
-      </div>
-
-      {/* Detalles de la Cotización */}
-      <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800 p-8">
-        <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
-          Detalles de la Cotización
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <InfoItem
-            icon={Zap}
-            label="Potencia Requerida"
-            value={cotizacion.potenciaRequerida ? `${cotizacion.potenciaRequerida} kW` : 'N/A'}
-          />
-          <InfoItem
-            icon={FileText}
-            label="Tipo de Instalación"
-            value={cotizacion.tipoInstalacion || 'N/A'}
-          />
-          <InfoItem
-            icon={DollarSign}
-            label="Presupuesto"
-            value={
-              cotizacion.presupuesto
-                ? `$${cotizacion.presupuesto.toLocaleString('es-CO')}`
-                : 'N/A'
-            }
-            highlight
-          />
+      {/* Grid de 2 columnas */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Información del Cliente */}
+        <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800 p-6">
+          <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
+            <User className="w-5 h-5" />
+            Información del Cliente
+          </h2>
+          <div className="space-y-3">
+            <InfoItem icon={User} label="Nombre" value={cotizacion.nombreCliente} />
+            <InfoItem icon={Mail} label="Email" value={cotizacion.emailCliente} />
+            {cotizacion.telefonoCliente && (
+              <InfoItem icon={Phone} label="Teléfono" value={cotizacion.telefonoCliente} />
+            )}
+            {cotizacion.documento && (
+              <InfoItem icon={FileText} label="Documento" value={cotizacion.documento} />
+            )}
+          </div>
         </div>
 
-        {cotizacion.descripcion && (
-          <div className="mt-6 pt-6 border-t border-gray-100 dark:border-gray-800">
-            <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-              Descripción
-            </label>
-            <p className="text-gray-600 dark:text-gray-400 leading-relaxed">
-              {cotizacion.descripcion}
-            </p>
+        {/* Factura PDF */}
+        {cotizacion.pdfFactura && (
+          <div className="bg-gradient-to-br from-purple-50 to-blue-50 dark:from-purple-900/10 dark:to-blue-900/10 rounded-2xl shadow-sm border border-purple-200 dark:border-purple-800 p-6">
+            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
+              <FileCheck className="w-5 h-5 text-purple-600" />
+              Factura Adjunta
+            </h2>
+            <div className="space-y-4">
+              {cotizacion.metadata && (
+                <div className="text-sm text-gray-600 dark:text-gray-400">
+                  <p><strong>Archivo:</strong> {cotizacion.metadata.archivo}</p>
+                  <p><strong>Tamaño:</strong> {(cotizacion.metadata.tamano / 1024).toFixed(2)} KB</p>
+                </div>
+              )}
+              <a
+                href={cotizacion.pdfFactura}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center gap-2 w-full py-3 px-4 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-medium transition-colors"
+              >
+                <Download className="w-5 h-5" />
+                Ver / Descargar Factura PDF
+              </a>
+            </div>
           </div>
         )}
       </div>
+
+      {/* Datos de la Factura */}
+      {cotizacion.datosFactura && (
+        <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800 p-6">
+          <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">
+            Datos de la Factura Actual
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <StatBox
+              label="Consumo Mensual"
+              value={`${cotizacion.datosFactura.consumoKwh} kWh`}
+              icon={Zap}
+              color="blue"
+            />
+            <StatBox
+              label="Costo Total"
+              value={formatCurrency(cotizacion.datosFactura.costoTotal)}
+              icon={DollarSign}
+              color="red"
+            />
+            <StatBox
+              label="Alumbrado Público"
+              value={formatCurrency(cotizacion.datosFactura.alumbradoPublico)}
+              icon={FileText}
+              color="gray"
+            />
+          </div>
+          {cotizacion.datosFactura.periodo && (
+            <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">
+              <strong>Período:</strong> {cotizacion.datosFactura.periodo}
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* Resumen de la Cotización Solar */}
+      {cotizacion.cotizacion && (
+        <>
+          <div className="bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-900/10 dark:to-emerald-900/10 rounded-2xl shadow-sm border border-green-200 dark:border-green-800 p-6">
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
+              💡 Propuesta de Sistema Solar
+            </h2>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+              <StatBox
+                label="Potencia Recomendada"
+                value={cotizacion.cotizacion.potenciaRecomendadaTexto || 'N/A'}
+                icon={Zap}
+                color="yellow"
+              />
+              <StatBox
+                label="Inversión Total"
+                value={formatCurrency(cotizacion.cotizacion.costos?.total)}
+                icon={DollarSign}
+                color="green"
+                highlight
+              />
+              <StatBox
+                label="Ahorro Mensual"
+                value={formatCurrency(cotizacion.cotizacion.ahorros?.ahorroMensual)}
+                icon={TrendingUp}
+                color="blue"
+              />
+              <StatBox
+                label="Retorno de Inversión"
+                value={cotizacion.cotizacion.ahorros?.retornoInversionTexto || 'N/A'}
+                icon={CheckCircle}
+                color="purple"
+              />
+            </div>
+
+            {cotizacion.cotizacion.ahorros && (
+              <div className="bg-white dark:bg-gray-800 rounded-xl p-4 mb-4">
+                <p className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+                  🎯 Reducción de Energía: {cotizacion.cotizacion.ahorros.reduccionEnergia}
+                </p>
+                <p className="text-sm text-gray-600 dark:text-gray-400">
+                  Ahorro anual estimado: <strong className="text-green-600">{formatCurrency(cotizacion.cotizacion.ahorros.ahorroAnual)}</strong>
+                </p>
+                {cotizacion.cotizacion.ahorros.notaImportante && (
+                  <p className="text-xs text-orange-600 dark:text-orange-400 mt-2">
+                    ⚠️ {cotizacion.cotizacion.ahorros.notaImportante}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {cotizacion.recomendacion && (
+              <div className="bg-blue-50 dark:bg-blue-900/20 rounded-xl p-4 border-l-4 border-blue-500">
+                <p className="text-sm text-gray-700 dark:text-gray-300">
+                  {cotizacion.recomendacion}
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* Proyecciones a Futuro */}
+          {cotizacion.cotizacion.proyecciones && (
+            <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800 p-6">
+              <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">
+                📊 Proyecciones de Ahorro
+              </h2>
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead className="bg-gray-50 dark:bg-gray-800">
+                    <tr>
+                      <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase">
+                        Período
+                      </th>
+                      <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase">
+                        Con Paneles
+                      </th>
+                      <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase">
+                        Sin Paneles
+                      </th>
+                      <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase">
+                        Ahorro
+                      </th>
+                      <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase">
+                        ROI %
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+                    {Object.entries(cotizacion.cotizacion.proyecciones).map(([periodo, datos]) => (
+                      <tr key={periodo} className="hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                        <td className="px-4 py-3 text-sm font-medium text-gray-900 dark:text-white">
+                          {periodo.replace('ano', 'Año ')}
+                        </td>
+                        <td className="px-4 py-3 text-sm text-right text-gray-600 dark:text-gray-400">
+                          {formatCurrency(datos.costoConPaneles)}
+                        </td>
+                        <td className="px-4 py-3 text-sm text-right text-gray-600 dark:text-gray-400">
+                          {formatCurrency(datos.costoSinPaneles)}
+                        </td>
+                        <td className="px-4 py-3 text-sm text-right font-semibold text-green-600 dark:text-green-400">
+                          {formatCurrency(datos.ahorro)}
+                        </td>
+                        <td className="px-4 py-3 text-sm text-right font-semibold text-blue-600 dark:text-blue-400">
+                          {datos.recuperacionInversion.toFixed(1)}%
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* Notas */}
+          {cotizacion.cotizacion.notas && cotizacion.cotizacion.notas.length > 0 && (
+            <div className="bg-yellow-50 dark:bg-yellow-900/10 rounded-2xl shadow-sm border border-yellow-200 dark:border-yellow-800 p-6">
+              <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-3">
+                📝 Notas Importantes
+              </h3>
+              <ul className="space-y-2">
+                {cotizacion.cotizacion.notas.map((nota, index) => (
+                  <li key={index} className="text-sm text-gray-700 dark:text-gray-300">
+                    {nota}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }
@@ -277,19 +456,46 @@ interface InfoItemProps {
   icon: any;
   label: string;
   value: string;
+}
+
+function InfoItem({ icon: Icon, label, value }: InfoItemProps) {
+  return (
+    <div className="flex items-start gap-3">
+      <Icon className="w-5 h-5 text-gray-400 mt-0.5" />
+      <div>
+        <p className="text-xs font-medium text-gray-500 dark:text-gray-400">{label}</p>
+        <p className="text-sm font-semibold text-gray-900 dark:text-white">{value}</p>
+      </div>
+    </div>
+  );
+}
+
+// Componente auxiliar para cajas de estadísticas
+interface StatBoxProps {
+  label: string;
+  value: string;
+  icon: any;
+  color: 'blue' | 'green' | 'red' | 'yellow' | 'purple' | 'gray';
   highlight?: boolean;
 }
 
-function InfoItem({ icon: Icon, label, value, highlight }: InfoItemProps) {
+function StatBox({ label, value, icon: Icon, color, highlight }: StatBoxProps) {
+  const colorClasses = {
+    blue: 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400',
+    green: 'bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400',
+    red: 'bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400',
+    yellow: 'bg-yellow-50 dark:bg-yellow-900/20 text-yellow-600 dark:text-yellow-400',
+    purple: 'bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400',
+    gray: 'bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-400',
+  };
+
   return (
-    <div className={`p-4 rounded-xl ${highlight ? 'bg-green-50 dark:bg-green-900/10' : 'bg-gray-50 dark:bg-gray-800'}`}>
-      <div className="flex items-center gap-3 mb-2">
-        <Icon className={`w-5 h-5 ${highlight ? 'text-green-600' : 'text-gray-400'}`} />
-        <span className="text-sm font-medium text-gray-500 dark:text-gray-400">{label}</span>
+    <div className={`p-4 rounded-xl ${highlight ? 'ring-2 ring-green-500' : ''} ${colorClasses[color]}`}>
+      <div className="flex items-center gap-2 mb-2">
+        <Icon className="w-5 h-5" />
+        <p className="text-xs font-medium opacity-80">{label}</p>
       </div>
-      <p className={`text-lg font-semibold ${highlight ? 'text-green-700 dark:text-green-400' : 'text-gray-900 dark:text-white'}`}>
-        {value}
-      </p>
+      <p className="text-2xl font-bold">{value}</p>
     </div>
   );
 }
