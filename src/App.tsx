@@ -12,6 +12,8 @@ import LoginPage from './pages/LoginPage';
 import DashboardPage from './pages/DashboardPage';
 import CotizacionesPage from './pages/CotizacionesPage';
 import CotizacionDetailPage from './pages/CotizacionDetailPage';
+import AgendaPage from './pages/AgendaPage';
+import ContratosPage from './pages/ContratosPage';
 import CursosPage from './pages/CursosPage';
 import ClientesPage from './pages/ClientesPage';
 import ProyectosPage from './pages/ProyectosPage';
@@ -20,18 +22,30 @@ import ProductosPage from './pages/ProductosPage';
 import CuadrillasPage from './pages/CuadrillasPage';
 import ReportesPage from './pages/ReportesPage';
 import ConfiguracionPage from './pages/ConfiguracionPage';
+import Users from './pages/Users';
+import SetupPasswordPage from './pages/SetupPasswordPage';
+import CreatePasswordPage from './pages/CreatePasswordPage';
+import { useAuth } from './contexts/AuthContext';
 
 function App() {
+  const { needsPasswordSetup, userProfile, loading } = useAuth();
+  
   // Actualizar el título de la página
   useEffect(() => {
     document.title = APP_CONFIG.portalTitle;
   }, []);
+  
+  // Mostrar pantalla de configuración de contraseña si es necesario
+  if (!loading && needsPasswordSetup && userProfile) {
+    return <SetupPasswordPage />;
+  }
 
   return (
     <Router>
       <Routes>
-        {/* Ruta pública: Login */}
+        {/* Rutas públicas */}
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/create-password" element={<CreatePasswordPage />} />
 
         {/* Rutas protegidas */}
         <Route element={<ProtectedRoute />}>
@@ -39,6 +53,8 @@ function App() {
             <Route path="/" element={<DashboardPage />} />
             <Route path="/cotizaciones" element={<CotizacionesPage />} />
             <Route path="/cotizaciones/:id" element={<CotizacionDetailPage />} />
+            <Route path="/agenda" element={<AgendaPage />} />
+            <Route path="/contratos" element={<ContratosPage />} />
             <Route path="/cursos" element={<CursosPage />} />
             <Route path="/clientes" element={<ClientesPage />} />
             <Route path="/proyectos" element={<ProyectosPage />} />
@@ -47,6 +63,7 @@ function App() {
             <Route path="/cuadrillas" element={<CuadrillasPage />} />
             <Route path="/reportes" element={<ReportesPage />} />
             <Route path="/configuracion" element={<ConfiguracionPage />} />
+            <Route path="/usuarios" element={<Users />} />
           </Route>
         </Route>
 

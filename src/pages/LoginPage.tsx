@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { APP_CONFIG } from '../config/branding';
-import { Lock, User, ArrowRight, AlertCircle } from 'lucide-react';
+import { Lock, Mail, ArrowRight, AlertCircle } from 'lucide-react';
+import { collection, query, where, getDocs } from 'firebase/firestore';
+import { db } from '../lib/firebase';
 
 export default function LoginPage() {
-  const [username, setUsername] = useState(''); // Solo el usuario, sin dominio
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -13,22 +15,56 @@ export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  const handleLogin = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setLoading(true);
 
+    const cleanEmail = email.trim().toLowerCase();
+
     try {
-      // Concatenar el dominio automáticamente
-      const fullEmail = username + APP_CONFIG.emailDomain;
-      await login(fullEmail, password);
-      // Redirigir al dashboard después del login
+      // Intentar login
+      await login(cleanEmail, password);
       navigate('/', { replace: true });
     } catch (err: any) {
-      const errorMessage = err.code === 'auth/invalid-credential' 
-        ? 'Credenciales inválidas. Verifica tu usuario y contraseña.'
-        : err.message || 'Error al iniciar sesión';
-      setError(errorMessage);
+      // Si el usuario no existe en Auth, verificar si existe en Firestore
+      if (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential') {
+        try {
+          // Buscar usuario en Firestore
+          const usersRef = collection(db, 'users');
+          const q = query(usersRef, where('email', '==', cleanEmail));
+          const querySnapshot = await getDocs(q);
+          
+          if (!querySnapshot.empty) {
+            // Usuario existe en Firestore pero no en Auth
+            const userDoc = querySnapshot.docs[0];
+            const userData = userDoc.data();
+            
+            if (!userData.passwordConfigured) {
+              // Redirigir a crear contraseña
+              navigate('/create-password', {
+                state: {
+                  email: cleanEmail,
+                  userId: userDoc.id,
+                },
+              });
+              return;
+            }
+          }
+          
+          // Si no existe en Firestore o ya tiene contraseña configurada
+          setError('Email o contraseña incorrectos');
+        } catch (firestoreErr) {
+          console.error('Error al verificar usuario en Firestore:', firestoreErr);
+          setError('Email o contraseña incorrectos');
+        }
+      } else if (err.code === 'auth/wrong-password') {
+        setError('Email o contraseña incorrectos');
+      } else if (err.code === 'auth/too-many-requests') {
+        setError('Demasiados intentos fallidos. Intenta más tarde.');
+      } else {
+        setError(err.message || 'Error al iniciar sesión');
+      }
     } finally {
       setLoading(false);
     }
@@ -55,7 +91,7 @@ export default function LoginPage() {
           </div>
 
           {/* Formulario */}
-          <form onSubmit={handleLogin} className="p-8 space-y-6">
+          <form onSubmit={handleSubmit} className="p-8 space-y-6">
             {error && (
               <div className="bg-red-50 dark:bg-red-900/20 border-l-4 border-red-500 rounded-lg p-4 flex items-start gap-3">
                 <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
@@ -63,25 +99,27 @@ export default function LoginPage() {
               </div>
             )}
 
+            {/* Email */}
             <div>
               <label 
-                htmlFor="username" 
+                htmlFor="email" 
                 className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2"
               >
-                Usuario
+                Correo Electrónico
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                  <User className="w-5 h-5 text-gray-400" />
+                  <Mail className="w-5 h-5 text-gray-400" />
                 </div>
                 <input
-                  id="username"
-                  type="text"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
+                  id="email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value.trim().toLowerCase())}
                   required
+                  autoFocus
                   className="
-                    w-full pl-12 pr-32 py-3.5 rounded-xl
+                    w-full pl-12 pr-4 py-3.5 rounded-xl
                     bg-gray-50 dark:bg-gray-800
                     border-2 border-gray-200 dark:border-gray-700
                     text-gray-900 dark:text-gray-100
@@ -89,14 +127,12 @@ export default function LoginPage() {
                     transition-all
                     placeholder:text-gray-400
                   "
-                  placeholder="cto"
+                  placeholder="tu@correo.com"
                 />
-                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 text-sm font-medium pointer-events-none">
-                  {APP_CONFIG.emailDomain}
-                </span>
               </div>
             </div>
 
+            {/* Contraseña */}
             <div>
               <label 
                 htmlFor="password" 

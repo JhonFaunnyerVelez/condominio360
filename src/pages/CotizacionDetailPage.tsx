@@ -4,11 +4,10 @@ import {
   getCotizacionById,
   updateCotizacionEstado,
   deleteCotizacion,
-  formatCotizacionDate,
   formatCurrency,
   getWhatsAppUrl,
-  type Cotizacion,
 } from '../services/cotizacionesService';
+import type { Cotizacion } from '../types/cotizacion';
 import {
   ArrowLeft,
   User,
@@ -27,6 +26,33 @@ import {
   FileCheck,
   Download,
 } from 'lucide-react';
+
+// Helper para formatear fechas
+const formatDate = (date: any) => {
+  if (!date) return '-';
+  
+  try {
+    let dateObj: Date;
+    
+    if (date.toDate) {
+      dateObj = date.toDate();
+    } else if (typeof date === 'string') {
+      dateObj = new Date(date);
+    } else {
+      return '-';
+    }
+    
+    return dateObj.toLocaleDateString('es-CO', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  } catch {
+    return '-';
+  }
+};
 
 export default function CotizacionDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -151,7 +177,7 @@ export default function CotizacionDetailPage() {
         <div className="flex gap-3">
           {cotizacion.telefonoCliente && (
             <a
-              href={getWhatsAppUrl(cotizacion.telefonoCliente, cotizacion.nombreCliente, cotizacion.id)}
+              href={getWhatsAppUrl(cotizacion.telefonoCliente, `Hola ${cotizacion.nombreCliente}, te contacto sobre tu cotización solar.`)}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-2 px-4 py-2 bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400 rounded-xl hover:bg-green-100 dark:hover:bg-green-900/30 transition-colors"
@@ -175,11 +201,11 @@ export default function CotizacionDetailPage() {
         <div className="flex items-start justify-between mb-6">
           <div>
             <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-2">
-              Cotización #{cotizacion.id.slice(0, 8)}
+              Cotización #{cotizacion.id?.slice(0, 8) || 'N/A'}
             </h1>
             <p className="text-gray-500 dark:text-gray-400 flex items-center gap-2">
               <Calendar className="w-4 h-4" />
-              {formatCotizacionDate(cotizacion.creadoEn)}
+              {formatDate(cotizacion.creadoEn)}
             </p>
           </div>
           <div className={`flex items-center gap-2 px-4 py-2 rounded-xl ${estadoInfo.color}`}>
@@ -265,7 +291,7 @@ export default function CotizacionDetailPage() {
               {cotizacion.metadata && (
                 <div className="text-sm text-gray-600 dark:text-gray-400">
                   <p><strong>Archivo:</strong> {cotizacion.metadata.archivo}</p>
-                  <p><strong>Tamaño:</strong> {(cotizacion.metadata.tamano / 1024).toFixed(2)} KB</p>
+                  <p><strong>Tamaño:</strong> {cotizacion.metadata?.tamano ? (cotizacion.metadata.tamano / 1024).toFixed(2) : '0'} KB</p>
                 </div>
               )}
               <a

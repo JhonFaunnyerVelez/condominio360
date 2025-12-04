@@ -1,39 +1,65 @@
-import { useState, useEffect } from 'react';
+// src/pages/CotizacionesPage.tsx
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  getCotizaciones,
-  updateCotizacionEstado,
-  deleteCotizacion,
-  isToday,
-  formatCurrency,
-  getWhatsAppUrl,
-  type Cotizacion,
-} from '../services/cotizacionesService';
 import {
   FileText,
   Eye,
   Trash2,
-  Sparkles,
   ChevronLeft,
   ChevronRight,
-  MessageCircle,
-  FileCheck,
   Zap,
+  Battery,
+  Sun,
+  TrendingUp,
+  Phone,
+  Mail,
+  Search,
+  Filter,
+  X,
+  RefreshCw,
+  Clock,
 } from 'lucide-react';
+import { getCotizaciones, deleteCotizacion, subscribeCotizaciones } from '../services/cotizacionesService';
+import type { Cotizacion } from '../types/cotizacion';
 
 export default function CotizacionesPage() {
   const navigate = useNavigate();
   const [cotizaciones, setCotizaciones] = useState<Cotizacion[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [updatingId, setUpdatingId] = useState<string | null>(null);
+  
+  // Tabs
+  const [activeTab, setActiveTab] = useState<'todas' | 'pendiente' | 'en_revision' | 'terminado'>('todas');
+  
+  // Filtros
+  const [searchTerm, setSearchTerm] = useState('');
+  const [filterTipoSistema, setFilterTipoSistema] = useState<string>('todos');
+  const [filterFechaDesde, setFilterFechaDesde] = useState('');
+  const [filterFechaHasta, setFilterFechaHasta] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
   
   // Paginación
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
   useEffect(() => {
-    loadCotizaciones();
+    setLoading(true);
+    setError(null);
+
+    const unsubscribe = subscribeCotizaciones(
+      (items: Cotizacion[]) => {
+        setCotizaciones(items);
+        setLoading(false);
+      },
+      (err: any) => {
+        setError(err?.message || 'Error en tiempo real al cargar cotizaciones');
+        setLoading(false);
+      }
+    );
+
+    return () => {
+      unsubscribe();
+    };
   }, []);
 
   const loadCotizaciones = async () => {
@@ -49,43 +75,190 @@ export default function CotizacionesPage() {
     }
   };
 
-  const handleEstadoChange = async (id: string, nuevoEstado: 'pendiente' | 'en_revision' | 'terminado') => {
-    try {
-      setUpdatingId(id);
-      await updateCotizacionEstado(id, nuevoEstado);
-      // Actualizar localmente
-      setCotizaciones(prev =>
-        prev.map(cot => (cot.id === id ? { ...cot, estado: nuevoEstado } : cot))
-      );
-    } catch (err: any) {
-      alert(err.message || 'Error al actualizar estado');
-    } finally {
-      setUpdatingId(null);
-    }
-  };
-
   const handleDelete = async (id: string, clienteNombre: string) => {
     if (!confirm(`¿Estás seguro de eliminar la cotización de ${clienteNombre}?`)) {
       return;
     }
 
     try {
-      await deleteCotizacion(id);
+      await deleteCotizacion(id!);
       setCotizaciones(prev => prev.filter(cot => cot.id !== id));
     } catch (err: any) {
       alert(err.message || 'Error al eliminar cotización');
     }
   };
 
+  const handleClearFilters = () => {
+    setSearchTerm('');
+    setFilterTipoSistema('todos');
+    setFilterFechaDesde('');
+    setFilterFechaHasta('');
+    setCurrentPage(1);
+  };
+
+  const hasActiveFilters = searchTerm || filterTipoSistema !== 'todos' || filterFechaDesde || filterFechaHasta;
+
   const handleViewDetail = (id: string) => {
     navigate(`/cotizaciones/${id}`);
   };
 
+  const formatCurrency = (value: number) => {
+    return new Intl.NumberFormat('es-CO', {
+      style: 'currency',
+      currency: 'COP',
+      minimumFractionDigits: 0,
+    }).format(value);
+  };
+
+  const formatDateTime = (date: any) => {
+    if (!date) return '-';
+    
+    try {
+      let dateObj: Date;
+      
+      if (date.toDate) {
+        dateObj = date.toDate();
+      } else if (typeof date === 'string') {
+        dateObj = new Date(date);
+      } else {
+        return '-';
+      }
+      
+      const dateStr = dateObj.toLocaleDateString('es-CO', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+      });
+      
+      const timeStr = dateObj.toLocaleTimeString('es-CO', {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+      
+      return `${dateStr} - ${timeStr}`;
+    } catch {
+      return '-';
+    }
+  };
+
+  const getEstadoBadge = (estado: string) => {
+    const styles = {
+      pendiente: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200',
+      en_revision: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200',
+      aprobada: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200',
+      rechazada: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200',
+      terminado: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200',
+    };
+    
+    const labels = {
+      pendiente: 'Pendiente',
+      en_revision: 'En Revisión',
+      aprobada: 'Aprobada',
+      rechazada: 'Rechazada',
+      terminado: 'Terminado',
+    };
+    
+    return (
+      <span className={`px-2 py-1 rounded-full text-xs font-medium ${styles[estado as keyof typeof styles] || 'bg-gray-100 text-gray-800'}`}>
+        {labels[estado as keyof typeof labels] || estado}
+      </span>
+    );
+  };
+
+  const getTipoSistemaBadge = (tipo: string) => {
+    const styles = {
+      'on-grid': 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200',
+      'off-grid': 'bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200',
+      'hibrido': 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200',
+    };
+    
+    const labels = {
+      'on-grid': 'On-Grid',
+      'off-grid': 'Off-Grid',
+      'hibrido': 'Híbrido',
+    };
+    
+    return (
+      <span className={`px-2 py-1 rounded-full text-xs font-medium ${styles[tipo as keyof typeof styles] || 'bg-gray-100 text-gray-800'}`}>
+        {labels[tipo as keyof typeof labels] || tipo}
+      </span>
+    );
+  };
+
+  // Ordenar cotizaciones por fecha DESC
+  const sortedCotizaciones = useMemo(() => {
+    return [...cotizaciones].sort((a, b) => {
+      const dateA = a.creadoEn && typeof a.creadoEn === 'object' && 'toDate' in a.creadoEn 
+        ? a.creadoEn.toDate().getTime() 
+        : new Date(a.creadoEn).getTime();
+      const dateB = b.creadoEn && typeof b.creadoEn === 'object' && 'toDate' in b.creadoEn 
+        ? b.creadoEn.toDate().getTime() 
+        : new Date(b.creadoEn).getTime();
+      return dateB - dateA; // DESC (más reciente primero)
+    });
+  }, [cotizaciones]);
+
+  // Filtrar cotizaciones
+  const filteredCotizaciones = useMemo(() => {
+    return sortedCotizaciones.filter((cot) => {
+      // Filtro por tab activo
+      if (activeTab !== 'todas') {
+        if (cot.estado !== activeTab) return false;
+      }
+      // Filtro de búsqueda
+      if (searchTerm) {
+        const search = searchTerm.toLowerCase();
+        const matchesSearch = 
+          cot.nombreCliente.toLowerCase().includes(search) ||
+          cot.emailCliente.toLowerCase().includes(search) ||
+          cot.telefonoCliente.toLowerCase().includes(search) ||
+          cot.documento.toLowerCase().includes(search);
+        if (!matchesSearch) return false;
+      }
+
+      // Filtro de tipo de sistema
+      if (filterTipoSistema !== 'todos' && cot.cotizacion.tipoSistema !== filterTipoSistema) {
+        return false;
+      }
+
+      // Filtro de fecha desde
+      if (filterFechaDesde) {
+        const cotFecha = cot.creadoEn && typeof cot.creadoEn === 'object' && 'toDate' in cot.creadoEn 
+          ? cot.creadoEn.toDate() 
+          : new Date(cot.creadoEn);
+        const fechaDesde = new Date(filterFechaDesde);
+        if (cotFecha < fechaDesde) return false;
+      }
+
+      // Filtro de fecha hasta
+      if (filterFechaHasta) {
+        const cotFecha = cot.creadoEn && typeof cot.creadoEn === 'object' && 'toDate' in cot.creadoEn 
+          ? cot.creadoEn.toDate() 
+          : new Date(cot.creadoEn);
+        const fechaHasta = new Date(filterFechaHasta);
+        fechaHasta.setHours(23, 59, 59, 999);
+        if (cotFecha > fechaHasta) return false;
+      }
+
+      return true;
+    });
+  }, [sortedCotizaciones, activeTab, searchTerm, filterTipoSistema, filterFechaDesde, filterFechaHasta]);
+
   // Calcular paginación
-  const totalPages = Math.ceil(cotizaciones.length / itemsPerPage);
+  const totalPages = Math.ceil(filteredCotizaciones.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const endIndex = startIndex + itemsPerPage;
-  const currentCotizaciones = cotizaciones.slice(startIndex, endIndex);
+  const currentCotizaciones = filteredCotizaciones.slice(startIndex, endIndex);
+
+  // Contar cotizaciones por estado
+  const contarPorEstado = (estado: string) => {
+    return sortedCotizaciones.filter(cot => cot.estado === estado).length;
+  };
+
+  // Resetear a página 1 cuando cambian los filtros
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeTab, searchTerm, filterTipoSistema, filterFechaDesde, filterFechaHasta]);
 
   const goToPage = (page: number) => {
     setCurrentPage(page);
@@ -96,9 +269,17 @@ export default function CotizacionesPage() {
     return (
       <div className="flex items-center justify-center h-96">
         <div className="text-center">
-          <div className="inline-block animate-spin rounded-full h-12 w-12 border-4 border-gray-200 border-t-primary"></div>
+          <div className="inline-block animate-spin rounded-full h-12 w-12 border-4 border-gray-200 border-t-blue-600"></div>
           <p className="mt-4 text-gray-600 dark:text-gray-400 font-medium">Cargando cotizaciones...</p>
         </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 px-6 py-4 rounded-lg">
+        {error}
       </div>
     );
   }
@@ -106,272 +287,499 @@ export default function CotizacionesPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-2">
-            Cotizaciones
-          </h1>
-          <p className="text-gray-500 dark:text-gray-400">
-            Gestiona todas las cotizaciones de tus clientes
-          </p>
-        </div>
-      </div>
-
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-        <div className="bg-white dark:bg-slate-800 rounded-xl px-6 py-4 border border-slate-200 dark:border-slate-700 shadow-sm">
-          <p className="text-sm text-slate-600 dark:text-slate-400 mb-1">Total Cotizaciones</p>
-          <p className="text-3xl font-bold text-slate-900 dark:text-white">{cotizaciones.length}</p>
-        </div>
-        <div className="bg-gradient-to-br from-yellow-50 to-orange-50 dark:from-yellow-900/30 dark:to-orange-900/30 rounded-xl px-6 py-4 border border-yellow-300 dark:border-yellow-700 shadow-sm">
-          <div className="flex items-center gap-2 mb-1">
-            <Sparkles className="w-4 h-4 text-yellow-600 dark:text-yellow-300" />
-            <p className="text-sm text-yellow-800 dark:text-yellow-200 font-medium">Nuevas Hoy</p>
-          </div>
-          <p className="text-3xl font-bold text-yellow-900 dark:text-yellow-50">
-            {cotizaciones.filter(c => isToday(c.creadoEn)).length}
-          </p>
-        </div>
-        <div className="bg-gradient-to-br from-orange-50 to-red-50 dark:from-orange-900/30 dark:to-red-900/30 rounded-xl px-6 py-4 border border-orange-300 dark:border-orange-700 shadow-sm">
-          <p className="text-sm text-orange-800 dark:text-orange-200 font-medium mb-1">Pendientes</p>
-          <p className="text-3xl font-bold text-orange-900 dark:text-orange-50">
-            {cotizaciones.filter(c => c.estado === 'pendiente').length}
-          </p>
-        </div>
-        <div className="bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-900/30 dark:to-emerald-900/30 rounded-xl px-6 py-4 border border-green-300 dark:border-green-700 shadow-sm">
-          <p className="text-sm text-green-800 dark:text-green-200 font-medium mb-1">Terminadas</p>
-          <p className="text-3xl font-bold text-green-900 dark:text-green-50">
-            {cotizaciones.filter(c => c.estado === 'terminado').length}
-          </p>
-        </div>
-      </div>
-
-      {/* Error */}
-      {error && (
-        <div className="bg-red-50 dark:bg-red-900/20 border-l-4 border-red-500 rounded-lg p-4">
-          <p className="text-red-700 dark:text-red-300">{error}</p>
-        </div>
-      )}
-
-      {/* Tabla de Cotizaciones */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
-        {cotizaciones.length === 0 ? (
-          <div className="p-16 text-center">
-            <FileText className="w-16 h-16 text-gray-300 dark:text-gray-700 mx-auto mb-4" />
-            <p className="text-gray-500 dark:text-gray-400 text-lg">
-              No hay cotizaciones disponibles
+      <div className="bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-800 dark:to-indigo-800 rounded-xl shadow-lg p-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold text-white flex items-center gap-3">
+              <FileText className="w-9 h-9" />
+              Cotizaciones
+            </h1>
+            <p className="mt-2 text-blue-100">
+              {filteredCotizaciones.length} de {cotizaciones.length} cotizaciones
             </p>
           </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-slate-100 dark:bg-slate-800">
-                <tr>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-                    Cliente
-                  </th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-                    Consumo / Potencia
-                  </th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-                    Inversión
-                  </th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-                    Ahorro Mensual
-                  </th>
-                  <th className="px-6 py-4 text-left text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-                    Estado
-                  </th>
-                  <th className="px-6 py-4 text-right text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-                    Acciones
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white dark:bg-slate-900 divide-y divide-slate-200 dark:divide-slate-700">
-                {currentCotizaciones.map((cotizacion) => (
-                  <tr
-                    key={cotizacion.id}
-                    className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
-                  >
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-3">
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2">
-                            <p className="font-medium text-gray-900 dark:text-white">
-                              {cotizacion.nombreCliente}
-                            </p>
-                            {isToday(cotizacion.creadoEn) && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-gradient-to-r from-yellow-400 to-orange-400 text-white">
-                                <Sparkles className="w-3 h-3" />
-                                Nueva
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-sm text-gray-500 dark:text-gray-400">
-                            {cotizacion.emailCliente}
-                          </p>
-                          {cotizacion.telefonoCliente && (
-                            <p className="text-xs text-gray-400 dark:text-gray-500">
-                              📱 {cotizacion.telefonoCliente}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="text-sm">
-                        <p className="font-medium text-gray-900 dark:text-white">
-                          {cotizacion.datosFactura?.consumoKwh || 'N/A'} kWh/mes
-                        </p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
-                          <Zap className="w-3 h-3" />
-                          {cotizacion.cotizacion?.potenciaRecomendadaTexto || 'N/A'}
-                        </p>
-                        {cotizacion.pdfFactura && (
-                          <span className="inline-flex items-center gap-1 mt-1 text-xs text-purple-600 dark:text-purple-400">
-                            <FileCheck className="w-3 h-3" />
-                            Con factura
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <p className="text-sm font-bold text-green-600 dark:text-green-400">
-                        {formatCurrency(cotizacion.cotizacion?.costos?.total)}
-                      </p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
-                        ROI: {cotizacion.cotizacion?.ahorros?.retornoInversionTexto || 'N/A'}
-                      </p>
-                    </td>
-                    <td className="px-6 py-4">
-                      <p className="text-sm font-medium text-blue-600 dark:text-blue-400">
-                        {formatCurrency(cotizacion.cotizacion?.ahorros?.ahorroMensual)}
-                      </p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
-                        {cotizacion.cotizacion?.ahorros?.reduccionEnergia || '0%'} reducción
-                      </p>
-                    </td>
-                    <td className="px-6 py-4">
-                      <select
-                        value={cotizacion.estado}
-                        onChange={(e) =>
-                          handleEstadoChange(
-                            cotizacion.id,
-                            e.target.value as 'pendiente' | 'en_revision' | 'terminado'
-                          )
-                        }
-                        disabled={updatingId === cotizacion.id}
-                        className="text-sm rounded-lg px-3 py-1.5 font-medium cursor-pointer focus:ring-2 focus:ring-primary bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100"
-                      >
-                        <option value="pendiente">⏰ Pendiente</option>
-                        <option value="en_revision">🔍 En Revisión</option>
-                        <option value="terminado">✅ Terminado</option>
-                      </select>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center justify-end gap-2">
-                        {/* Botón Ver Factura - Siempre visible */}
-                        {cotizacion.pdfFactura ? (
-                          <a
-                            href={cotizacion.pdfFactura}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="p-2 text-purple-600 dark:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-900/30 rounded-lg transition-colors border border-purple-300 dark:border-purple-700"
-                            title="Ver factura PDF"
-                          >
-                            <FileCheck className="w-5 h-5" />
-                          </a>
-                        ) : (
-                          <button
-                            disabled
-                            className="p-2 text-slate-300 dark:text-slate-600 rounded-lg cursor-not-allowed opacity-50"
-                            title="Sin factura adjunta"
-                          >
-                            <FileCheck className="w-5 h-5" />
-                          </button>
-                        )}
-                        
-                        {/* Botón WhatsApp */}
-                        {cotizacion.telefonoCliente && (
-                          <a
-                            href={getWhatsAppUrl(cotizacion.telefonoCliente, cotizacion.nombreCliente, cotizacion.id)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="p-2 text-green-600 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/30 rounded-lg transition-colors"
-                            title="Contactar por WhatsApp"
-                          >
-                            <MessageCircle className="w-5 h-5" />
-                          </a>
-                        )}
-                        
-                        {/* Botón Ver Detalle */}
-                        <button
-                          onClick={() => handleViewDetail(cotizacion.id)}
-                          className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-lg transition-colors"
-                          title="Ver detalle completo"
-                        >
-                          <Eye className="w-5 h-5" />
-                        </button>
-                        
-                        {/* Botón Eliminar */}
-                        <button
-                          onClick={() => handleDelete(cotizacion.id, cotizacion.nombreCliente)}
-                          className="p-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg transition-colors"
-                          title="Eliminar"
-                        >
-                          <Trash2 className="w-5 h-5" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <button
+            onClick={loadCotizaciones}
+            className="flex items-center gap-2 px-4 py-2 bg-white/20 hover:bg-white/30 text-white rounded-lg transition-colors backdrop-blur-sm"
+          >
+            <RefreshCw className="w-4 h-4" />
+            Actualizar
+          </button>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-md border border-gray-200 dark:border-gray-700 overflow-hidden">
+        <div className="flex flex-wrap border-b border-gray-200 dark:border-gray-700">
+          <button
+            onClick={() => setActiveTab('todas')}
+            className={`flex-1 min-w-[120px] px-6 py-4 text-sm font-medium transition-colors relative ${
+              activeTab === 'todas'
+                ? 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20'
+                : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-gray-700'
+            }`}
+          >
+            <div className="flex items-center justify-center gap-2">
+              <span>Todas</span>
+              <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                activeTab === 'todas'
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
+              }`}>
+                {cotizaciones.length}
+              </span>
+            </div>
+            {activeTab === 'todas' && (
+              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 dark:bg-blue-400"></div>
+            )}
+          </button>
+          
+          <button
+            onClick={() => setActiveTab('pendiente')}
+            className={`flex-1 min-w-[120px] px-6 py-4 text-sm font-medium transition-colors relative ${
+              activeTab === 'pendiente'
+                ? 'text-yellow-600 dark:text-yellow-400 bg-yellow-50 dark:bg-yellow-900/20'
+                : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-gray-700'
+            }`}
+          >
+            <div className="flex items-center justify-center gap-2">
+              <span>Pendientes</span>
+              <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                activeTab === 'pendiente'
+                  ? 'bg-yellow-600 text-white'
+                  : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
+              }`}>
+                {contarPorEstado('pendiente')}
+              </span>
+            </div>
+            {activeTab === 'pendiente' && (
+              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-yellow-600 dark:bg-yellow-400"></div>
+            )}
+          </button>
+          
+          <button
+            onClick={() => setActiveTab('en_revision')}
+            className={`flex-1 min-w-[120px] px-6 py-4 text-sm font-medium transition-colors relative ${
+              activeTab === 'en_revision'
+                ? 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20'
+                : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-gray-700'
+            }`}
+          >
+            <div className="flex items-center justify-center gap-2">
+              <span>En Revisión</span>
+              <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                activeTab === 'en_revision'
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
+              }`}>
+                {contarPorEstado('en_revision')}
+              </span>
+            </div>
+            {activeTab === 'en_revision' && (
+              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 dark:bg-blue-400"></div>
+            )}
+          </button>
+          
+          <button
+            onClick={() => setActiveTab('terminado')}
+            className={`flex-1 min-w-[120px] px-6 py-4 text-sm font-medium transition-colors relative ${
+              activeTab === 'terminado'
+                ? 'text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-900/20'
+                : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-gray-700'
+            }`}
+          >
+            <div className="flex items-center justify-center gap-2">
+              <span>Terminadas</span>
+              <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                activeTab === 'terminado'
+                  ? 'bg-green-600 text-white'
+                  : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
+              }`}>
+                {contarPorEstado('terminado')}
+              </span>
+            </div>
+            {activeTab === 'terminado' && (
+              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-green-600 dark:bg-green-400"></div>
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* Barra de búsqueda y filtros */}
+      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-md border border-gray-200 dark:border-gray-700 p-4 space-y-4">
+        {/* Búsqueda */}
+        <div className="flex flex-col md:flex-row gap-4">
+          <div className="flex-1 relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+            <input
+              type="text"
+              placeholder="Buscar por nombre, email, teléfono o documento..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+            />
+          </div>
+          <button
+            onClick={() => setShowFilters(!showFilters)}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-lg border transition-colors ${
+              showFilters || hasActiveFilters
+                ? 'bg-blue-50 dark:bg-blue-900/30 border-blue-500 text-blue-700 dark:text-blue-300'
+                : 'bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600'
+            }`}
+          >
+            <Filter className="w-5 h-5" />
+            Filtros
+            {hasActiveFilters && (
+              <span className="ml-1 px-2 py-0.5 bg-blue-600 text-white text-xs rounded-full">
+                {[searchTerm, filterTipoSistema !== 'todos', filterFechaDesde, filterFechaHasta].filter(Boolean).length}
+              </span>
+            )}
+          </button>
+        </div>
+
+        {showFilters && (
+          <div className="pt-4 border-t border-gray-200 dark:border-gray-700 space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Tipo de Sistema
+                </label>
+                <select
+                  value={filterTipoSistema}
+                  onChange={(e) => setFilterTipoSistema(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                >
+                  <option value="todos">Todos los sistemas</option>
+                  <option value="on-grid">On-Grid</option>
+                  <option value="off-grid">Off-Grid</option>
+                  <option value="hibrido">Híbrido</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Fecha Desde
+                </label>
+                <input
+                  type="date"
+                  value={filterFechaDesde}
+                  onChange={(e) => setFilterFechaDesde(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Fecha Hasta
+                </label>
+                <input
+                  type="date"
+                  value={filterFechaHasta}
+                  onChange={(e) => setFilterFechaHasta(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                />
+              </div>
+            </div>
+
+            {hasActiveFilters && (
+              <div className="flex justify-end">
+                <button
+                  onClick={handleClearFilters}
+                  className="flex items-center gap-2 px-4 py-2 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                  Limpiar filtros
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>
 
-      {/* Paginación */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 px-6 py-4">
-          <div className="text-sm text-slate-600 dark:text-slate-400">
-            Mostrando <span className="font-medium text-slate-900 dark:text-white">{startIndex + 1}</span> a{' '}
-            <span className="font-medium text-slate-900 dark:text-white">{Math.min(endIndex, cotizaciones.length)}</span> de{' '}
-            <span className="font-medium text-slate-900 dark:text-white">{cotizaciones.length}</span> cotizaciones
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => goToPage(currentPage - 1)}
-              disabled={currentPage === 1}
-              className="p-2 rounded-lg border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
-              <ChevronLeft className="w-5 h-5 text-slate-600 dark:text-slate-300" />
-            </button>
-            
-            <div className="flex gap-1">
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                <button
-                  key={page}
-                  onClick={() => goToPage(page)}
-                  className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-                    currentPage === page
-                      ? 'bg-primary text-white'
-                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
-                  }`}
-                >
-                  {page}
-                </button>
-              ))}
+      {/* Lista de Cotizaciones */}
+      <div className="space-y-4">
+        {currentCotizaciones.map((cotizacion) => (
+          <div
+            key={cotizacion.id}
+            className="bg-white dark:bg-gray-800 rounded-lg shadow-md border border-gray-200 dark:border-gray-700 overflow-hidden hover:shadow-lg transition-shadow"
+          >
+            {/* Header de la tarjeta */}
+            <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-gray-900 dark:to-gray-800 px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+              <div className="flex items-start justify-between">
+                <div className="flex-1">
+                  <div className="flex items-center gap-3 mb-2">
+                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                      {cotizacion.nombreCliente}
+                    </h3>
+                    {getEstadoBadge(cotizacion.estado)}
+                    {getTipoSistemaBadge(cotizacion.cotizacion.tipoSistema)}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-4 text-sm text-gray-600 dark:text-gray-400">
+                    <span className="flex items-center gap-1">
+                      <Phone className="w-4 h-4" />
+                      {cotizacion.telefonoCliente}
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <Mail className="w-4 h-4" />
+                      {cotizacion.emailCliente}
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <Clock className="w-4 h-4" />
+                      {formatDateTime(cotizacion.creadoEn)}
+                    </span>
+                  </div>
+                </div>
+              </div>
             </div>
-            
-            <button
-              onClick={() => goToPage(currentPage + 1)}
-              disabled={currentPage === totalPages}
-              className="p-2 rounded-lg border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
-              <ChevronRight className="w-5 h-5 text-slate-600 dark:text-slate-300" />
-            </button>
+
+            {/* Contenido de la tarjeta */}
+            <div className="p-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                {/* Potencia del Sistema */}
+                <div className="flex items-start gap-3">
+                  <div className="p-2 bg-yellow-100 dark:bg-yellow-900/30 rounded-lg">
+                    <Sun className="w-5 h-5 text-yellow-600 dark:text-yellow-400" />
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">Potencia</p>
+                    <p className="text-lg font-bold text-gray-900 dark:text-white">
+                      {cotizacion.cotizacion.potenciaRecomendadaTexto}
+                    </p>
+                    <p className="text-xs text-gray-600 dark:text-gray-400">
+                      {cotizacion.cotizacion.paneles?.cantidad || 0} paneles × {cotizacion.cotizacion.paneles?.potencia_unitaria || 0}W
+                    </p>
+                  </div>
+                </div>
+
+                {/* Inversores */}
+                <div className="flex items-start gap-3">
+                  <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
+                    <Zap className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">Inversores</p>
+                    <p className="text-lg font-bold text-gray-900 dark:text-white">
+                      {cotizacion.cotizacion.inversor?.cantidad || 0}x
+                    </p>
+                    <p className="text-xs text-gray-600 dark:text-gray-400">
+                      {cotizacion.cotizacion.inversor?.modelo_sugerido || 'N/A'}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Ahorro Anual */}
+                <div className="flex items-start gap-3">
+                  <div className="p-2 bg-green-100 dark:bg-green-900/30 rounded-lg">
+                    <TrendingUp className="w-5 h-5 text-green-600 dark:text-green-400" />
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">Ahorro Anual</p>
+                    <p className="text-lg font-bold text-green-600 dark:text-green-400">
+                      {formatCurrency(cotizacion.cotizacion.ahorros?.ahorroAnual || 0)}
+                    </p>
+                    <p className="text-xs text-gray-600 dark:text-gray-400">
+                      Reducción {cotizacion.cotizacion.ahorros?.reduccionEnergia || '0%'}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Inversión Total */}
+                <div className="flex items-start gap-3">
+                  <div className="p-2 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
+                    <FileText className="w-5 h-5 text-purple-600 dark:text-purple-400" />
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">Inversión</p>
+                    <p className="text-lg font-bold text-gray-900 dark:text-white">
+                      {formatCurrency(cotizacion.cotizacion.costos?.total || 0)}
+                    </p>
+                    <p className="text-xs text-gray-600 dark:text-gray-400">
+                      ROI: {cotizacion.cotizacion.ahorros?.retornoInversionTexto || 'N/A'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Datos de Factura */}
+              <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                  <div>
+                    <p className="text-gray-500 dark:text-gray-400">Consumo Mensual</p>
+                    <p className="font-semibold text-gray-900 dark:text-white">
+                      {cotizacion.datosFactura.consumoKwh} kWh
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-gray-500 dark:text-gray-400">Factura Actual</p>
+                    <p className="font-semibold text-gray-900 dark:text-white">
+                      {formatCurrency(cotizacion.datosFactura.costoTotal)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-gray-500 dark:text-gray-400">Nueva Factura</p>
+                    <p className="font-semibold text-green-600 dark:text-green-400">
+                      {formatCurrency(cotizacion.cotizacion.ahorros?.nuevaFacturaMensual || 0)}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Footer con acciones */}
+            <div className="bg-gray-50 dark:bg-gray-900 px-6 py-4 flex items-center justify-between border-t border-gray-200 dark:border-gray-700">
+              <div className="flex items-center gap-2">
+                {cotizacion.cotizacion.baterias?.aplica && (
+                  <span className="flex items-center gap-1 text-xs text-gray-600 dark:text-gray-400">
+                    <Battery className="w-4 h-4" />
+                    {cotizacion.cotizacion.baterias.cantidad} baterías
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => handleViewDetail(cotizacion.id!)}
+                  className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
+                >
+                  <Eye className="w-4 h-4" />
+                  Ver Detalle
+                </button>
+                <button
+                  onClick={() => handleDelete(cotizacion.id!, cotizacion.nombreCliente)}
+                  className="p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
+                  title="Eliminar"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
           </div>
+        ))}
+      </div>
+
+      {/* Paginación mejorada */}
+      {filteredCotizaciones.length > 0 && (
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-md border border-gray-200 dark:border-gray-700 p-4">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+            {/* Info de paginación */}
+            <div className="flex items-center gap-4">
+              <div className="text-sm text-gray-600 dark:text-gray-400">
+                Mostrando <span className="font-semibold text-gray-900 dark:text-white">{startIndex + 1}</span> a{' '}
+                <span className="font-semibold text-gray-900 dark:text-white">{Math.min(endIndex, filteredCotizaciones.length)}</span> de{' '}
+                <span className="font-semibold text-gray-900 dark:text-white">{filteredCotizaciones.length}</span> cotizaciones
+              </div>
+              <select
+                value={itemsPerPage}
+                onChange={(e) => {
+                  setItemsPerPage(Number(e.target.value));
+                  setCurrentPage(1);
+                }}
+                className="px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+              >
+                <option value={5}>5 por página</option>
+                <option value={10}>10 por página</option>
+                <option value={20}>20 por página</option>
+                <option value={50}>50 por página</option>
+              </select>
+            </div>
+
+            {/* Controles de paginación */}
+            {totalPages > 1 && (
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => goToPage(1)}
+                  disabled={currentPage === 1}
+                  className="px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium text-gray-700 dark:text-gray-300"
+                >
+                  Primera
+                </button>
+                <button
+                  onClick={() => goToPage(currentPage - 1)}
+                  disabled={currentPage === 1}
+                  className="p-2 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+                
+                {/* Números de página */}
+                <div className="flex items-center gap-1">
+                  {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                    let pageNum;
+                    if (totalPages <= 5) {
+                      pageNum = i + 1;
+                    } else if (currentPage <= 3) {
+                      pageNum = i + 1;
+                    } else if (currentPage >= totalPages - 2) {
+                      pageNum = totalPages - 4 + i;
+                    } else {
+                      pageNum = currentPage - 2 + i;
+                    }
+                    
+                    return (
+                      <button
+                        key={pageNum}
+                        onClick={() => goToPage(pageNum)}
+                        className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                          currentPage === pageNum
+                            ? 'bg-blue-600 text-white'
+                            : 'border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
+                        }`}
+                      >
+                        {pageNum}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <button
+                  onClick={() => goToPage(currentPage + 1)}
+                  disabled={currentPage === totalPages}
+                  className="p-2 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+                <button
+                  onClick={() => goToPage(totalPages)}
+                  disabled={currentPage === totalPages}
+                  className="px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium text-gray-700 dark:text-gray-300"
+                >
+                  Última
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Empty state */}
+      {cotizaciones.length === 0 && (
+        <div className="text-center py-12 bg-white dark:bg-gray-800 rounded-xl shadow-md border border-gray-200 dark:border-gray-700">
+          <FileText className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+          <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+            No hay cotizaciones
+          </h3>
+          <p className="text-gray-600 dark:text-gray-400">
+            Las cotizaciones aparecerán aquí cuando se generen
+          </p>
+        </div>
+      )}
+
+      {/* No results state */}
+      {cotizaciones.length > 0 && filteredCotizaciones.length === 0 && (
+        <div className="text-center py-12 bg-white dark:bg-gray-800 rounded-xl shadow-md border border-gray-200 dark:border-gray-700">
+          <Search className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+          <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+            No se encontraron resultados
+          </h3>
+          <p className="text-gray-600 dark:text-gray-400 mb-4">
+            Intenta ajustar los filtros de búsqueda
+          </p>
+          <button
+            onClick={handleClearFilters}
+            className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+          >
+            <X className="w-4 h-4" />
+            Limpiar filtros
+          </button>
         </div>
       )}
     </div>

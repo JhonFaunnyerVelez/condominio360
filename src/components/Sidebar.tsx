@@ -15,7 +15,10 @@ import {
   LogOut,
   ChevronLeft,
   ChevronRight,
-  BookOpen
+  BookOpen,
+  UserCog,
+  Calendar,
+  FileText,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -28,19 +31,30 @@ interface MenuItem {
   label: string;
   icon: any;
   path: string;
+  inConstruction?: boolean;
+  badge?: 'MVP' | 'Segunda etapa';
 }
 
+// Orden del menú principal según requerimiento del usuario:
+// Dashboard, Cotizaciones, Clientes, Servicios, Proyectos, Usuarios, Configuración
+// El resto de módulos se mantienen después, marcados como MVP o Segunda etapa
 const menuItems: MenuItem[] = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, path: '/' },
-  { id: 'cotizaciones', label: 'Cotizaciones', icon: Package, path: '/cotizaciones' },
-  { id: 'cursos', label: 'Cursos', icon: BookOpen, path: '/cursos' },
-  { id: 'clients', label: 'Clientes', icon: Users, path: '/clientes' },
-  { id: 'projects', label: 'Proyectos', icon: Zap, path: '/proyectos' },
-  { id: 'services', label: 'Servicios', icon: Briefcase, path: '/servicios' },
-  { id: 'productos', label: 'Productos', icon: ShoppingCart, path: '/productos' },
-  { id: 'cuadrillas', label: 'Cuadrillas', icon: Truck, path: '/cuadrillas' },
-  { id: 'reports', label: 'Reportes', icon: BarChart3, path: '/reportes' },
-  { id: 'settings', label: 'Configuración', icon: Settings, path: '/configuracion' },
+  // Core MVP
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, path: '/', badge: 'MVP' },
+  { id: 'cotizaciones', label: 'Cotizaciones', icon: Package, path: '/cotizaciones', inConstruction: true, badge: 'MVP' },
+  { id: 'clients', label: 'Clientes', icon: Users, path: '/clientes', badge: 'MVP' },
+  { id: 'services', label: 'Servicios', icon: Briefcase, path: '/servicios', badge: 'MVP' },
+  { id: 'projects', label: 'Proyectos', icon: Zap, path: '/proyectos', badge: 'MVP' },
+  { id: 'usuarios', label: 'Usuarios', icon: UserCog, path: '/usuarios', badge: 'MVP' },
+  { id: 'settings', label: 'Configuración', icon: Settings, path: '/configuracion', badge: 'MVP' },
+
+  // Segunda etapa
+  { id: 'agenda', label: 'Agenda', icon: Calendar, path: '/agenda', inConstruction: true, badge: 'Segunda etapa' },
+  { id: 'contratos', label: 'Contratos', icon: FileText, path: '/contratos', inConstruction: true, badge: 'Segunda etapa' },
+  { id: 'cursos', label: 'Cursos', icon: BookOpen, path: '/cursos', inConstruction: true, badge: 'Segunda etapa' },
+  { id: 'productos', label: 'Productos', icon: ShoppingCart, path: '/productos', inConstruction: true, badge: 'Segunda etapa' },
+  { id: 'cuadrillas', label: 'Cuadrillas', icon: Truck, path: '/cuadrillas', inConstruction: true, badge: 'Segunda etapa' },
+  { id: 'reports', label: 'Reportes', icon: BarChart3, path: '/reportes', inConstruction: true, badge: 'Segunda etapa' },
 ];
 
 export default function Sidebar({ isCollapsed, onToggle }: SidebarProps) {
@@ -118,7 +132,7 @@ export default function Sidebar({ isCollapsed, onToggle }: SidebarProps) {
                   onClick={() => handleNavigation(item.path)}
                   className={`
                     w-full flex items-center gap-3 px-4 py-3 rounded-xl
-                    transition-all duration-200 font-medium
+                    transition-all duration-200 font-medium relative
                     ${isActive
                       ? 'bg-gradient-to-r from-primary to-primary-light text-white shadow-lg shadow-primary/30'
                       : 'text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 hover:shadow-md'
@@ -126,9 +140,25 @@ export default function Sidebar({ isCollapsed, onToggle }: SidebarProps) {
                     ${isCollapsed ? 'justify-center' : ''}
                   `}
                 >
-                  <Icon className={`w-5 h-5 ${isActive ? '' : 'opacity-80'}`} />
+                  <Icon className={`w-5 h-5 ${isActive ? '' : 'opacity-80'} flex-shrink-0`} />
                   {!isCollapsed && (
-                    <span className="text-sm">{item.label}</span>
+                    <div className="flex items-center justify-between flex-1 min-w-0">
+                      <span className="text-sm truncate">{item.label}</span>
+                      {item.badge && (
+                        <span
+                          className={`ml-2 px-2 py-0.5 text-[10px] font-semibold rounded-full whitespace-nowrap flex-shrink-0 ${
+                            item.badge === 'MVP'
+                              ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-300'
+                              : 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300'
+                          }`}
+                        >
+                          {item.badge === 'MVP' ? 'MVP' : 'Segunda etapa'}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  {isCollapsed && item.badge && (
+                    <span className="absolute -top-1 -right-1 w-2 h-2 bg-emerald-500 rounded-full"></span>
                   )}
                 </button>
               </li>

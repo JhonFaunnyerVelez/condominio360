@@ -7,11 +7,14 @@ import {
   signOut as firebaseSignOut,
 } from 'firebase/auth';
 import { auth } from '../lib/firebase';
-import { getUserProfile } from '../services/firestoreService';
+import { syncUserProfile, updateLastLogin } from '../services/usersService';
 import type { AuthContextType, UserContext } from '../types/auth';
+import type { User } from '../types/user';
 
-const AuthContext = createContext<AuthContextType>({
+const AuthContext = createContext<AuthContextType & { userProfile: User | null; needsPasswordSetup: boolean }>({
   user: null,
+  userProfile: null,
+  needsPasswordSetup: false,
   loading: true,
   login: async () => {},
   logout: async () => {},
@@ -39,6 +42,8 @@ interface AuthProviderProps {
  */
 export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<UserContext | null>(null);
+  const [userProfile, setUserProfile] = useState<User | null>(null);
+  const [needsPasswordSetup, setNeedsPasswordSetup] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -49,32 +54,50 @@ export function AuthProvider({ children }: AuthProviderProps) {
           console.log('🔑 Usuario autenticado - UID:', firebaseUser.uid);
           console.log('📧 Email:', firebaseUser.email);
           
-          // 📥 Cargar el perfil del usuario desde Firestore
-          const userProfile = await getUserProfile(firebaseUser.uid);
+          // 📥 Sincronizar perfil del usuario (crea si no existe)
+          const fullProfile = await syncUserProfile(
+            firebaseUser.uid,
+            firebaseUser.email || '',
+            firebaseUser.displayName || undefined
+          );
           
-          // ✅ Construir el UserContext con datos de Firestore
-          const userContext: UserContext = {
-            uid: firebaseUser.uid,
-            email: firebaseUser.email || '',
-            organizationId: userProfile.organizationId,
-            role: userProfile.role || 'viewer',
-            displayName: userProfile.displayName || firebaseUser.displayName || undefined,
-            photoURL: userProfile.photoURL || firebaseUser.photoURL || undefined,
-          };
+          setUserProfile(fullProfile);
           
-          console.log('✅ Perfil cargado:', userContext);
-          setUser(userContext);
+          // Verificar si necesita configurar contraseña
+          if (fullProfile.isFirstLogin && !fullProfile.passwordConfigured) {
+            setNeedsPasswordSetup(true);
+            setUser(null); // No permitir acceso hasta configurar contraseña
+          } else {
+            // ✅ Construir el UserContext con datos de Firestore
+            const userContext: UserContext = {
+              uid: firebaseUser.uid,
+              email: firebaseUser.email || '',
+              organizationId: fullProfile.organizationId,
+              role: fullProfile.role || 'viewer',
+              displayName: fullProfile.displayName || firebaseUser.displayName || undefined,
+              photoURL: fullProfile.photoURL || firebaseUser.photoURL || undefined,
+            };
+            
+            console.log('✅ Perfil cargado:', userContext);
+            setUser(userContext);
+            setNeedsPasswordSetup(false);
+            
+            // Actualizar último login
+            await updateLastLogin(firebaseUser.uid);
+          }
         } catch (error) {
           console.error('❌ Error al cargar el perfil del usuario:', error);
-          console.error('💡 Solución: Crear documento en Firestore en users/' + firebaseUser.uid);
-          console.error('📝 Campos requeridos: organizationId, role, email, displayName');
           
           // Si hay error al cargar el perfil, cerrar sesión
           await firebaseSignOut(auth);
           setUser(null);
+          setUserProfile(null);
+          setNeedsPasswordSetup(false);
         }
       } else {
         setUser(null);
+        setUserProfile(null);
+        setNeedsPasswordSetup(false);
       }
       
       setLoading(false);
@@ -110,8 +133,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   };
 
-  const value: AuthContextType = {
+  const value = {
     user,
+    userProfile,
+    needsPasswordSetup,
     loading,
     login,
     logout,

@@ -7,7 +7,7 @@ export interface UserContext {
   uid: string;
   email: string;
   organizationId: string;
-  role: 'admin' | 'user' | 'viewer';
+  role: 'admin' | 'user' | 'viewer' | 'administrador' | 'asesor';
   displayName?: string;
   photoURL?: string;
 }
@@ -18,7 +18,7 @@ export interface UserContext {
 export interface UserProfile {
   id: string;
   organizationId: string;
-  role: 'admin' | 'user' | 'viewer';
+  role: 'admin' | 'user' | 'viewer' | 'administrador' | 'asesor';
   displayName?: string;
   photoURL?: string;
   email?: string;
@@ -31,6 +31,8 @@ export interface UserProfile {
  */
 export interface AuthContextType {
   user: UserContext | null;
+  userProfile?: any;
+  needsPasswordSetup?: boolean;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
