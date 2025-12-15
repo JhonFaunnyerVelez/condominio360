@@ -6,9 +6,9 @@ import { APP_CONFIG } from '../../../config/branding';
 
 export default function LoginForm() {
   const { loading, error, handleLogin, clearError } = useLogin();
-  
+
   const [formData, setFormData] = useState({
-    email: '',
+    emailUsername: '', // Solo el username, sin @cosolar.com.co
     password: '',
   });
 
@@ -20,13 +20,16 @@ export default function LoginForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    if (!formData.email.trim() || !formData.password) {
+
+    if (!formData.emailUsername.trim() || !formData.password) {
       return;
     }
 
+    // Construir el email completo con @cosolar.com.co
+    const fullEmail = `${formData.emailUsername.trim().toLowerCase()}@cosolar.com.co`;
+
     await handleLogin({
-      email: formData.email.trim().toLowerCase(),
+      email: fullEmail,
       password: formData.password,
     });
   };
@@ -64,36 +67,51 @@ export default function LoginForm() {
             {/* Email */}
             <div>
               <label
-                htmlFor="email"
+                htmlFor="emailUsername"
                 className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2"
               >
                 Correo Electrónico
               </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+              <div className="relative flex items-center">
+                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none z-10">
                   <Mail className="w-5 h-5 text-gray-400" />
                 </div>
                 <input
-                  id="email"
-                  type="email"
-                  name="email"
-                  value={formData.email}
+                  id="emailUsername"
+                  type="text"
+                  name="emailUsername"
+                  value={formData.emailUsername}
                   onChange={handleChange}
                   required
                   autoFocus
-                  autoComplete="email"
+                  autoComplete="username"
                   className="
-                    w-full pl-12 pr-4 py-3.5 rounded-xl
+                    w-full pl-12 pr-48 py-3.5 rounded-l-xl
                     bg-gray-50 dark:bg-gray-800
-                    border-2 border-gray-200 dark:border-gray-700
+                    border-2 border-r-0 border-gray-200 dark:border-gray-700
                     text-gray-900 dark:text-gray-100
                     focus:ring-2 focus:ring-primary focus:border-primary
                     transition-all
                     placeholder:text-gray-400
                   "
-                  placeholder="tu@correo.com"
+                  placeholder="cto"
+                  style={{ borderTopRightRadius: 0, borderBottomRightRadius: 0 }}
                 />
+                <div className="
+                  px-4 py-3.5 rounded-r-xl
+                  bg-gray-100 dark:bg-gray-700
+                  border-2 border-l-0 border-gray-200 dark:border-gray-700
+                  text-gray-600 dark:text-gray-300
+                  font-medium text-sm
+                  flex items-center
+                  whitespace-nowrap
+                ">
+                  @cosolar.com.co
+                </div>
               </div>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                Solo ingresa tu usuario, el dominio se agrega automáticamente
+              </p>
             </div>
 
             {/* Contraseña */}

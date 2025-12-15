@@ -25,7 +25,7 @@ export default function AdminCreateUserForm({
 
   // Datos del formulario
   const [formData, setFormData] = useState({
-    email: '',
+    emailUsername: '', // Solo el username, sin @cosolar.com.co
     firstName: '',
     lastName: '',
     role: 'asesor' as UserRole,
@@ -68,12 +68,13 @@ export default function AdminCreateUserForm({
   };
 
   const validateForm = (): boolean => {
-    if (!formData.email.trim()) {
+    if (!formData.emailUsername.trim()) {
       setError('El email es requerido');
       return false;
     }
 
-    if (!isValidEmail(formData.email)) {
+    const fullEmail = `${formData.emailUsername.trim()}@cosolar.com.co`;
+    if (!isValidEmail(fullEmail)) {
       setError('El email no es válido');
       return false;
     }
@@ -108,8 +109,11 @@ export default function AdminCreateUserForm({
     setLoading(true);
 
     try {
+      // Construir el email completo con @cosolar.com.co
+      const fullEmail = `${formData.emailUsername.trim().toLowerCase()}@cosolar.com.co`;
+
       const input: CreateUserInput = {
-        email: formData.email.trim().toLowerCase(),
+        email: fullEmail,
         firstName: formData.firstName.trim(),
         lastName: formData.lastName.trim(),
         role: formData.role,
@@ -128,7 +132,7 @@ export default function AdminCreateUserForm({
 
       // Limpiar formulario
       setFormData({
-        email: '',
+        emailUsername: '',
         firstName: '',
         lastName: '',
         role: 'asesor',
@@ -196,17 +200,27 @@ export default function AdminCreateUserForm({
         {/* Email */}
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-            Email *
+            Correo Electrónico *
           </label>
-          <input
-            type="email"
-            name="email"
-            value={formData.email}
-            onChange={handleChange}
-            required
-            className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
-            placeholder="usuario@correo.com"
-          />
+          <div className="relative">
+            <input
+              type="text"
+              name="emailUsername"
+              value={formData.emailUsername}
+              onChange={handleChange}
+              required
+              className="w-full px-4 pr-44 py-2 border-2 border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+              placeholder="cto"
+            />
+            <div className="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none">
+              <span className="text-gray-500 dark:text-gray-400 font-medium text-sm">
+                @cosolar.com.co
+              </span>
+            </div>
+          </div>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+            Solo ingresa el usuario
+          </p>
         </div>
 
         {/* Nombre y Apellido */}
