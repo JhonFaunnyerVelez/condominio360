@@ -45,6 +45,7 @@ const menuItems: MenuItem[] = [
   { id: 'clients', label: 'Clientes', icon: Users, path: '/clientes', badge: 'MVP' },
   { id: 'services', label: 'Servicios', icon: Briefcase, path: '/servicios', badge: 'MVP' },
   { id: 'projects', label: 'Proyectos', icon: Zap, path: '/proyectos', badge: 'MVP' },
+  { id: 'productos', label: 'Productos', icon: ShoppingCart, path: '/productos', badge: 'MVP' },
   { id: 'usuarios', label: 'Usuarios', icon: UserCog, path: '/usuarios', badge: 'MVP' },
   { id: 'settings', label: 'Configuración', icon: Settings, path: '/configuracion', badge: 'MVP' },
 
@@ -52,7 +53,6 @@ const menuItems: MenuItem[] = [
   { id: 'agenda', label: 'Agenda', icon: Calendar, path: '/agenda', inConstruction: true, badge: 'Segunda etapa' },
   { id: 'contratos', label: 'Contratos', icon: FileText, path: '/contratos', inConstruction: true, badge: 'Segunda etapa' },
   { id: 'cursos', label: 'Cursos', icon: BookOpen, path: '/cursos', inConstruction: true, badge: 'Segunda etapa' },
-  { id: 'productos', label: 'Productos', icon: ShoppingCart, path: '/productos', inConstruction: true, badge: 'Segunda etapa' },
   { id: 'cuadrillas', label: 'Cuadrillas', icon: Truck, path: '/cuadrillas', inConstruction: true, badge: 'Segunda etapa' },
   { id: 'reports', label: 'Reportes', icon: BarChart3, path: '/reportes', inConstruction: true, badge: 'Segunda etapa' },
 ];
