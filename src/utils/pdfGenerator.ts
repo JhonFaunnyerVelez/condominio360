@@ -1,9 +1,10 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import type { ManualQuotation } from '../types/manualQuotation';
+import type { User } from '../types/user';
 import { downloadFirebaseStorageImageToDataUrl } from './firebaseStorageImage';
 
-export const generateQuotationPDF = async (quotation: ManualQuotation) => {
+export const generateQuotationPDF = async (quotation: ManualQuotation, user?: User) => {
   const doc = new jsPDF();
   
   // Helper functions
@@ -56,7 +57,7 @@ export const generateQuotationPDF = async (quotation: ManualQuotation) => {
   };
 
   // Colors
-  const primaryColor: [number, number, number] = [71, 85, 105]; // slate-600 (header like before)
+  const primaryColor: [number, number, number] = [71, 85, 105]; // slate-600 (original)
   const blueColor: [number, number, number] = [37, 99, 235]; // blue-600
   const yellowColor: [number, number, number] = [234, 179, 8]; // amber-500
   const greenColor: [number, number, number] = [22, 163, 74]; // green-600
@@ -68,19 +69,19 @@ export const generateQuotationPDF = async (quotation: ManualQuotation) => {
   let yPos = margin;
 
   // ============ HEADER SECTION ============
-  // Background header bar
-  doc.setFillColor(primaryColor[0], primaryColor[1], primaryColor[2]);
+  // Background header bar - white
+  doc.setFillColor(255, 255, 255);
   doc.rect(0, 0, pageWidth, 45, 'F');
 
   // Company Logo
   try {
     const logoImg = new Image();
     logoImg.src = '/images/cosolar-logo.png';
-    doc.addImage(logoImg, 'PNG', margin, 10, 50, 25);
+    doc.addImage(logoImg, 'PNG', margin, 8, 70, 35); // Increased size: 70x35, moved up slightly
   } catch (error) {
     // Fallback to text if logo fails to load
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(24);
+    doc.setTextColor(0, 0, 0); // Black text for white background
+    doc.setFontSize(28);
     doc.setFont('helvetica', 'bold');
     doc.text('COSOLAR', margin, 22);
   }
@@ -89,15 +90,22 @@ export const generateQuotationPDF = async (quotation: ManualQuotation) => {
   const quotationId = quotation.id?.slice(-8).toUpperCase() || 'N/A';
   doc.setFontSize(11);
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(255, 255, 255); // White text
+  doc.setTextColor(0, 0, 0); // Black text for white background
   doc.text('COTIZACIÓN', pageWidth - 55, 15);
   doc.setFontSize(14);
   doc.text(`#${quotationId}`, pageWidth - 55, 22);
   
   doc.setFontSize(9);
   doc.setFont('helvetica', 'normal');
+  doc.setTextColor(0, 0, 0); // Black text
   doc.text(`Fecha: ${formatDate(quotation.createdAt)}`, pageWidth - 55, 30);
   doc.text(`Estado: ${getStatusLabel()}`, pageWidth - 55, 36);
+  
+  // Divider line to separate header content
+  doc.setDrawColor(200, 200, 200); // Light gray
+  doc.setLineWidth(0.5);
+  doc.line(margin, 45, pageWidth - margin, 45);
+  
   doc.setTextColor(0, 0, 0); // Reset to black for the rest of the document
 
   yPos = 55;
@@ -106,13 +114,13 @@ export const generateQuotationPDF = async (quotation: ManualQuotation) => {
   doc.setTextColor(0, 0, 0);
 
   // ============ CLIENT INFORMATION SECTION ============
-  // Section header with background
-  doc.setFillColor(lightGray[0], lightGray[1], lightGray[2]);
+  // Section header with background - same blue as branch info
+  doc.setFillColor(59, 130, 246); // Same blue as branch section
   doc.rect(margin, yPos - 2, pageWidth - 2 * margin, 8, 'F');
   
   doc.setFontSize(11);
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
+  doc.setTextColor(255, 255, 255);
   doc.text('INFORMACIÓN DEL CLIENTE', margin + 2, yPos + 3);
   yPos += 12;
 
@@ -146,13 +154,74 @@ export const generateQuotationPDF = async (quotation: ManualQuotation) => {
     doc.text(quotation.clientDocument, margin + 25, yPos);
     yPos += 6;
   }
+  
+  if (quotation.clientAddress) {
+    doc.setFont('helvetica', 'bold');
+    doc.text('Dirección:', margin, yPos);
+    doc.setFont('helvetica', 'normal');
+    // Handle long addresses by splitting if needed
+    const splitAddress = doc.splitTextToSize(quotation.clientAddress, 120);
+    doc.text(splitAddress, margin + 25, yPos);
+    yPos += splitAddress.length * 5 + 6;
+  }
+  
   yPos += 8;
+
+  // ============ BRANCH INFORMATION SECTION ============
+  if (user && user.branch) {
+    // Section header with background
+    doc.setFillColor(59, 130, 246); // Blue background for branch section
+    doc.rect(margin, yPos - 2, pageWidth - 2 * margin, 8, 'F');
+    
+    doc.setFontSize(11);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(255, 255, 255); // White text
+    doc.text('INFORMACIÓN DE LA SUCURSAL', margin + 2, yPos + 3);
+    yPos += 12;
+
+    doc.setTextColor(0, 0, 0);
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    
+    // Branch info in two column layout
+    doc.setFont('helvetica', 'bold');
+    doc.text('Sucursal:', margin, yPos);
+    doc.setFont('helvetica', 'normal');
+    doc.text(user.branch, margin + 25, yPos);
+    yPos += 6;
+    
+    if (user.email) {
+      doc.setFont('helvetica', 'bold');
+      doc.text('Email:', margin, yPos);
+      doc.setFont('helvetica', 'normal');
+      doc.text(user.email, margin + 25, yPos);
+      yPos += 6;
+    }
+    
+    if (user.phone) {
+      doc.setFont('helvetica', 'bold');
+      doc.text('Teléfono:', margin, yPos);
+      doc.setFont('helvetica', 'normal');
+      doc.text(user.phone, margin + 25, yPos);
+      yPos += 6;
+    }
+    
+    if (user.displayName) {
+      doc.setFont('helvetica', 'bold');
+      doc.text('Asesor:', margin, yPos);
+      doc.setFont('helvetica', 'normal');
+      doc.text(user.displayName, margin + 25, yPos);
+      yPos += 6;
+    }
+    
+    yPos += 8;
+  }
 
   // ============ SYSTEM INFORMATION SECTION ============
   doc.setFontSize(11);
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-  doc.setFillColor(lightGray[0], lightGray[1], lightGray[2]);
+  doc.setTextColor(255, 255, 255); // White text
+  doc.setFillColor(59, 130, 246); // Same blue as branch section
   doc.rect(margin, yPos - 2, pageWidth - 2 * margin, 8, 'F');
   doc.text('INFORMACIÓN DEL SISTEMA', margin + 2, yPos + 3);
   yPos += 12;
@@ -177,51 +246,7 @@ export const generateQuotationPDF = async (quotation: ManualQuotation) => {
   );
   yPos += 10;
 
-  // ============ PRODUCTS TABLE ============
-  doc.setFontSize(11);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-  doc.setFillColor(lightGray[0], lightGray[1], lightGray[2]);
-  doc.rect(margin, yPos - 2, pageWidth - 2 * margin, 8, 'F');
-  doc.text('PRODUCTOS Y SERVICIOS', margin + 2, yPos + 3);
-  yPos += 10;
-
-  const tableData = quotation.items.map((item) => [
-    item.productName,
-    item.quantity.toString(),
-    item.technicalSheet ? 'Sí' : 'No',
-  ]);
-
-  autoTable(doc, {
-    startY: yPos,
-    head: [['Producto', 'Cantidad', 'Ficha Técnica']],
-    body: tableData,
-    theme: 'striped',
-    headStyles: {
-      fillColor: primaryColor,
-      textColor: 255,
-      fontStyle: 'bold',
-      fontSize: 10,
-      halign: 'left',
-    },
-    alternateRowStyles: {
-      fillColor: [249, 250, 251] as [number, number, number],
-    },
-    styles: {
-      fontSize: 9,
-      cellPadding: 4,
-      lineColor: [226, 232, 240],
-      lineWidth: 0.1,
-    },
-    columnStyles: {
-      0: { cellWidth: 120 },
-      1: { cellWidth: 25, halign: 'center', fontStyle: 'bold' },
-      2: { cellWidth: 40, halign: 'center' },
-    },
-  });
-
-  yPos = (doc as any).lastAutoTable.finalY + 12;
-
+  
   // Notes Section
   if (quotation.notes) {
     // Check if we need a new page
@@ -250,14 +275,21 @@ export const generateQuotationPDF = async (quotation: ManualQuotation) => {
     )
     .reduce((sum, item) => sum + item.quantity, 0);
 
-  const batteryCount = quotation.items
-    .filter(item => 
-      item.productName.toLowerCase().includes('bateria') ||
-      item.productName.toLowerCase().includes('batería') ||
-      item.productDescription.toLowerCase().includes('bateria') ||
-      item.productDescription.toLowerCase().includes('batería')
-    )
+  // Use saved batteryCount from quotation, or calculate if not saved
+  const calculatedBatteryCount = quotation.items
+    .filter(item => {
+      if (item.categoryName) {
+        const categories = item.categoryName.split(',').map(cat => cat.trim());
+        return categories.some(cat => 
+          cat.toLowerCase() === 'bateria litio' || 
+          cat.toLowerCase() === 'bateria gel'
+        );
+      }
+      return false;
+    })
     .reduce((sum, item) => sum + item.quantity, 0);
+  
+  const batteryCount = quotation.batteryCount || calculatedBatteryCount;
 
   // Calculate generation metrics (used in multiple sections) using saved values when available
   const defaultKwpPerPanel = 595;
@@ -271,79 +303,6 @@ export const generateQuotationPDF = async (quotation: ManualQuotation) => {
     : (quotation.systemType === 'OFF_GRID' ? 4500000 : 5500000);
   const ventaKWpBase = quotation.ventaKWpBase ?? defaultVentaKWpBase;
   const ventaEnProyecto = potenciaKWh * ventaKWpBase;
-
-  // ============ GENERATION DATA SECTION ============
-  if (panelCount > 0) {
-    // Check if we need a new page
-    if (yPos > 200) {
-      doc.addPage();
-      yPos = margin + 10;
-    }
-
-    // Section header
-    doc.setFillColor(yellowColor[0], yellowColor[1], yellowColor[2]);
-    doc.rect(margin, yPos - 2, pageWidth - 2 * margin, 8, 'F');
-    
-    doc.setFontSize(11);
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(255, 255, 255);
-    doc.text('DATOS DE GENERACIÓN', margin + 4, yPos + 3);
-    yPos += 12;
-
-    // Calculate generation metrics
-    const kwpMax = panelCount * kwpPerPanel;
-    const kwhDiaMax = potenciaKWh * horasDia;
-    const kwhMesMax = kwhDiaMax * 30;
-
-    const formatNumber = (value: number) => {
-      return new Intl.NumberFormat('es-CO', {
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 2,
-      }).format(value);
-    };
-
-    // Data box with border
-    doc.setDrawColor(226, 232, 240);
-    doc.setLineWidth(0.5);
-    doc.rect(margin, yPos, pageWidth - 2 * margin, 42, 'S');
-
-    doc.setTextColor(0, 0, 0);
-    doc.setFontSize(9);
-    yPos += 5;
-
-    // Left column
-    doc.setFont('helvetica', 'bold');
-    doc.text('KWP MAX:', margin + 3, yPos);
-    doc.setFont('helvetica', 'normal');
-    doc.text(formatNumber(kwpMax), margin + 50, yPos);
-
-    doc.setFont('helvetica', 'bold');
-    doc.text('POTENCIA KWh:', margin + 3, yPos + 6);
-    doc.setFont('helvetica', 'normal');
-    doc.text(potenciaKWh.toString(), margin + 50, yPos + 6);
-
-    doc.setFont('helvetica', 'bold');
-    doc.text('KW/H DÍA MAX:', margin + 3, yPos + 12);
-    doc.setFont('helvetica', 'normal');
-    doc.text(formatNumber(kwhDiaMax), margin + 50, yPos + 12);
-
-    // Right column
-    doc.setFont('helvetica', 'bold');
-    doc.text('KW/H MES MAX:', margin + 3, yPos + 18);
-    doc.setFont('helvetica', 'normal');
-    doc.text(formatNumber(kwhMesMax), margin + 50, yPos + 18);
-
-    // Highlight total
-    doc.setFillColor(255, 251, 235); // amber-50
-    doc.rect(margin, yPos + 22, pageWidth - 2 * margin, 8, 'F');
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(146, 64, 14); // amber-900
-    doc.setFontSize(10);
-    doc.text('VENTA EN PROYECTO:', margin + 3, yPos + 27);
-    doc.text(formatCurrency(ventaEnProyecto), margin + 50, yPos + 27);
-
-    yPos += 44;
-  }
 
   // ============ STORAGE DATA SECTION ============
   if (batteryCount > 0 && (quotation.systemType === 'OFF_GRID' || quotation.systemType === 'HIBRIDO')) {
@@ -363,10 +322,10 @@ export const generateQuotationPDF = async (quotation: ManualQuotation) => {
     doc.text('ALMACENAMIENTO DISPONIBLE', margin + 4, yPos + 3);
     yPos += 12;
 
-    // Calculate storage metrics
-    const kwhMaxPorBateria = 4.8;
-    const kwhMaxAlDia = kwhMaxPorBateria * batteryCount;
-    const kwhMaxAlMes = kwhMaxAlDia * 30;
+    // Calculate storage metrics - use saved values from quotation
+    const kwhMaxPorBateria = quotation.kwhMaxPorBateria || 4.8;
+    const kwhMaxAlDia = quotation.kwhMaxAlDia || (kwhMaxPorBateria * batteryCount);
+    const kwhMaxAlMes = quotation.kwhMaxAlMes || (kwhMaxAlDia * 30);
 
     const formatNumber = (value: number) => {
       return new Intl.NumberFormat('es-CO', {
@@ -411,7 +370,7 @@ export const generateQuotationPDF = async (quotation: ManualQuotation) => {
     yPos += 38;
   }
 
-  // ============ COST BREAKDOWN SECTION ============
+  // ============ GENERATION DATA SECTION ============
   if (panelCount > 0) {
     // Check if we need a new page
     if (yPos > 200) {
@@ -420,60 +379,239 @@ export const generateQuotationPDF = async (quotation: ManualQuotation) => {
     }
 
     // Section header
+    doc.setFillColor(yellowColor[0], yellowColor[1], yellowColor[2]);
+    doc.rect(margin, yPos - 2, pageWidth - 2 * margin, 8, 'F');
+    
+    doc.setFontSize(11);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(255, 255, 255);
+    doc.text('DATOS DE GENERACIÓN', margin + 4, yPos + 3);
+    yPos += 12;
+
+    // Calculate generation metrics
+    const kwpMax = panelCount * kwpPerPanel;
+    const kwhDiaMax = potenciaKWh * horasDia;
+    const kwhMesMax = kwhDiaMax * 30;
+
+    const formatNumber = (value: number) => {
+      return new Intl.NumberFormat('es-CO', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2,
+      }).format(value);
+    };
+
+    // Data box with border
+    doc.setDrawColor(226, 232, 240);
+    doc.setLineWidth(0.5);
+    doc.rect(margin, yPos, pageWidth - 2 * margin, 48, 'S');
+
+    doc.setTextColor(0, 0, 0);
+    doc.setFontSize(9);
+    yPos += 5;
+
+    // Left column
+    doc.setFont('helvetica', 'bold');
+    doc.text('KWP MAX:', margin + 3, yPos);
+    doc.setFont('helvetica', 'normal');
+    doc.text(formatNumber(kwpMax), margin + 50, yPos);
+
+    doc.setFont('helvetica', 'bold');
+    doc.text('POTENCIA (KWH):', margin + 3, yPos + 6);
+    doc.setFont('helvetica', 'normal');
+    doc.text(formatNumber(potenciaKWh), margin + 50, yPos + 6);
+
+    doc.setFont('helvetica', 'bold');
+    doc.text('HORAS/DÍA:', margin + 3, yPos + 12);
+    doc.setFont('helvetica', 'normal');
+    doc.text(formatNumber(horasDia), margin + 50, yPos + 12);
+
+    doc.setFont('helvetica', 'bold');
+    doc.text('KWH/DÍA MAX:', margin + 3, yPos + 18);
+    doc.setFont('helvetica', 'normal');
+    doc.text(formatNumber(kwhDiaMax), margin + 50, yPos + 18);
+
+    // Highlight total
+    doc.setFillColor(254, 252, 232); // yellow-50
+    doc.rect(margin, yPos + 24, pageWidth - 2 * margin, 8, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(133, 77, 14); // yellow-800
+    doc.setFontSize(10);
+    doc.text('KWH/MES MAX:', margin + 3, yPos + 29);
+    doc.text(formatNumber(kwhMesMax), margin + 50, yPos + 29);
+
+    // Highlight VENTA EN PROYECTO - subtle like KWH/MES MAX
+    doc.setFillColor(254, 252, 232); // yellow-50 (same as KWH/MES MAX)
+    doc.rect(margin, yPos + 30, pageWidth - 2 * margin, 8, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(133, 77, 14); // yellow-800 (same as KWH/MES MAX)
+    doc.setFontSize(10);
+    doc.text('VENTA EN PROYECTO:', margin + 3, yPos + 35);
+    doc.text(formatCurrency(ventaEnProyecto), margin + 50, yPos + 35);
+
+    yPos += 50;
+  }
+
+  // ============ COST BREAKDOWN SECTION ============
+  if (quotation.tramite !== undefined || quotation.logistica !== undefined || quotation.manoDeObra !== undefined || (quotation.discount !== undefined && quotation.discount > 0)) {
+    // Check if we need a new page
+    if (yPos > 220) {
+      doc.addPage();
+      yPos = margin;
+    }
+
+    // Section header with background - GREEN
     doc.setFillColor(greenColor[0], greenColor[1], greenColor[2]);
     doc.rect(margin, yPos - 2, pageWidth - 2 * margin, 8, 'F');
     
     doc.setFontSize(11);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(255, 255, 255);
-    doc.text('DESGLOSE DE COSTOS', margin + 4, yPos + 3);
+    doc.text('DESGLOSE DE COSTOS', margin + 2, yPos + 3);
     yPos += 12;
 
-    // Calculate costs
-    const tramite = quotation.tramite || 0;
-    const logistica = quotation.logistica || 0;
-    const manoDeObra = quotation.manoDeObra || 0;
-    const totalCost = quotation.total || (ventaEnProyecto + tramite + logistica + manoDeObra);
-
-    // Data box with border
-    doc.setDrawColor(226, 232, 240);
-    doc.setLineWidth(0.5);
-    doc.rect(margin, yPos, pageWidth - 2 * margin, 30, 'S');
-
     doc.setTextColor(0, 0, 0);
-    doc.setFontSize(9);
-    yPos += 5;
-
-    doc.setFont('helvetica', 'bold');
-    doc.text('SUBTOTAL:', margin + 3, yPos);
-    doc.setFont('helvetica', 'normal');
-    doc.text(formatCurrency(ventaEnProyecto), margin + 60, yPos);
-
-    doc.setFont('helvetica', 'bold');
-    doc.text('TRÁMITE:', margin + 3, yPos + 6);
-    doc.setFont('helvetica', 'normal');
-    doc.text(formatCurrency(tramite), margin + 60, yPos + 6);
-
-    doc.setFont('helvetica', 'bold');
-    doc.text('LOGÍSTICA:', margin + 3, yPos + 12);
-    doc.setFont('helvetica', 'normal');
-    doc.text(formatCurrency(logistica), margin + 60, yPos + 12);
-
-    doc.setFont('helvetica', 'bold');
-    doc.text('MANO DE OBRA:', margin + 3, yPos + 18);
-    doc.setFont('helvetica', 'normal');
-    doc.text(formatCurrency(manoDeObra), margin + 60, yPos + 18);
-
-    // Highlight total
-    doc.setFillColor(236, 253, 245); // green-50
-    doc.rect(margin, yPos + 22, pageWidth - 2 * margin, 8, 'F');
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(20, 83, 45); // green-900
     doc.setFontSize(10);
-    doc.text('TOTAL:', margin + 3, yPos + 27);
-    doc.text(formatCurrency(totalCost), margin + 60, yPos + 27);
+    doc.setFont('helvetica', 'normal');
 
-    yPos += 38;
+    // Create cost breakdown table
+    const costData = [];
+    
+    // Venta en proyecto
+    costData.push(['VENTA EN PROYECTO', formatCurrency(ventaEnProyecto)]);
+    
+    // Tramite
+    if (quotation.tramite !== undefined) {
+      costData.push(['TRÁMITE', formatCurrency(quotation.tramite)]);
+    }
+    
+    // Logistica
+    if (quotation.logistica !== undefined) {
+      costData.push(['LOGÍSTICA', formatCurrency(quotation.logistica)]);
+    }
+    
+    // Mano de obra
+    if (quotation.manoDeObra !== undefined) {
+      costData.push(['MANO DE OBRA', formatCurrency(quotation.manoDeObra)]);
+    }
+    
+    // Calculate subtotal
+    const subtotal = ventaEnProyecto + (quotation.tramite || 0) + (quotation.logistica || 0) + (quotation.manoDeObra || 0);
+    
+    // Discount
+    let discountAmount = 0;
+    if (quotation.discount !== undefined && quotation.discount > 0) {
+      discountAmount = quotation.discountType === 'percentage' 
+        ? subtotal * (quotation.discount / 100)
+        : quotation.discount;
+      
+      costData.push([
+        'DESCUENTO', 
+        `-${formatCurrency(discountAmount)}${quotation.discountType === 'percentage' ? ` (${quotation.discount}%)` : ''}`
+      ]);
+    }
+    
+    // Total
+    const total = subtotal - discountAmount;
+    costData.push(['TOTAL', formatCurrency(total)]);
+
+    autoTable(doc, {
+      startY: yPos,
+      body: costData,
+      theme: 'striped',
+      headStyles: {
+        fillColor: greenColor,
+        textColor: 255,
+        fontStyle: 'bold',
+        fontSize: 9,
+        halign: 'left',
+      },
+      alternateRowStyles: {
+        fillColor: [249, 250, 251] as [number, number, number],
+      },
+      styles: {
+        fontSize: 9,
+        cellPadding: 3,
+        lineColor: [226, 232, 240],
+        lineWidth: 0.1,
+      },
+      columnStyles: {
+        0: { cellWidth: 120, fontStyle: 'bold' },
+        1: { cellWidth: 'auto', halign: 'right', fontStyle: 'bold' },
+      },
+      tableWidth: pageWidth - 2 * margin, // Full width like other sections
+      willDrawCell: (data: any) => {
+        // Highlight total with subtle green background
+        if (data.row.raw[0] === 'TOTAL') {
+          doc.setFillColor(240, 253, 244); // green-50 (light green)
+          doc.setTextColor(34, 197, 94); // green-600 (dark green text)
+          doc.setFontSize(10); // Larger font
+          doc.setFont('helvetica', 'bold');
+        }
+        // Highlight discount in red
+        if (data.row.raw[0] === 'DESCUENTO') {
+          doc.setTextColor(220, 38, 38); // Red color
+        }
+      },
+    });
+
+    yPos = (doc as any).lastAutoTable.finalY + 12;
+  }
+
+  // ============ PRODUCTS AND SERVICES SECTION ============
+  if (quotation.items.length > 0) {
+    // Check if we need a new page
+    if (yPos > 220) {
+      doc.addPage();
+      yPos = margin;
+    }
+
+    // Section header
+    doc.setFillColor(primaryColor[0], primaryColor[1], primaryColor[2]);
+    doc.rect(margin, yPos - 2, pageWidth - 2 * margin, 8, 'F');
+    
+    doc.setFontSize(11);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(255, 255, 255);
+    doc.text('PRODUCTOS Y SERVICIOS', margin + 2, yPos + 3);
+    yPos += 12;
+
+    // Create products table
+    const productsData = quotation.items.map(item => [
+      item.productName,
+      item.quantity.toString(),
+      formatCurrency(item.subtotal)
+    ]);
+
+    autoTable(doc, {
+      startY: yPos,
+      head: [['Producto', 'Cantidad', 'Subtotal']],
+      body: productsData,
+      theme: 'striped',
+      headStyles: {
+        fillColor: primaryColor,
+        textColor: 255,
+        fontStyle: 'bold',
+        fontSize: 9,
+        halign: 'left',
+      },
+      alternateRowStyles: {
+        fillColor: [249, 250, 251] as [number, number, number],
+      },
+      styles: {
+        fontSize: 9,
+        cellPadding: 3,
+        lineColor: [226, 232, 240],
+        lineWidth: 0.1,
+      },
+      columnStyles: {
+        0: { cellWidth: 120, fontStyle: 'normal' },
+        1: { cellWidth: 30, halign: 'center', fontStyle: 'bold' },
+        2: { cellWidth: 'auto', halign: 'right', fontStyle: 'bold' },
+      },
+      tableWidth: pageWidth - 2 * margin,
+    });
+
+    yPos = (doc as any).lastAutoTable.finalY + 12;
   }
 
   // Notes Section
@@ -553,6 +691,8 @@ export const generateQuotationPDF = async (quotation: ManualQuotation) => {
       // Add technical sheet image with larger size and better styling
       if (item.technicalSheet?.url) {
         try {
+          console.log('🔍 Loading technical sheet:', item.technicalSheet.url);
+          
           // Check if we need a new page for the image
           if (yPos > 120) {
             doc.addPage();
@@ -563,6 +703,8 @@ export const generateQuotationPDF = async (quotation: ManualQuotation) => {
           // El PDF no debe depender de URLs externas; por eso convertimos la imagen a dataURL (base64) y la embebemos.
           const { dataUrl, mimeType } = await downloadFirebaseStorageImageToDataUrl(item.technicalSheet.url);
           const format = mimeType.includes('png') ? 'PNG' : 'JPEG';
+          
+          console.log('✅ Technical sheet loaded successfully:', mimeType);
           
           // Larger image size for better visibility - make it taller to use more page height
           const imgWidth = 140;
@@ -595,7 +737,9 @@ export const generateQuotationPDF = async (quotation: ManualQuotation) => {
             yPos += 15;
           }
         } catch (error) {
-          console.error('Error adding technical sheet image to PDF:', error);
+          console.error('❌ Error loading technical sheet:', error);
+          console.error('📄 Technical sheet URL:', item.technicalSheet?.url);
+          console.error('🔍 Error details:', error instanceof Error ? error.message : 'Unknown error');
           
           // Add a more elegant placeholder box with same larger size
           const boxWidth = 140;

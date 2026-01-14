@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { X, Save, User, Mail, Phone, AlertCircle, CheckCircle } from 'lucide-react';
 import type { ManualQuotation, ManualQuotationFormData, ManualQuotationItem } from '../../../types/manualQuotation';
+import type { Category } from '../../../modules/categories/types';
+import { getCategories } from '../../../services/categories.api';
 import ManualQuotationBuilder from './ManualQuotationBuilder';
 
 interface ManualQuotationModalProps {
@@ -23,6 +25,28 @@ export default function ManualQuotationModal({
   const [systemType, setSystemType] = useState<'ON_GRID' | 'OFF_GRID' | 'HIBRIDO'>('ON_GRID');
   const [notes, setNotes] = useState('');
   const [items, setItems] = useState<ManualQuotationItem[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  
+  // Load categories
+  useEffect(() => {
+    const loadCategories = async () => {
+      try {
+        const categoriesData = await getCategories();
+        setCategories(categoriesData);
+      } catch (error) {
+        console.error('Error loading categories:', error);
+      }
+    };
+    loadCategories();
+  }, []);
+  
+  // Helper function to get category names
+  const getCategoryNames = (categoryIds: string[]): string => {
+    return categoryIds
+      .map((id) => categories.find((cat) => cat.id === id)?.name)
+      .filter(Boolean)
+      .join(', ');
+  };
   
   // Debug: Log items state changes
   useEffect(() => {
@@ -35,11 +59,18 @@ export default function ManualQuotationModal({
   const [tramite, setTramite] = useState(0);
   const [logistica, setLogistica] = useState(0);
   const [manoDeObra, setManoDeObra] = useState(0);
+  const [discount, setDiscount] = useState(0);
+  const [discountType, setDiscountType] = useState<'percentage' | 'fixed'>('percentage');
   // Generation data
   const [kwpPerPanel, setKwpPerPanel] = useState<number>(595);
   const [horasDia, setHorasDia] = useState<number>();
   const [ventaKWpBase, setVentaKWpBase] = useState<number>();
   const [potenciaKWh, setPotenciaKWh] = useState<number>();
+  // Storage data
+  const [batteryCount, setBatteryCount] = useState<number>(0);
+  const [kwhMaxPorBateria, setKwhMaxPorBateria] = useState<number>(4.8);
+  const [kwhMaxAlDia, setKwhMaxAlDia] = useState<number>(0);
+  const [kwhMaxAlMes, setKwhMaxAlMes] = useState<number>(0);
 
   useEffect(() => {
     if (editingQuotation) {
@@ -54,10 +85,16 @@ export default function ManualQuotationModal({
       setTramite(editingQuotation.tramite || 0);
       setLogistica(editingQuotation.logistica || 0);
       setManoDeObra(editingQuotation.manoDeObra || 0);
+      setDiscount(editingQuotation.discount || 0);
+      setDiscountType(editingQuotation.discountType || 'percentage');
       setKwpPerPanel(editingQuotation.kwpPerPanel || 595);
       setHorasDia(editingQuotation.horasDia);
       setVentaKWpBase(editingQuotation.ventaKWpBase);
       setPotenciaKWh(editingQuotation.potenciaKWh);
+      setBatteryCount(editingQuotation.batteryCount || 0);
+      setKwhMaxPorBateria(editingQuotation.kwhMaxPorBateria || 4.8);
+      setKwhMaxAlDia(editingQuotation.kwhMaxAlDia || 0);
+      setKwhMaxAlMes(editingQuotation.kwhMaxAlMes || 0);
     } else {
       resetForm();
     }
@@ -74,10 +111,16 @@ export default function ManualQuotationModal({
     setTramite(0);
     setLogistica(0);
     setManoDeObra(0);
+    setDiscount(0);
+    setDiscountType('percentage');
     setKwpPerPanel(595);
     setHorasDia(undefined);
     setVentaKWpBase(undefined);
     setPotenciaKWh(undefined);
+    setBatteryCount(0);
+    setKwhMaxPorBateria(4.8);
+    setKwhMaxAlDia(0);
+    setKwhMaxAlMes(0);
     setError(null);
   };
 
@@ -151,13 +194,19 @@ export default function ManualQuotationModal({
         items,
         status: saveStatus,
         notes,
-        tramite,
-        logistica,
-        manoDeObra,
+        tramite: tramite || 0,
+        logistica: logistica || 0,
+        manoDeObra: manoDeObra || 0,
+        discount: discount || 0,
+        discountType: discountType || 'percentage',
         kwpPerPanel,
         horasDia,
         ventaKWpBase,
         potenciaKWh,
+        batteryCount,
+        kwhMaxPorBateria,
+        kwhMaxAlDia,
+        kwhMaxAlMes,
       };
       console.log('📦 FormData completo:', formData);
       await onSave(formData);
@@ -181,6 +230,7 @@ export default function ManualQuotationModal({
         productId: item.product.id,
         productName: item.product.name,
         productDescription: item.product.description,
+        categoryName: getCategoryNames(item.product.categoryIds) || 'Sin categoría',
         quantity: item.quantity,
         unitPrice: item.product.price,
         subtotal: item.subtotal,
@@ -470,10 +520,14 @@ export default function ManualQuotationModal({
               initialTramite={tramite}
               initialLogistica={logistica}
               initialManoDeObra={manoDeObra}
+              initialDiscount={discount}
+              initialDiscountType={discountType}
               onCostsChange={(costs) => {
                 setTramite(costs.tramite);
                 setLogistica(costs.logistica);
                 setManoDeObra(costs.manoDeObra);
+                setDiscount(costs.discount);
+                setDiscountType(costs.discountType);
               }}
               initialKwpPerPanel={kwpPerPanel}
               initialHorasDia={horasDia}
@@ -484,6 +538,13 @@ export default function ManualQuotationModal({
                 if (data.horasDia !== undefined) setHorasDia(data.horasDia);
                 if (data.ventaKWpBase !== undefined) setVentaKWpBase(data.ventaKWpBase);
                 if (data.potenciaKWh !== undefined) setPotenciaKWh(data.potenciaKWh);
+              }}
+              initialKwhPerBattery={kwhMaxPorBateria}
+              onStorageDataChange={(data) => {
+                setBatteryCount(data.batteryCount);
+                setKwhMaxPorBateria(data.kwhMaxPorBateria);
+                setKwhMaxAlDia(data.kwhMaxAlDia);
+                setKwhMaxAlMes(data.kwhMaxAlMes);
               }}
             />
           </div>

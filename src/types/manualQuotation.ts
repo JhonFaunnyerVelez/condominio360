@@ -8,6 +8,7 @@ export interface ManualQuotationItem {
   productName: string;
   productDescription: string;
   productImage?: string;
+  categoryName?: string;
   quantity: number;
   unitPrice: number;
   subtotal: number;
@@ -23,6 +24,7 @@ export interface ManualQuotation {
   clientEmail?: string;
   clientPhone?: string;
   clientDocument?: string;
+  clientAddress?: string;
   systemType: SystemType;
   systemCapacity?: string;
   items: ManualQuotationItem[];
@@ -38,11 +40,18 @@ export interface ManualQuotation {
   tramite?: number;
   logistica?: number;
   manoDeObra?: number;
+  discount?: number;
+  discountType?: 'percentage' | 'fixed';
   // Generation data (editable values)
   kwpPerPanel?: number; // Default 595
   horasDia?: number; // Default varies by system type
   ventaKWpBase?: number; // Editable base price
   potenciaKWh?: number; // Editable power
+  // Storage data
+  batteryCount?: number; // Number of batteries
+  kwhMaxPorBateria?: number; // KWH per battery (editable, default 4.8)
+  kwhMaxAlDia?: number; // KWH max per day (calculated)
+  kwhMaxAlMes?: number; // KWH max per month (calculated)
   approvedBy?: string;
   approvedByName?: string;
   approvedAt?: Timestamp;
@@ -53,6 +62,7 @@ export interface ManualQuotationFormData {
   clientEmail?: string;
   clientPhone?: string;
   clientDocument?: string;
+  clientAddress?: string;
   systemType: SystemType;
   systemCapacity?: string;
   items: ManualQuotationItem[];
@@ -61,11 +71,18 @@ export interface ManualQuotationFormData {
   tramite?: number;
   logistica?: number;
   manoDeObra?: number;
+  discount?: number;
+  discountType?: 'percentage' | 'fixed';
   // Generation data (editable values)
   kwpPerPanel?: number;
   horasDia?: number;
   ventaKWpBase?: number;
   potenciaKWh?: number;
+  // Storage data
+  batteryCount?: number;
+  kwhMaxPorBateria?: number;
+  kwhMaxAlDia?: number;
+  kwhMaxAlMes?: number;
   approvedBy?: string;
   approvedByName?: string;
   approvedAt?: Timestamp;

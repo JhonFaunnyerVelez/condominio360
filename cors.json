@@ -2,14 +2,12 @@
   {
     "origin": [
       "http://localhost:5173",
-      "http://127.0.0.1:5173"
+      "http://127.0.0.1:5173",
+      "https://core-cosolar.web.app",
+      "https://core-cosolar.firebaseapp.com"
     ],
-    "method": [
-      "GET"
-    ],
-    "responseHeader": [
-      "Content-Type"
-    ],
+    "method": ["GET", "HEAD"],
+    "responseHeader": ["Content-Type", "Content-Length", "ETag"],
     "maxAgeSeconds": 3600
   }
 ]

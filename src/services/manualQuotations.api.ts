@@ -37,6 +37,24 @@ export const createManualQuotation = async (
       )
       .reduce((sum, item) => sum + item.quantity, 0);
 
+    const batteryCount = formData.items
+      .filter(item => {
+        if (item.categoryName) {
+          const categories = item.categoryName.split(',').map(cat => cat.trim());
+          return categories.some(cat => 
+            cat.trim().toLowerCase() === 'bateria litio' || 
+            cat.trim().toLowerCase() === 'bateria gel'
+          );
+        }
+        return false;
+      })
+      .reduce((sum, item) => sum + item.quantity, 0);
+
+    // Calculate storage data
+    const kwhMaxPorBateria = 4.8;
+    const kwhMaxAlDia = kwhMaxPorBateria * batteryCount;
+    const kwhMaxAlMes = kwhMaxAlDia * 30;
+
     const defaultPotenciaKWh = formData.systemType === 'OFF_GRID' ? 11 : 10;
     const defaultVentaKWpBase = formData.systemType === 'ON_GRID'
       ? 3300000
@@ -49,9 +67,15 @@ export const createManualQuotation = async (
     const tramite = formData.tramite ?? 0;
     const logistica = formData.logistica ?? 0;
     const manoDeObra = formData.manoDeObra ?? 0;
+    const discount = formData.discount ?? 0;
+    const discountType = formData.discountType ?? 'percentage';
 
     const itemsTotal = formData.items.reduce((sum, item) => sum + item.subtotal, 0);
-    const costBreakdownTotal = ventaEnProyecto + tramite + logistica + manoDeObra;
+    const subtotal = ventaEnProyecto + tramite + logistica + manoDeObra;
+    const discountAmount = discountType === 'percentage' 
+      ? subtotal * (discount / 100)
+      : discount;
+    const costBreakdownTotal = subtotal - discountAmount;
     const total = panelCount > 0 ? costBreakdownTotal : itemsTotal;
     
     const quotation: any = {
@@ -94,6 +118,14 @@ export const createManualQuotation = async (
     if (formData.manoDeObra !== undefined) {
       quotation.manoDeObra = formData.manoDeObra;
     }
+    
+    if (formData.discount !== undefined) {
+      quotation.discount = formData.discount;
+    }
+    
+    if (formData.discountType !== undefined) {
+      quotation.discountType = formData.discountType;
+    }
 
     if (formData.systemCapacity) {
       quotation.systemCapacity = formData.systemCapacity;
@@ -115,6 +147,12 @@ export const createManualQuotation = async (
     if (formData.potenciaKWh !== undefined) {
       quotation.potenciaKWh = formData.potenciaKWh;
     }
+    
+    // Save storage data - use formData values if provided, otherwise use calculated
+    quotation.batteryCount = formData.batteryCount ?? batteryCount;
+    quotation.kwhMaxPorBateria = formData.kwhMaxPorBateria ?? kwhMaxPorBateria;
+    quotation.kwhMaxAlDia = formData.kwhMaxAlDia ?? kwhMaxAlDia;
+    quotation.kwhMaxAlMes = formData.kwhMaxAlMes ?? kwhMaxAlMes;
     
     if (userName) {
       quotation.createdByName = userName;
@@ -217,6 +255,24 @@ export const updateManualQuotation = async (
       )
       .reduce((sum, item) => sum + item.quantity, 0);
 
+    const batteryCount = formData.items
+      .filter(item => {
+        if (item.categoryName) {
+          const categories = item.categoryName.split(',').map(cat => cat.trim());
+          return categories.some(cat => 
+            cat.trim().toLowerCase() === 'bateria litio' || 
+            cat.trim().toLowerCase() === 'bateria gel'
+          );
+        }
+        return false;
+      })
+      .reduce((sum, item) => sum + item.quantity, 0);
+
+    // Calculate storage data
+    const kwhMaxPorBateria = 4.8;
+    const kwhMaxAlDia = kwhMaxPorBateria * batteryCount;
+    const kwhMaxAlMes = kwhMaxAlDia * 30;
+
     const defaultPotenciaKWh = formData.systemType === 'OFF_GRID' ? 11 : 10;
     const defaultVentaKWpBase = formData.systemType === 'ON_GRID'
       ? 3300000
@@ -229,9 +285,15 @@ export const updateManualQuotation = async (
     const tramite = formData.tramite ?? 0;
     const logistica = formData.logistica ?? 0;
     const manoDeObra = formData.manoDeObra ?? 0;
+    const discount = formData.discount ?? 0;
+    const discountType = formData.discountType ?? 'percentage';
 
     const itemsTotal = formData.items.reduce((sum, item) => sum + item.subtotal, 0);
-    const costBreakdownTotal = ventaEnProyecto + tramite + logistica + manoDeObra;
+    const subtotal = ventaEnProyecto + tramite + logistica + manoDeObra;
+    const discountAmount = discountType === 'percentage' 
+      ? subtotal * (discount / 100)
+      : discount;
+    const costBreakdownTotal = subtotal - discountAmount;
     const total = panelCount > 0 ? costBreakdownTotal : itemsTotal;
     
     // Build updated quotation object without undefined fields
@@ -275,6 +337,14 @@ export const updateManualQuotation = async (
     if (formData.manoDeObra !== undefined) {
       updatedQuotation.manoDeObra = formData.manoDeObra;
     }
+    
+    if (formData.discount !== undefined) {
+      updatedQuotation.discount = formData.discount;
+    }
+    
+    if (formData.discountType !== undefined) {
+      updatedQuotation.discountType = formData.discountType;
+    }
 
     if (formData.systemCapacity) {
       updatedQuotation.systemCapacity = formData.systemCapacity;
@@ -298,6 +368,12 @@ export const updateManualQuotation = async (
     if (formData.potenciaKWh !== undefined) {
       updatedQuotation.potenciaKWh = formData.potenciaKWh;
     }
+    
+    // Save storage data - use formData values if provided, otherwise use calculated
+    updatedQuotation.batteryCount = formData.batteryCount ?? batteryCount;
+    updatedQuotation.kwhMaxPorBateria = formData.kwhMaxPorBateria ?? kwhMaxPorBateria;
+    updatedQuotation.kwhMaxAlDia = formData.kwhMaxAlDia ?? kwhMaxAlDia;
+    updatedQuotation.kwhMaxAlMes = formData.kwhMaxAlMes ?? kwhMaxAlMes;
     
     if (existingQuotation.createdByName) {
       updatedQuotation.createdByName = existingQuotation.createdByName;

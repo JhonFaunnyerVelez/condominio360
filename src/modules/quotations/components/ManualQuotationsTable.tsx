@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Eye, Edit, Trash2, Clock, CheckCircle, User, Mail, Phone, Calendar, Award, Zap, Download, RotateCcw } from 'lucide-react';
+import { Eye, Edit, Trash2, Clock, CheckCircle, User, Mail, Phone, Calendar, Award, Zap, Download, RotateCcw, Search } from 'lucide-react';
 import type { ManualQuotation } from '../../../types/manualQuotation';
 import { generateQuotationPDF } from '../../../utils/pdfGenerator';
 import { useAuth } from '../../../contexts/AuthContext';
@@ -20,12 +20,13 @@ export default function ManualQuotationsTable({
   onEdit,
   onTerminate,
 }: ManualQuotationsTableProps) {
-  const { user } = useAuth();
+  const { user, userProfile } = useAuth();
   const isAdmin = user?.role === 'administrador';
   const [loading, setLoading] = useState<{ [key: string]: boolean }>({});
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [pdfLoading, setPdfLoading] = useState<{ [key: string]: boolean }>({});
   const [filter, setFilter] = useState<'all' | 'sin_terminar' | 'finalizada' | 'aprobada'>('all');
+  const [searchTerm, setSearchTerm] = useState('');
 
   const handleTerminate = async (quotationId: string, clientName: string) => {
     const result = await Swal.fire({
@@ -132,7 +133,7 @@ export default function ManualQuotationsTable({
   const handleDownloadPDF = async (quotation: ManualQuotation) => {
     setPdfLoading(prev => ({ ...prev, [quotation.id!]: true }));
     try {
-      await generateQuotationPDF(quotation);
+      await generateQuotationPDF(quotation, userProfile);
     } catch (error) {
       console.error('Error generating PDF:', error);
       alert('Error al generar el PDF');
@@ -192,8 +193,20 @@ export default function ManualQuotationsTable({
   };
 
   const filteredQuotations = quotations.filter(q => {
-    if (filter === 'all') return true;
-    return q.status === filter;
+    // Filter by status
+    if (filter !== 'all' && q.status !== filter) return false;
+    
+    // Filter by search term
+    if (searchTerm.trim()) {
+      const searchLower = searchTerm.toLowerCase();
+      const matchesId = q.id?.toLowerCase().includes(searchLower);
+      const matchesClientDocument = q.clientDocument?.toLowerCase().includes(searchLower);
+      const matchesClientName = q.clientName?.toLowerCase().includes(searchLower);
+      
+      return matchesId || matchesClientDocument || matchesClientName;
+    }
+    
+    return true;
   });
 
   const countByStatus = (status: 'sin_terminar' | 'finalizada' | 'aprobada') => {
@@ -258,6 +271,28 @@ export default function ManualQuotationsTable({
         </button>
       </div>
 
+      {/* Search Bar */}
+      <div className="flex items-center gap-4 p-4 bg-gray-50 dark:bg-gray-900/50 border-b border-gray-200 dark:border-gray-700">
+        <div className="relative flex-1 max-w-md">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+          <input
+            type="text"
+            placeholder="Buscar por cédula, ID de cotización o nombre del cliente..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm"
+          />
+        </div>
+        {searchTerm && (
+          <button
+            onClick={() => setSearchTerm('')}
+            className="px-3 py-2 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
+          >
+            Limpiar búsqueda
+          </button>
+        )}
+      </div>
+
       {/* Table */}
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
         {/* Messages */}
@@ -279,6 +314,12 @@ export default function ManualQuotationsTable({
                   Cliente
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  Cédula
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  ID Cotización
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                   Sistema
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
@@ -296,7 +337,7 @@ export default function ManualQuotationsTable({
                 <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                   Estado
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider min-w-[180px]">
                   Fecha
                 </th>
                 <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
@@ -307,7 +348,7 @@ export default function ManualQuotationsTable({
             <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
               {filteredQuotations.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="px-6 py-12 text-center">
+                  <td colSpan={11} className="px-6 py-12 text-center">
                     <div className="text-gray-500 dark:text-gray-400">
                       <Clock className="w-12 h-12 mx-auto mb-3 opacity-50" />
                       <p>No hay cotizaciones {filter !== 'all' && `en estado "${filter === 'sin_terminar' ? 'Sin Terminar' : 'Finalizada'}"`}</p>
@@ -327,13 +368,18 @@ export default function ManualQuotationsTable({
                           <div className="text-sm font-semibold text-gray-900 dark:text-white">
                             {quotation.clientName}
                           </div>
-                          {quotation.clientDocument && (
-                            <div className="text-xs text-gray-500 dark:text-gray-400">
-                              {quotation.clientDocument}
-                            </div>
-                          )}
                         </div>
                       </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <span className="text-sm text-gray-900 dark:text-white">
+                        {quotation.clientDocument || '-'}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4">
+                      <span className="text-sm font-mono text-gray-900 dark:text-white bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded">
+                        #{quotation.id?.slice(-8).toUpperCase() || 'N/A'}
+                      </span>
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-2">

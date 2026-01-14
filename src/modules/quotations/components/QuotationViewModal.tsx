@@ -1,4 +1,4 @@
-import { X, User, Mail, Phone, FileText, Package, Zap, Battery, Calendar, Download, CheckCircle, FileImage } from 'lucide-react';
+import { X, User, Mail, Phone, FileText, Package, Zap, Battery, Calendar, Download, CheckCircle, FileImage, DollarSign } from 'lucide-react';
 import type { ManualQuotation } from '../../../types/manualQuotation';
 import { generateQuotationPDF } from '../../../utils/pdfGenerator';
 import { approveManualQuotation } from '../../../services/manualQuotations.api';
@@ -9,14 +9,11 @@ interface QuotationViewModalProps {
   isOpen: boolean;
   onClose: () => void;
   quotation: ManualQuotation | null;
+  onQuotationUpdated?: () => void; // Add callback for when quotation is updated
 }
 
-export default function QuotationViewModal({
-  isOpen,
-  onClose,
-  quotation,
-}: QuotationViewModalProps) {
-  const { user } = useAuth();
+export default function QuotationViewModal({ quotation, isOpen, onClose, onQuotationUpdated }: QuotationViewModalProps) {
+  const { user, userProfile } = useAuth();
   const [isApproving, setIsApproving] = useState(false);
   const [approvalError, setApprovalError] = useState<string | null>(null);
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
@@ -31,8 +28,12 @@ export default function QuotationViewModal({
     setApprovalError(null);
     try {
       await approveManualQuotation(quotation.id, user.uid, user.displayName || user.email);
-      // Optionally trigger a refresh or update local state
-      window.location.reload(); // Simple refresh for now
+      // Call the callback to notify parent component
+      if (onQuotationUpdated) {
+        onQuotationUpdated();
+      }
+      // Close the modal after successful approval
+      onClose();
     } catch (err: any) {
       setApprovalError(err.message || 'Error al aprobar la cotización');
     } finally {
@@ -43,7 +44,7 @@ export default function QuotationViewModal({
   const handleDownloadPDF = async () => {
     setIsGeneratingPDF(true);
     try {
-      await generateQuotationPDF(quotation);
+      await generateQuotationPDF(quotation, userProfile);
     } catch (error) {
       console.error('Error generating PDF:', error);
       alert('Error al generar el PDF');
@@ -124,19 +125,26 @@ export default function QuotationViewModal({
   // Count panels and batteries
   const panelCount = quotation.items
     .filter(item => 
-      item.productName.toLowerCase().includes('panel') ||
+      item.productName.toLowerCase().includes('panel') || 
       item.productDescription.toLowerCase().includes('panel')
     )
     .reduce((sum, item) => sum + item.quantity, 0);
 
-  const batteryCount = quotation.items
-    .filter(item => 
-      item.productName.toLowerCase().includes('bateria') ||
-      item.productName.toLowerCase().includes('batería') ||
-      item.productDescription.toLowerCase().includes('bateria') ||
-      item.productDescription.toLowerCase().includes('batería')
-    )
+  // Use batteryCount from saved quotation, or calculate from items if not saved
+  const calculatedBatteryCount = quotation.items
+    .filter(item => {
+      if (item.categoryName) {
+        const categories = item.categoryName.split(',').map(cat => cat.trim());
+        return categories.some(cat => 
+          cat.toLowerCase() === 'bateria litio' || 
+          cat.toLowerCase() === 'bateria gel'
+        );
+      }
+      return false;
+    })
     .reduce((sum, item) => sum + item.quantity, 0);
+  
+  const batteryCount = quotation.batteryCount || calculatedBatteryCount;
 
   // Calculate generation metrics (use saved editable values when available)
   const defaultKwpPerPanel = 595;
@@ -157,10 +165,10 @@ export default function QuotationViewModal({
   const ventaKWpBase = quotation.ventaKWpBase ?? defaultVentaKWpBase;
   const ventaEnProyecto = potenciaKWh * ventaKWpBase;
 
-  // Battery storage calculations
-  const kwhMaxPorBateria = 4.8;
-  const kwhMaxAlDia = kwhMaxPorBateria * batteryCount;
-  const kwhMaxAlMes = kwhMaxAlDia * 30;
+  // Battery storage calculations - use saved values from quotation
+  const kwhMaxPorBateria = quotation.kwhMaxPorBateria || 4.8;
+  const kwhMaxAlDia = quotation.kwhMaxAlDia || (kwhMaxPorBateria * batteryCount);
+  const kwhMaxAlMes = quotation.kwhMaxAlMes || (kwhMaxAlDia * 30);
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto">
@@ -237,6 +245,16 @@ export default function QuotationViewModal({
                     </label>
                     <p className="text-sm text-gray-900 dark:text-white mt-1">
                       {quotation.clientDocument}
+                    </p>
+                  </div>
+                )}
+                {quotation.clientAddress && (
+                  <div className="md:col-span-2">
+                    <label className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">
+                      Dirección
+                    </label>
+                    <p className="text-sm text-gray-900 dark:text-white mt-1">
+                      {quotation.clientAddress}
                     </p>
                   </div>
                 )}
@@ -345,8 +363,83 @@ export default function QuotationViewModal({
               </div>
             )}
 
+            {/* Cost Breakdown */}
+            {(quotation.tramite !== undefined || quotation.logistica !== undefined || quotation.manoDeObra !== undefined || quotation.discount !== undefined) && (
+              <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+                <div className="bg-gradient-to-r from-blue-600 to-blue-700 dark:from-blue-700 dark:to-blue-800 px-6 py-3">
+                  <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                    <DollarSign className="w-5 h-5" />
+                    Desglose de Costos
+                  </h3>
+                </div>
+                <div className="p-4">
+                  <table className="w-full">
+                    <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+                      <tr>
+                        <td className="py-2 px-4 text-sm font-medium text-gray-700 dark:text-gray-300">
+                          VENTA EN PROYECTO
+                        </td>
+                        <td className="py-2 px-4 text-right font-bold text-gray-900 dark:text-white">
+                          {formatCurrency(ventaEnProyecto)}
+                        </td>
+                      </tr>
+                      {quotation.tramite !== undefined && (
+                        <tr>
+                          <td className="py-2 px-4 text-sm font-medium text-gray-700 dark:text-gray-300">
+                            TRÁMITE
+                          </td>
+                          <td className="py-2 px-4 text-right font-bold text-gray-900 dark:text-white">
+                            {formatCurrency(quotation.tramite)}
+                          </td>
+                        </tr>
+                      )}
+                      {quotation.logistica !== undefined && (
+                        <tr>
+                          <td className="py-2 px-4 text-sm font-medium text-gray-700 dark:text-gray-300">
+                            LOGÍSTICA
+                          </td>
+                          <td className="py-2 px-4 text-right font-bold text-gray-900 dark:text-white">
+                            {formatCurrency(quotation.logistica)}
+                          </td>
+                        </tr>
+                      )}
+                      {quotation.manoDeObra !== undefined && (
+                        <tr>
+                          <td className="py-2 px-4 text-sm font-medium text-gray-700 dark:text-gray-300">
+                            MANO DE OBRA
+                          </td>
+                          <td className="py-2 px-4 text-right font-bold text-gray-900 dark:text-white">
+                            {formatCurrency(quotation.manoDeObra)}
+                          </td>
+                        </tr>
+                      )}
+                      {quotation.discount !== undefined && quotation.discount > 0 && (
+                        <tr>
+                          <td className="py-2 px-4 text-sm font-medium text-gray-700 dark:text-gray-300">
+                            DESCUENTO
+                          </td>
+                          <td className="py-2 px-4 text-right font-bold text-red-600 dark:text-red-400">
+                            -{formatCurrency(quotation.discountType === 'percentage' ? (ventaEnProyecto + (quotation.tramite || 0) + (quotation.logistica || 0) + (quotation.manoDeObra || 0)) * (quotation.discount / 100) : quotation.discount)}
+                            {quotation.discountType === 'percentage' && ` (${quotation.discount}%)`}
+                          </td>
+                        </tr>
+                      )}
+                      <tr className="bg-blue-50 dark:bg-blue-900/20">
+                        <td className="py-3 px-4 text-sm font-bold text-blue-700 dark:text-blue-300">
+                          TOTAL
+                        </td>
+                        <td className="py-3 px-4 text-right text-lg font-bold text-blue-700 dark:text-blue-300">
+                          {formatCurrency(quotation.total)}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
             {/* Storage Data */}
-            {batteryCount > 0 && (quotation.systemType === 'OFF_GRID' || quotation.systemType === 'HIBRIDO') && (
+            {quotation.items.length > 0 && (quotation.systemType === 'OFF_GRID' || quotation.systemType === 'HIBRIDO') && (
               <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
                 <div className="bg-gradient-to-r from-slate-600 to-slate-700 dark:from-slate-700 dark:to-slate-800 px-6 py-3">
                   <h3 className="text-lg font-bold text-white flex items-center gap-2">
@@ -387,64 +480,6 @@ export default function QuotationViewModal({
                         </td>
                         <td className="py-2 px-4 text-right font-bold text-gray-900 dark:text-white">
                           {formatNumber(kwhMaxAlMes)}
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
-
-            {/* Cost Breakdown */}
-            {panelCount > 0 && (
-              <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
-                <div className="bg-gradient-to-r from-blue-600 to-blue-700 dark:from-blue-700 dark:to-blue-800 px-6 py-3">
-                  <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                    <Package className="w-5 h-5" />
-                    Desglose de Costos
-                  </h3>
-                </div>
-                <div className="p-4">
-                  <table className="w-full">
-                    <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-                      <tr>
-                        <td className="py-2 px-4 text-sm font-medium text-gray-700 dark:text-gray-300">
-                          SUBTOTAL
-                        </td>
-                        <td className="py-2 px-4 text-right font-bold text-gray-900 dark:text-white">
-                          {formatCurrency(ventaEnProyecto)}
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="py-2 px-4 text-sm font-medium text-gray-700 dark:text-gray-300">
-                          TRÁMITE
-                        </td>
-                        <td className="py-2 px-4 text-right font-bold text-gray-900 dark:text-white">
-                          {formatCurrency(quotation.tramite || 0)}
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="py-2 px-4 text-sm font-medium text-gray-700 dark:text-gray-300">
-                          LOGÍSTICA
-                        </td>
-                        <td className="py-2 px-4 text-right font-bold text-gray-900 dark:text-white">
-                          {formatCurrency(quotation.logistica || 0)}
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="py-2 px-4 text-sm font-medium text-gray-700 dark:text-gray-300">
-                          MANO DE OBRA
-                        </td>
-                        <td className="py-2 px-4 text-right font-bold text-gray-900 dark:text-white">
-                          {formatCurrency(quotation.manoDeObra || 0)}
-                        </td>
-                      </tr>
-                      <tr className="bg-blue-50 dark:bg-blue-900/20">
-                        <td className="py-3 px-4 text-sm font-bold text-blue-700 dark:text-blue-300">
-                          TOTAL
-                        </td>
-                        <td className="py-3 px-4 text-right text-lg font-bold text-blue-700 dark:text-blue-300">
-                          {formatCurrency(ventaEnProyecto + (quotation.tramite || 0) + (quotation.logistica || 0) + (quotation.manoDeObra || 0))}
                         </td>
                       </tr>
                     </tbody>

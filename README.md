@@ -62,6 +62,9 @@ npm run build
 # Deploy a Firebase
 firebase deploy --only hosting
 ```
+ gsutil cors set cors.json gs://core-cosolar.firebasestorage.app
+ gsutil cors get gs://core-cosolar.firebasestorage.app
+
 
 **URL de producción:** https://core-cosolar.web.app
 

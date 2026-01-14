@@ -5,24 +5,35 @@ import type { SystemType } from '../../../types/manualQuotation';
 interface StorageCardProps {
   systemType: SystemType;
   batteryCount: number;
+  initialKwhPerBattery?: number;
+  onStorageDataChange?: (data: { kwhMaxPorBateria: number; kwhMaxAlDia: number; kwhMaxAlMes: number }) => void;
 }
 
 export default function StorageCard({ 
   systemType, 
-  batteryCount
+  batteryCount,
+  initialKwhPerBattery = 4.8,
+  onStorageDataChange
 }: StorageCardProps) {
   const [isEditingKwhPerBattery, setIsEditingKwhPerBattery] = useState(false);
-  const [editableKwhPerBattery, setEditableKwhPerBattery] = useState(4.8);
+  const [editableKwhPerBattery, setEditableKwhPerBattery] = useState(initialKwhPerBattery);
 
-  // Reset to default when system type changes
+  // Sync with initial value when it changes
   useEffect(() => {
-    setEditableKwhPerBattery(4.8);
-  }, [systemType]);
+    setEditableKwhPerBattery(initialKwhPerBattery);
+  }, [initialKwhPerBattery]);
 
   // Calculations
   const kwhMaxPorBateria = editableKwhPerBattery;
   const kwhMaxAlDia = kwhMaxPorBateria * batteryCount;
   const kwhMaxAlMes = kwhMaxAlDia * 30;
+
+  // Notify parent when storage data changes
+  useEffect(() => {
+    if (onStorageDataChange) {
+      onStorageDataChange({ kwhMaxPorBateria, kwhMaxAlDia, kwhMaxAlMes });
+    }
+  }, [kwhMaxPorBateria, kwhMaxAlDia, kwhMaxAlMes, onStorageDataChange]);
 
   const formatNumber = (value: number) => {
     return new Intl.NumberFormat('es-CO', {

@@ -24,16 +24,39 @@ interface ManualQuotationBuilderProps {
   initialTramite?: number;
   initialLogistica?: number;
   initialManoDeObra?: number;
-  onCostsChange?: (costs: { tramite: number; logistica: number; manoDeObra: number }) => void;
+  initialDiscount?: number;
+  initialDiscountType?: 'percentage' | 'fixed';
+  onCostsChange?: (costs: { tramite: number; logistica: number; manoDeObra: number; discount: number; discountType: 'percentage' | 'fixed' }) => void;
   // Generation data
   initialKwpPerPanel?: number;
   initialHorasDia?: number;
   initialVentaKWpBase?: number;
   initialPotenciaKWh?: number;
   onGenerationDataChange?: (data: { kwpPerPanel?: number; horasDia?: number; ventaKWpBase?: number; potenciaKWh?: number }) => void;
+  // Storage data
+  initialKwhPerBattery?: number;
+  onStorageDataChange?: (data: { batteryCount: number; kwhMaxPorBateria: number; kwhMaxAlDia: number; kwhMaxAlMes: number }) => void;
 }
 
-export default function ManualQuotationBuilder({ onSave, initialItems, systemType, onSystemTypeChange, initialTramite, initialLogistica, initialManoDeObra, onCostsChange, initialKwpPerPanel, initialHorasDia, initialVentaKWpBase, initialPotenciaKWh, onGenerationDataChange }: ManualQuotationBuilderProps) {
+export default function ManualQuotationBuilder({ 
+  onSave, 
+  initialItems, 
+  systemType, 
+  onSystemTypeChange, 
+  initialTramite, 
+  initialLogistica, 
+  initialManoDeObra, 
+  initialDiscount, 
+  initialDiscountType, 
+  onCostsChange, 
+  initialKwpPerPanel, 
+  initialHorasDia, 
+  initialVentaKWpBase, 
+  initialPotenciaKWh, 
+  onGenerationDataChange,
+  initialKwhPerBattery,
+  onStorageDataChange
+}: ManualQuotationBuilderProps) {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
@@ -146,11 +169,13 @@ export default function ManualQuotationBuilder({ onSave, initialItems, systemTyp
   };
 
   const toggleCategory = (categoryId: string) => {
-    setSelectedCategories(prev => 
-      prev.includes(categoryId)
+    setSelectedCategories(prev => {
+      const wasSelected = prev.includes(categoryId);
+      const newCategories = wasSelected
         ? prev.filter(id => id !== categoryId)
-        : [...prev, categoryId]
-    );
+        : [...prev, categoryId];
+      return newCategories;
+    });
   };
 
   const clearCategoryFilters = () => {
@@ -158,12 +183,9 @@ export default function ManualQuotationBuilder({ onSave, initialItems, systemTyp
   };
 
   const addProduct = (product: Product) => {
-    console.log('➕ addProduct called with:', product.name);
-    console.log('📦 Current selectedItems:', selectedItems);
     const existingItem = selectedItems.find(item => item.product.id === product.id);
     
     if (existingItem) {
-      console.log('🔄 Product already exists, updating quantity');
       updateQuantity(product.id, existingItem.quantity + 1);
     } else {
       const newItem = {
@@ -176,17 +198,12 @@ export default function ManualQuotationBuilder({ onSave, initialItems, systemTyp
       const isPanel = product.name.toLowerCase().includes('panel') || 
                       product.description.toLowerCase().includes('panel');
       
-      console.log('✨ Adding new product:', newItem);
-      console.log('🏷️ Is panel?', isPanel);
-      
       // If it's a panel, add it at the beginning; otherwise, add at the end
       if (isPanel) {
         const newItems = [newItem, ...selectedItems];
-        console.log('📋 New items array (panel first):', newItems);
         setSelectedItems(newItems);
       } else {
         const newItems = [...selectedItems, newItem];
-        console.log('📋 New items array (added at end):', newItems);
         setSelectedItems(newItems);
       }
     }
@@ -242,12 +259,22 @@ export default function ManualQuotationBuilder({ onSave, initialItems, systemTyp
 
   // Count total batteries in quotation
   const batteryCount = selectedItems
-    .filter(item => 
-      item.product.name.toLowerCase().includes('bateria') ||
-      item.product.name.toLowerCase().includes('batería') ||
-      item.product.description.toLowerCase().includes('bateria') ||
-      item.product.description.toLowerCase().includes('batería')
-    )
+    .filter(item => {
+      // Get category names from product
+      const categoryNames = item.product.categoryIds 
+        ? item.product.categoryIds.map(id => {
+            const category = categories.find(cat => cat.id === id);
+            return category ? category.name : '';
+          }).filter(name => name) // Remove empty names
+        : [];
+      
+      // Check if ANY category matches battery types (case-insensitive, trimmed)
+      const isBattery = categoryNames.some(cat => 
+        cat.trim().toLowerCase() === 'bateria litio' || 
+        cat.trim().toLowerCase() === 'bateria gel'
+      );
+      return isBattery;
+    })
     .reduce((sum, item) => sum + item.quantity, 0);
 
   // Calculate VENTA EN PROYECTO for cost breakdown
@@ -426,6 +453,11 @@ export default function ManualQuotationBuilder({ onSave, initialItems, systemTyp
           <h2 className="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2 mb-4">
             <ShoppingCart className="w-6 h-6 text-green-600" />
             Cotización
+            {selectedItems.length > 0 && (
+              <span className="text-sm font-normal bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 px-2 py-1 rounded-full">
+                {selectedItems.length} {selectedItems.length === 1 ? 'producto' : 'productos'}
+              </span>
+            )}
           </h2>
 
           {selectedItems.length === 0 ? (
@@ -536,6 +568,8 @@ export default function ManualQuotationBuilder({ onSave, initialItems, systemTyp
             initialTramite={initialTramite}
             initialLogistica={initialLogistica}
             initialManoDeObra={initialManoDeObra}
+            initialDiscount={initialDiscount}
+            initialDiscountType={initialDiscountType}
             onCostsChange={onCostsChange}
           />
         </div>
@@ -546,6 +580,10 @@ export default function ManualQuotationBuilder({ onSave, initialItems, systemTyp
         <StorageCard
           systemType={systemType}
           batteryCount={batteryCount}
+          initialKwhPerBattery={initialKwhPerBattery}
+          onStorageDataChange={(data) => {
+            onStorageDataChange?.({ ...data, batteryCount });
+          }}
         />
       )}
 
