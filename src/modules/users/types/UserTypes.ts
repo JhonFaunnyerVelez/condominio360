@@ -27,7 +27,7 @@ export interface User {
   
   organizationId: string;
   branch?: string;
-  department?: string;
+  area?: string;
   
   isFirstLogin: boolean;
   passwordConfigured: boolean;
@@ -52,7 +52,7 @@ export interface CreateUserInput {
   position?: string;
   phone?: string;
   branch?: string;
-  department?: string;
+  area?: string;
   organizationId: string;
   createdBy: string;
 }

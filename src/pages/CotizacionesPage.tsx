@@ -18,17 +18,42 @@ import {
   X,
   RefreshCw,
   Clock,
+  Edit,
+  Plus,
 } from 'lucide-react';
 import { getCotizaciones, deleteCotizacion, subscribeCotizaciones } from '../services/cotizacionesService';
 import type { Cotizacion } from '../types/cotizacion';
+import type { ManualQuotation, ManualQuotationFormData } from '../types/manualQuotation';
+import { 
+  subscribeToManualQuotations, 
+  createManualQuotation, 
+  updateManualQuotation, 
+  deleteManualQuotation,
+  terminateManualQuotation
+} from '../services/manualQuotations.api';
+import { useAuth } from '../contexts/AuthContext';
+import ManualQuotationsTable from '../modules/quotations/components/ManualQuotationsTable';
+import ManualQuotationModal from '../modules/quotations/components/ManualQuotationModal';
+import QuotationViewModal from '../modules/quotations/components/QuotationViewModal';
 
 export default function CotizacionesPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [cotizaciones, setCotizaciones] = useState<Cotizacion[]>([]);
+  const [manualQuotations, setManualQuotations] = useState<ManualQuotation[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   
-  // Tabs
+  // Main tabs: web vs manual
+  const [mainTab, setMainTab] = useState<'web' | 'manual'>('web');
+  
+  // Manual quotations modal
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingQuotation, setEditingQuotation] = useState<ManualQuotation | null>(null);
+  const [viewingQuotation, setViewingQuotation] = useState<ManualQuotation | null>(null);
+  const [isViewModalOpen, setIsViewModalOpen] = useState(false);
+  
+  // Tabs for web quotations
   const [activeTab, setActiveTab] = useState<'todas' | 'pendiente' | 'en_revision' | 'terminado'>('todas');
   
   // Filtros
@@ -46,7 +71,7 @@ export default function CotizacionesPage() {
     setLoading(true);
     setError(null);
 
-    const unsubscribe = subscribeCotizaciones(
+    const unsubscribeWeb = subscribeCotizaciones(
       (items: Cotizacion[]) => {
         setCotizaciones(items);
         setLoading(false);
@@ -57,10 +82,57 @@ export default function CotizacionesPage() {
       }
     );
 
+    const unsubscribeManual = subscribeToManualQuotations(
+      (items: ManualQuotation[]) => {
+        setManualQuotations(items);
+      }
+    );
+
     return () => {
-      unsubscribe();
+      unsubscribeWeb();
+      unsubscribeManual();
     };
   }, []);
+
+  const handleSaveManualQuotation = async (formData: ManualQuotationFormData) => {
+    if (!user?.uid) {
+      throw new Error('Usuario no autenticado');
+    }
+
+    if (editingQuotation) {
+      await updateManualQuotation(editingQuotation.id!, formData);
+    } else {
+      const userName = user.displayName || user.email || 'Usuario';
+      await createManualQuotation(formData, user.uid, userName);
+    }
+  };
+
+  const handleEditManualQuotation = (quotation: ManualQuotation) => {
+    setEditingQuotation(quotation);
+    setIsModalOpen(true);
+  };
+
+  const handleDeleteManualQuotation = async (quotationId: string) => {
+    await deleteManualQuotation(quotationId);
+  };
+
+  const handleTerminateQuotation = async (quotationId: string) => {
+    try {
+      await terminateManualQuotation(quotationId);
+    } catch (error) {
+      console.error('Error al devolver cotización a sin terminar:', error);
+    }
+  };
+
+  const handleNewManualQuotation = () => {
+    setEditingQuotation(null);
+    setIsModalOpen(true);
+  };
+
+  const handleViewManualQuotation = (quotation: ManualQuotation) => {
+    setViewingQuotation(quotation);
+    setIsViewModalOpen(true);
+  };
 
   const loadCotizaciones = async () => {
     try {
@@ -295,19 +367,106 @@ export default function CotizacionesPage() {
               Cotizaciones
             </h1>
             <p className="mt-2 text-blue-100">
-              {filteredCotizaciones.length} de {cotizaciones.length} cotizaciones
+              {mainTab === 'web' 
+                ? `${filteredCotizaciones.length} de ${cotizaciones.length} cotizaciones web`
+                : 'Crear cotizaciones manuales'
+              }
             </p>
           </div>
+          {mainTab === 'web' && (
+            <button
+              onClick={loadCotizaciones}
+              className="flex items-center gap-2 px-4 py-2 bg-white/20 hover:bg-white/30 text-white rounded-lg transition-colors backdrop-blur-sm"
+            >
+              <RefreshCw className="w-4 h-4" />
+              Actualizar
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Main Tabs: Web vs Manual */}
+      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-md border border-gray-200 dark:border-gray-700 overflow-hidden">
+        <div className="flex border-b border-gray-200 dark:border-gray-700">
           <button
-            onClick={loadCotizaciones}
-            className="flex items-center gap-2 px-4 py-2 bg-white/20 hover:bg-white/30 text-white rounded-lg transition-colors backdrop-blur-sm"
+            onClick={() => setMainTab('web')}
+            className={`flex-1 px-6 py-4 text-sm font-medium transition-colors relative ${
+              mainTab === 'web'
+                ? 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20'
+                : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-gray-700'
+            }`}
           >
-            <RefreshCw className="w-4 h-4" />
-            Actualizar
+            <div className="flex items-center justify-center gap-2">
+              <FileText className="w-5 h-5" />
+              <span>Cotizaciones Web</span>
+              <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                mainTab === 'web'
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
+              }`}>
+                {cotizaciones.length}
+              </span>
+            </div>
+            {mainTab === 'web' && (
+              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 dark:bg-blue-400"></div>
+            )}
+          </button>
+          
+          <button
+            onClick={() => setMainTab('manual')}
+            className={`flex-1 px-6 py-4 text-sm font-medium transition-colors relative ${
+              mainTab === 'manual'
+                ? 'text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-900/20'
+                : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-gray-700'
+            }`}
+          >
+            <div className="flex items-center justify-center gap-2">
+              <Edit className="w-5 h-5" />
+              <span>Cotizar proyectos</span>
+            </div>
+            {mainTab === 'manual' && (
+              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-green-600 dark:bg-green-400"></div>
+            )}
           </button>
         </div>
       </div>
 
+      {/* Content based on main tab */}
+      {mainTab === 'manual' ? (
+        <>
+          {/* New Quotation Button */}
+          <div className="flex justify-end">
+            <button
+              onClick={handleNewManualQuotation}
+              className="flex items-center gap-2 px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-semibold shadow-md"
+            >
+              <Plus className="w-5 h-5" />
+              Nueva Cotización Manual
+            </button>
+          </div>
+
+          {/* Manual Quotations Table */}
+          <ManualQuotationsTable
+            quotations={manualQuotations}
+            onEdit={handleEditManualQuotation}
+            onDelete={handleDeleteManualQuotation}
+            onView={handleViewManualQuotation}
+            onTerminate={handleTerminateQuotation}
+          />
+
+          {/* Manual Quotation Modal */}
+          <ManualQuotationModal
+            isOpen={isModalOpen}
+            onClose={() => {
+              setIsModalOpen(false);
+              setEditingQuotation(null);
+            }}
+            onSave={handleSaveManualQuotation}
+            editingQuotation={editingQuotation}
+          />
+        </>
+      ) : (
+        <>
       {/* Tabs */}
       <div className="bg-white dark:bg-gray-800 rounded-xl shadow-md border border-gray-200 dark:border-gray-700 overflow-hidden">
         <div className="flex flex-wrap border-b border-gray-200 dark:border-gray-700">
@@ -782,6 +941,18 @@ export default function CotizacionesPage() {
           </button>
         </div>
       )}
+        </>
+      )}
+
+      {/* View Quotation Modal */}
+      <QuotationViewModal
+        isOpen={isViewModalOpen}
+        onClose={() => {
+          setIsViewModalOpen(false);
+          setViewingQuotation(null);
+        }}
+        quotation={viewingQuotation}
+      />
     </div>
   );
 }

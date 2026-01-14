@@ -3,6 +3,7 @@ import { X, Upload, Loader2 } from 'lucide-react';
 import type { Product, ProductFormData } from '../types';
 import type { Category } from '../../categories/types';
 import { useProductForm } from '../hooks/useProductForm';
+import Swal from 'sweetalert2';
 
 interface ProductFormModalProps {
   isOpen: boolean;
@@ -29,11 +30,15 @@ export const ProductFormModal = ({
     categoryIds: [],
     imageFiles: [],
     deletedImagePaths: [],
+    technicalSheetFile: undefined,
+    deleteTechnicalSheet: false,
     searchKeywords: [],
   });
   
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const [existingImages, setExistingImages] = useState<Array<{url: string; path: string}>>([]);
+  const [technicalSheetPreview, setTechnicalSheetPreview] = useState<string>('');
+  const [existingTechnicalSheet, setExistingTechnicalSheet] = useState<{url: string; path: string} | null>(null);
 
   useEffect(() => {
     if (product) {
@@ -46,10 +51,21 @@ export const ProductFormModal = ({
         categoryIds: product.categoryIds,
         imageFiles: [],
         deletedImagePaths: [],
+        technicalSheetFile: undefined,
+        deleteTechnicalSheet: false,
         searchKeywords: product.searchKeywords || [],
       });
       setImagePreviews(productImages.map(img => img.url));
       setExistingImages(productImages.map(img => ({ url: img.url, path: img.path })));
+      
+      // Handle existing technical sheet
+      if (product.technicalSheet) {
+        setExistingTechnicalSheet(product.technicalSheet);
+        setTechnicalSheetPreview(product.technicalSheet.url);
+      } else {
+        setExistingTechnicalSheet(null);
+        setTechnicalSheetPreview('');
+      }
     } else {
       setFormData({
         name: '',
@@ -59,10 +75,14 @@ export const ProductFormModal = ({
         categoryIds: [],
         imageFiles: [],
         deletedImagePaths: [],
+        technicalSheetFile: undefined,
+        deleteTechnicalSheet: false,
         searchKeywords: [],
       });
       setImagePreviews([]);
       setExistingImages([]);
+      setExistingTechnicalSheet(null);
+      setTechnicalSheetPreview('');
     }
   }, [product, isOpen]);
 
@@ -84,8 +104,8 @@ export const ProductFormModal = ({
       });
       
       // Update previews all at once to avoid race conditions
-      Promise.all(previewPromises).then(newPreviews => {
-        setImagePreviews(prev => [...prev, ...newPreviews]);
+      Promise.all(previewPromises).then(previews => {
+        setImagePreviews([...imagePreviews, ...previews]);
       });
     }
     
@@ -93,8 +113,40 @@ export const ProductFormModal = ({
     e.target.value = '';
   };
 
-  const handleRemoveImage = (index: number) => {
-    if (!window.confirm('¿Estás seguro de que deseas eliminar esta imagen?')) {
+  const handleTechnicalSheetChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setFormData({ ...formData, technicalSheetFile: file, deleteTechnicalSheet: false });
+      
+      // Read file for preview
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setTechnicalSheetPreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleRemoveTechnicalSheet = () => {
+    setFormData({ ...formData, technicalSheetFile: undefined, deleteTechnicalSheet: true });
+    setTechnicalSheetPreview('');
+    setExistingTechnicalSheet(null);
+  };
+
+  const handleRemoveImage = async (index: number) => {
+    const result = await Swal.fire({
+      title: '¿Eliminar Imagen?',
+      text: '¿Estás seguro de que deseas eliminar esta imagen?',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#ef4444',
+      cancelButtonColor: '#6b7280',
+      confirmButtonText: 'Sí, eliminar',
+      cancelButtonText: 'Cancelar',
+      reverseButtons: true,
+    });
+
+    if (!result.isConfirmed) {
       return;
     }
     
@@ -291,6 +343,50 @@ export const ProductFormModal = ({
                       accept="image/*"
                       multiple
                       onChange={handleImageChange}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Ficha Técnica
+                  </label>
+                  
+                  {(technicalSheetPreview || existingTechnicalSheet) && (
+                    <div className="mb-3">
+                      <div className="relative inline-block">
+                        <img
+                          src={technicalSheetPreview || existingTechnicalSheet?.url}
+                          alt="Ficha técnica"
+                          className="h-32 w-auto max-w-xs object-contain rounded-lg border border-gray-300"
+                        />
+                        <button
+                          type="button"
+                          onClick={handleRemoveTechnicalSheet}
+                          className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 transition-colors"
+                          title="Eliminar ficha técnica"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                  
+                  <label className="cursor-pointer">
+                    <div className="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center hover:border-blue-500 transition-colors">
+                      <Upload className="mx-auto h-8 w-8 text-gray-400" />
+                      <p className="mt-2 text-sm text-gray-600">
+                        {technicalSheetPreview || existingTechnicalSheet ? 'Reemplazar ficha técnica' : 'Subir ficha técnica'}
+                      </p>
+                      <p className="text-xs text-gray-500 mt-1">
+                        PNG, JPG hasta 5MB (1 archivo)
+                      </p>
+                    </div>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleTechnicalSheetChange}
                       className="hidden"
                     />
                   </label>

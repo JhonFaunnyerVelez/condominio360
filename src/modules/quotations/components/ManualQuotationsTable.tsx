@@ -1,0 +1,451 @@
+import { useState } from 'react';
+import { Eye, Edit, Trash2, Clock, CheckCircle, User, Mail, Phone, Calendar, Award, Zap, Download, RotateCcw } from 'lucide-react';
+import type { ManualQuotation } from '../../../types/manualQuotation';
+import { generateQuotationPDF } from '../../../utils/pdfGenerator';
+import { useAuth } from '../../../contexts/AuthContext';
+import Swal from 'sweetalert2';
+
+interface ManualQuotationsTableProps {
+  quotations: ManualQuotation[];
+  onDelete: (quotationId: string) => void;
+  onView: (quotation: ManualQuotation) => void;
+  onEdit: (quotation: ManualQuotation) => void;
+  onTerminate?: (quotationId: string) => void;
+}
+
+export default function ManualQuotationsTable({
+  quotations,
+  onDelete,
+  onView,
+  onEdit,
+  onTerminate,
+}: ManualQuotationsTableProps) {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'administrador';
+  const [loading, setLoading] = useState<{ [key: string]: boolean }>({});
+  const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [pdfLoading, setPdfLoading] = useState<{ [key: string]: boolean }>({});
+  const [filter, setFilter] = useState<'all' | 'sin_terminar' | 'finalizada' | 'aprobada'>('all');
+
+  const handleTerminate = async (quotationId: string, clientName: string) => {
+    const result = await Swal.fire({
+      title: '¿Devolver a "Sin Terminar"?',
+      html: `¿Estás seguro de devolver la cotización de "<strong>${clientName}</strong>" a estado "sin terminar"?<br><br><small>Esta acción eliminará la aprobación y permitirá editar la cotización nuevamente.</small>`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#f97316',
+      cancelButtonColor: '#6b7280',
+      confirmButtonText: 'Sí, devolver',
+      cancelButtonText: 'Cancelar',
+      reverseButtons: true,
+    });
+
+    if (!result.isConfirmed) {
+      return;
+    }
+
+    setLoading(prev => ({ ...prev, [quotationId]: true }));
+    setMessage(null);
+
+    try {
+      await onTerminate?.(quotationId);
+      setMessage({ type: 'success', text: `Cotización de "${clientName}" devuelta a "sin terminar" exitosamente` });
+      
+      // Show success notification
+      await Swal.fire({
+        icon: 'success',
+        title: '¡Acción completada!',
+        text: `La cotización de "${clientName}" ha sido devuelta a "sin terminar"`,
+        timer: 2000,
+        showConfirmButton: false,
+        position: 'top-end',
+        toast: true,
+      });
+    } catch (error: any) {
+      setMessage({ type: 'error', text: error.message || 'Error al devolver cotización a "sin terminar"' });
+      
+      // Show error notification
+      await Swal.fire({
+        icon: 'error',
+        title: 'Error',
+        text: error.message || 'Error al devolver cotización a "sin terminar"',
+        confirmButtonColor: '#ef4444',
+      });
+    } finally {
+      setLoading(prev => ({ ...prev, [quotationId]: false }));
+      // Clear message after 3 seconds
+      setTimeout(() => setMessage(null), 3000);
+    }
+  };
+
+  const handleDelete = async (quotationId: string, clientName: string) => {
+    const result = await Swal.fire({
+      title: '¿Eliminar Cotización?',
+      html: `¿Estás seguro de eliminar la cotización de "<strong>${clientName}</strong>"?<br><br><small>Esta acción no se puede deshacer.</small>`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#ef4444',
+      cancelButtonColor: '#6b7280',
+      confirmButtonText: 'Sí, eliminar',
+      cancelButtonText: 'Cancelar',
+      reverseButtons: true,
+    });
+
+    if (!result.isConfirmed) {
+      return;
+    }
+
+    setLoading(prev => ({ ...prev, [quotationId]: true }));
+    setMessage(null);
+
+    try {
+      await onDelete(quotationId);
+      setMessage({ type: 'success', text: `Cotización de "${clientName}" eliminada exitosamente` });
+      
+      // Show success notification
+      await Swal.fire({
+        icon: 'success',
+        title: '¡Eliminada!',
+        text: `La cotización de "${clientName}" ha sido eliminada`,
+        timer: 2000,
+        showConfirmButton: false,
+        position: 'top-end',
+        toast: true,
+      });
+    } catch (error: any) {
+      setMessage({ type: 'error', text: error.message || 'Error al eliminar cotización' });
+      
+      // Show error notification
+      await Swal.fire({
+        icon: 'error',
+        title: 'Error',
+        text: error.message || 'Error al eliminar cotización',
+        confirmButtonColor: '#ef4444',
+      });
+    } finally {
+      setLoading(prev => ({ ...prev, [quotationId]: false }));
+      // Clear message after 3 seconds
+      setTimeout(() => setMessage(null), 3000);
+    }
+  };
+
+  const handleDownloadPDF = async (quotation: ManualQuotation) => {
+    setPdfLoading(prev => ({ ...prev, [quotation.id!]: true }));
+    try {
+      await generateQuotationPDF(quotation);
+    } catch (error) {
+      console.error('Error generating PDF:', error);
+      alert('Error al generar el PDF');
+    } finally {
+      setPdfLoading(prev => ({ ...prev, [quotation.id!]: false }));
+    }
+  };
+
+  const formatCurrency = (value: number) => {
+    return new Intl.NumberFormat('es-CO', {
+      style: 'currency',
+      currency: 'COP',
+      minimumFractionDigits: 0,
+    }).format(value);
+  };
+
+  const formatDate = (timestamp: any) => {
+    if (!timestamp) return '-';
+    
+    try {
+      const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+      return date.toLocaleDateString('es-CO', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    } catch {
+      return '-';
+    }
+  };
+
+  const getStatusBadge = (status: string) => {
+    if (status === 'sin_terminar') {
+      return (
+        <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300">
+          <Clock className="w-3 h-3" />
+          Sin Terminar
+        </span>
+      );
+    }
+    if (status === 'finalizada') {
+      return (
+        <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300">
+          <CheckCircle className="w-3 h-3" />
+          Finalizada
+        </span>
+      );
+    }
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300">
+        <Award className="w-3 h-3" />
+        Aprobada
+      </span>
+    );
+  };
+
+  const filteredQuotations = quotations.filter(q => {
+    if (filter === 'all') return true;
+    return q.status === filter;
+  });
+
+  const countByStatus = (status: 'sin_terminar' | 'finalizada' | 'aprobada') => {
+    return quotations.filter(q => q.status === status).length;
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Filter Tabs */}
+      <div className="flex gap-2 border-b border-gray-200 dark:border-gray-700">
+        <button
+          onClick={() => setFilter('all')}
+          className={`px-4 py-2 text-sm font-medium transition-colors relative ${
+            filter === 'all'
+              ? 'text-blue-600 dark:text-blue-400'
+              : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
+          }`}
+        >
+          Todas ({quotations.length})
+          {filter === 'all' && (
+            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 dark:bg-blue-400"></div>
+          )}
+        </button>
+        <button
+          onClick={() => setFilter('sin_terminar')}
+          className={`px-4 py-2 text-sm font-medium transition-colors relative ${
+            filter === 'sin_terminar'
+              ? 'text-yellow-600 dark:text-yellow-400'
+              : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
+          }`}
+        >
+          Sin Terminar ({countByStatus('sin_terminar')})
+          {filter === 'sin_terminar' && (
+            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-yellow-600 dark:bg-yellow-400"></div>
+          )}
+        </button>
+        <button
+          onClick={() => setFilter('finalizada')}
+          className={`px-4 py-2 text-sm font-medium transition-colors relative ${
+            filter === 'finalizada'
+              ? 'text-green-600 dark:text-green-400'
+              : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
+          }`}
+        >
+          Finalizadas ({countByStatus('finalizada')})
+          {filter === 'finalizada' && (
+            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-green-600 dark:bg-green-400"></div>
+          )}
+        </button>
+        <button
+          onClick={() => setFilter('aprobada')}
+          className={`px-4 py-2 text-sm font-medium transition-colors relative ${
+            filter === 'aprobada'
+              ? 'text-blue-600 dark:text-blue-400'
+              : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
+          }`}
+        >
+          Aprobadas ({countByStatus('aprobada')})
+          {filter === 'aprobada' && (
+            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 dark:bg-blue-400"></div>
+          )}
+        </button>
+      </div>
+
+      {/* Table */}
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+        {/* Messages */}
+        {message && (
+          <div className={`p-4 border-b ${
+            message.type === 'success' 
+              ? 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800 text-green-700 dark:text-green-300'
+              : 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800 text-red-700 dark:text-red-300'
+          }`}>
+            <p className="text-sm font-medium">{message.text}</p>
+          </div>
+        )}
+        
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead className="bg-gray-50 dark:bg-gray-900">
+              <tr>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  Cliente
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  Sistema
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  Contacto
+                </th>
+                <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  Items
+                </th>
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  Total
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  Creado Por
+                </th>
+                <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  Estado
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  Fecha
+                </th>
+                <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  Acciones
+                </th>
+              </tr>
+            </thead>
+            <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+              {filteredQuotations.length === 0 ? (
+                <tr>
+                  <td colSpan={9} className="px-6 py-12 text-center">
+                    <div className="text-gray-500 dark:text-gray-400">
+                      <Clock className="w-12 h-12 mx-auto mb-3 opacity-50" />
+                      <p>No hay cotizaciones {filter !== 'all' && `en estado "${filter === 'sin_terminar' ? 'Sin Terminar' : 'Finalizada'}"`}</p>
+                    </div>
+                  </td>
+                </tr>
+              ) : (
+                filteredQuotations.map((quotation) => {
+                  const systemTypeLabel = quotation.systemType === 'ON_GRID' ? 'ON GRID' : 
+                                         quotation.systemType === 'OFF_GRID' ? 'OFF GRID' : 'HÍBRIDO';
+                  return (
+                  <tr key={quotation.id} className="hover:bg-gray-50 dark:hover:bg-gray-750 transition-colors">
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-2">
+                        <User className="w-4 h-4 text-gray-400" />
+                        <div>
+                          <div className="text-sm font-semibold text-gray-900 dark:text-white">
+                            {quotation.clientName}
+                          </div>
+                          {quotation.clientDocument && (
+                            <div className="text-xs text-gray-500 dark:text-gray-400">
+                              {quotation.clientDocument}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-2">
+                        <Zap className="w-4 h-4 text-yellow-500" />
+                        <div>
+                          <div className="text-sm font-semibold text-gray-900 dark:text-white">
+                            {systemTypeLabel}
+                          </div>
+                          <div className="text-xs text-gray-500 dark:text-gray-400">
+                            {quotation.potenciaKWh !== undefined
+                              ? String(quotation.potenciaKWh)
+                              : (quotation.systemCapacity || 'No especificado')}
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-1 text-xs text-gray-600 dark:text-gray-400">
+                          <Mail className="w-3 h-3" />
+                          {quotation.clientEmail || 'No especificado'}
+                        </div>
+                        <div className="flex items-center gap-1 text-xs text-gray-600 dark:text-gray-400">
+                          <Phone className="w-3 h-3" />
+                          {quotation.clientPhone || 'No especificado'}
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 text-center">
+                      <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300">
+                        {quotation.items.length} productos
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 text-right">
+                      <div className="text-sm font-bold text-gray-900 dark:text-white">
+                        {formatCurrency(quotation.total)}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="text-xs text-gray-600 dark:text-gray-400">
+                        {quotation.createdByName || quotation.createdBy || 'N/A'}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 text-center">
+                      {getStatusBadge(quotation.status)}
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-1 text-xs text-gray-600 dark:text-gray-400">
+                        <Calendar className="w-3 h-3" />
+                        {formatDate(quotation.createdAt)}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center justify-center gap-2">
+                        <button
+                          onClick={() => onView(quotation)}
+                          className="p-1.5 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors"
+                          title="Ver detalle"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => handleDownloadPDF(quotation)}
+                          disabled={pdfLoading[quotation.id!]}
+                          className="p-1.5 text-purple-600 hover:bg-purple-50 dark:hover:bg-purple-900/20 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          title="Descargar PDF"
+                        >
+                          {pdfLoading[quotation.id!] ? (
+                            <div className="w-4 h-4 animate-spin border-2 border-purple-600 border-t-transparent rounded-full"></div>
+                          ) : (
+                            <Download className="w-4 h-4" />
+                          )}
+                        </button>
+                        {quotation.status !== 'aprobada' && (
+                          <button
+                            onClick={() => onEdit(quotation)}
+                            className="p-1.5 text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20 rounded transition-colors"
+                            title="Editar"
+                          >
+                            <Edit className="w-4 h-4" />
+                          </button>
+                        )}
+                        {quotation.status === 'aprobada' && isAdmin ? (
+                          <button
+                            onClick={() => handleTerminate(quotation.id!, quotation.clientName)}
+                            disabled={loading[quotation.id!]}
+                            className="p-1.5 text-orange-600 hover:bg-orange-50 dark:hover:bg-orange-900/20 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                            title="Sin terminar"
+                          >
+                            <RotateCcw className={`w-4 h-4 ${loading[quotation.id!] ? 'animate-spin' : ''}`} />
+                          </button>
+                        ) : null}
+                        {(isAdmin || quotation.status !== 'aprobada') && (
+                          <button
+                            onClick={() => handleDelete(quotation.id!, quotation.clientName)}
+                            disabled={loading[quotation.id!]}
+                            className="p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                            title="Eliminar"
+                          >
+                            <Trash2 className={`w-4 h-4 ${loading[quotation.id!] ? 'animate-spin' : ''}`} />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -61,7 +61,6 @@ export function createUserInputToTemporaryUser(
     },
     organizationId: input.organizationId,
     branch: input.branch?.trim() || '',
-    department: input.department?.trim() || '',
     isFirstLogin: true,
     passwordConfigured: false,
     mustChangePassword: false,

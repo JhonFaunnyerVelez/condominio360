@@ -7,6 +7,7 @@ import { ProductTable } from '../components/ProductTable';
 import { ProductFiltersComponent } from '../components/ProductFilters';
 import { ProductFormModal } from '../components/ProductFormModal';
 import { deleteProduct } from '../../../services/products.api';
+import Swal from 'sweetalert2';
 
 export const ProductsPage = () => {
   const [filters, setFilters] = useState<ProductFilters>({
@@ -33,19 +34,44 @@ export const ProductsPage = () => {
   };
 
   const handleDeleteProduct = async (product: Product) => {
-    if (
-      !window.confirm(
-        `¿Estás seguro de que deseas eliminar el producto "${product.name}"?`
-      )
-    ) {
+    const result = await Swal.fire({
+      title: '¿Eliminar Producto?',
+      html: `¿Estás seguro de eliminar el producto "<strong>${product.name}</strong>"?<br><br><small>Esta acción eliminará el producto y todas sus imágenes asociadas. No se puede deshacer.</small>`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#ef4444',
+      cancelButtonColor: '#6b7280',
+      confirmButtonText: 'Sí, eliminar',
+      cancelButtonText: 'Cancelar',
+      reverseButtons: true,
+    });
+
+    if (!result.isConfirmed) {
       return;
     }
 
     setDeleteLoading(product.id);
     try {
       await deleteProduct(product.id);
+      // Show success notification
+      await Swal.fire({
+        icon: 'success',
+        title: '¡Eliminado!',
+        text: `El producto "${product.name}" ha sido eliminado`,
+        timer: 2000,
+        showConfirmButton: false,
+        position: 'top-end',
+        toast: true,
+      });
     } catch (error) {
-      alert('Error al eliminar el producto');
+      console.error('Error al eliminar el producto:', error);
+      // Show error notification
+      await Swal.fire({
+        icon: 'error',
+        title: 'Error',
+        text: 'Error al eliminar el producto',
+        confirmButtonColor: '#ef4444',
+      });
     } finally {
       setDeleteLoading(null);
     }

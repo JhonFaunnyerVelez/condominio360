@@ -7,6 +7,22 @@ import { getCargos } from '../../services/cargosService';
 import type { Branch } from '../../types/branch';
 import type { Cargo } from '../../types/cargo';
 
+const areas = [
+  { value: 'gerencia', label: 'Gerencia / Dirección / Administración' },
+  { value: 'comercial', label: 'Comercial y Atención al Cliente' },
+  { value: 'marketing', label: 'Marketing y Comunicaciones' },
+  { value: 'ingenieria', label: 'Ingeniería y Diseño' },
+  { value: 'proyectos', label: 'Proyectos e Instalaciones (Operaciones)' },
+  { value: 'compras', label: 'Compras, Logística y Bodega' },
+  { value: 'servicio_tecnico', label: 'Servicio Técnico y Mantenimiento (O&M)' },
+  { value: 'administracion_finanzas', label: 'Administración y Finanzas' },
+  { value: 'contabilidad', label: 'Contabilidad y Tributario' },
+  { value: 'talento_humano', label: 'Talento Humano (RRHH)' },
+  { value: 'sst', label: 'SST / HSEQ (Seguridad y Salud en el Trabajo + Calidad)' },
+  { value: 'legal', label: 'Legal y Cumplimiento' },
+  { value: 'ti_sistemas', label: 'TI / Sistemas (y Automatización)' },
+];
+
 interface UserModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -24,7 +40,7 @@ export default function UserModal({ isOpen, onClose, onSave, user, mode }: UserM
     position: '',
     role: 'asesor' as UserRole,
     branch: '',
-    department: '',
+    area: '',
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -62,7 +78,7 @@ export default function UserModal({ isOpen, onClose, onSave, user, mode }: UserM
         position: user.position || '',
         role: user.role,
         branch: user.branch || '',
-        department: user.department || '',
+        area: user.area || '',
       });
     } else {
       setFormData({
@@ -73,7 +89,7 @@ export default function UserModal({ isOpen, onClose, onSave, user, mode }: UserM
         position: '',
         role: 'asesor',
         branch: '',
-        department: '',
+        area: '',
       });
     }
     setError('');
@@ -95,7 +111,7 @@ export default function UserModal({ isOpen, onClose, onSave, user, mode }: UserM
           position: formData.position,
           role: formData.role,
           branch: formData.branch,
-          department: formData.department,
+          area: formData.area,
         };
         await onSave(updateData);
       }
@@ -258,15 +274,20 @@ export default function UserModal({ isOpen, onClose, onSave, user, mode }: UserM
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Departamento
+                  Área
                 </label>
-                <input
-                  type="text"
-                  value={formData.department}
-                  onChange={(e) => setFormData({ ...formData, department: e.target.value })}
-                  placeholder="Ej: Ventas"
+                <select
+                  value={formData.area}
+                  onChange={(e) => setFormData({ ...formData, area: e.target.value })}
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
-                />
+                >
+                  <option value="">Seleccionar área</option>
+                  {areas.map((area) => (
+                    <option key={area.value} value={area.value}>
+                      {area.label}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
           </div>

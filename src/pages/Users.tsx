@@ -13,6 +13,7 @@ import {
   activateUser,
   deactivateUser,
 } from '../services/usersService';
+import Swal from 'sweetalert2';
 
 export default function Users() {
   const { user: currentUser } = useAuth();
@@ -97,30 +98,110 @@ export default function Users() {
   };
 
   const handleDeleteUser = async (user: User) => {
-    if (!confirm(`¿Estás seguro de eliminar a ${user.displayName}? Esta acción no se puede deshacer.`)) {
+    const result = await Swal.fire({
+      title: '¿Eliminar Usuario?',
+      html: `¿Estás seguro de eliminar al usuario "<strong>${user.displayName || user.email}</strong>"?<br><br><small>Esta acción no se puede deshacer y eliminará permanentemente el usuario del sistema.</small>`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#ef4444',
+      cancelButtonColor: '#6b7280',
+      confirmButtonText: 'Sí, eliminar',
+      cancelButtonText: 'Cancelar',
+      reverseButtons: true,
+    });
+
+    if (!result.isConfirmed) {
       return;
     }
 
     try {
       await deleteUser(user.id);
       await loadUsers();
+
+      // Show success notification
+      await Swal.fire({
+        icon: 'success',
+        title: '¡Eliminado!',
+        text: `El usuario "${user.displayName || user.email}" ha sido eliminado`,
+        timer: 2000,
+        showConfirmButton: false,
+        position: 'top-end',
+        toast: true,
+      });
     } catch (error) {
       console.error('Error al eliminar usuario:', error);
-      alert('Error al eliminar usuario');
+
+      // Show error notification
+      await Swal.fire({
+        icon: 'error',
+        title: 'Error',
+        text: 'Error al eliminar el usuario',
+        confirmButtonColor: '#ef4444',
+      });
     }
   };
 
   const handleToggleStatus = async (user: User) => {
+    const isDeactivating = user.status === 'active';
+    
+    const result = await Swal.fire({
+      title: isDeactivating ? '¿Desactivar Usuario?' : '¿Activar Usuario?',
+      html: isDeactivating 
+        ? `¿Estás seguro de desactivar al usuario "<strong>${user.displayName || user.email}</strong>"?<br><br><small>El usuario no podrá acceder al sistema pero sus datos serán conservados. Podrá ser reactivado posteriormente.</small>`
+        : `¿Estás seguro de activar al usuario "<strong>${user.displayName || user.email}</strong>"?<br><br><small>El usuario podrá acceder al sistema con sus credenciales actuales.</small>`,
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonColor: isDeactivating ? '#f59e0b' : '#10b981',
+      cancelButtonColor: '#6b7280',
+      confirmButtonText: isDeactivating ? 'Sí, desactivar' : 'Sí, activar',
+      cancelButtonText: 'Cancelar',
+      reverseButtons: true,
+    });
+
+    if (!result.isConfirmed) {
+      return;
+    }
+
     try {
-      if (user.status === 'active') {
+      if (isDeactivating) {
         await deactivateUser(user.id, currentUser?.uid || 'system');
+        
+        // Show success notification for deactivation
+        await Swal.fire({
+          icon: 'warning',
+          title: '¡Desactivado!',
+          text: `El usuario "${user.displayName || user.email}" ha sido desactivado`,
+          timer: 2000,
+          showConfirmButton: false,
+          position: 'top-end',
+          toast: true,
+        });
       } else {
         await activateUser(user.id, currentUser?.uid || 'system');
+        
+        // Show success notification for activation
+        await Swal.fire({
+          icon: 'success',
+          title: '¡Activado!',
+          text: `El usuario "${user.displayName || user.email}" ha sido activado`,
+          timer: 2000,
+          showConfirmButton: false,
+          position: 'top-end',
+          toast: true,
+        });
       }
+      
       await loadUsers();
     } catch (error) {
       console.error('Error al cambiar estado:', error);
-      alert('Error al cambiar estado del usuario');
+      
+      // Show error notification
+      await Swal.fire({
+        icon: 'error',
+        title: 'Error',
+        text: 'Error al cambiar el estado del usuario',
+        confirmButtonColor: '#ef4444',
+      });
     }
   };
 

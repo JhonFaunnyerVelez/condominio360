@@ -29,7 +29,7 @@ export interface User {
   // Organización
   organizationId: string;
   branch?: string;
-  department?: string;
+  area?: string;
   
   // Configuración de cuenta
   isFirstLogin: boolean;
@@ -64,7 +64,7 @@ export interface CreateUserInput {
   position?: string;
   phone?: string;
   branch?: string;
-  department?: string;
+  area?: string;
 }
 
 export interface UpdateUserInput {
@@ -76,6 +76,6 @@ export interface UpdateUserInput {
   role?: UserRole;
   status?: UserStatus;
   branch?: string;
-  department?: string;
+  area?: string;
   permissions?: User['permissions'];
 }

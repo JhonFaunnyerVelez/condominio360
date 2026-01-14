@@ -1,0 +1,524 @@
+import { useState, useEffect, useCallback } from 'react';
+import { X, Save, User, Mail, Phone, AlertCircle, CheckCircle } from 'lucide-react';
+import type { ManualQuotation, ManualQuotationFormData, ManualQuotationItem } from '../../../types/manualQuotation';
+import ManualQuotationBuilder from './ManualQuotationBuilder';
+
+interface ManualQuotationModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSave: (formData: ManualQuotationFormData) => Promise<void>;
+  editingQuotation?: ManualQuotation | null;
+}
+
+export default function ManualQuotationModal({
+  isOpen,
+  onClose,
+  onSave,
+  editingQuotation,
+}: ManualQuotationModalProps) {
+  const [clientName, setClientName] = useState('');
+  const [clientEmail, setClientEmail] = useState('');
+  const [clientPhone, setClientPhone] = useState('');
+  const [clientDocument, setClientDocument] = useState('');
+  const [systemType, setSystemType] = useState<'ON_GRID' | 'OFF_GRID' | 'HIBRIDO'>('ON_GRID');
+  const [notes, setNotes] = useState('');
+  const [items, setItems] = useState<ManualQuotationItem[]>([]);
+  
+  // Debug: Log items state changes
+  useEffect(() => {
+    console.log('🎯 ManualQuotationModal - items state updated:', items.length, 'items');
+    console.log('📝 Items details:', items);
+  }, [items]);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  // Cost breakdown
+  const [tramite, setTramite] = useState(0);
+  const [logistica, setLogistica] = useState(0);
+  const [manoDeObra, setManoDeObra] = useState(0);
+  // Generation data
+  const [kwpPerPanel, setKwpPerPanel] = useState<number>(595);
+  const [horasDia, setHorasDia] = useState<number>();
+  const [ventaKWpBase, setVentaKWpBase] = useState<number>();
+  const [potenciaKWh, setPotenciaKWh] = useState<number>();
+
+  useEffect(() => {
+    if (editingQuotation) {
+      setClientName(editingQuotation.clientName);
+      setClientEmail(editingQuotation.clientEmail || '');
+      setClientPhone(editingQuotation.clientPhone || '');
+      setClientDocument(editingQuotation.clientDocument || '');
+      setSystemType(editingQuotation.systemType);
+      
+      setNotes(editingQuotation.notes || '');
+      setItems(editingQuotation.items);
+      setTramite(editingQuotation.tramite || 0);
+      setLogistica(editingQuotation.logistica || 0);
+      setManoDeObra(editingQuotation.manoDeObra || 0);
+      setKwpPerPanel(editingQuotation.kwpPerPanel || 595);
+      setHorasDia(editingQuotation.horasDia);
+      setVentaKWpBase(editingQuotation.ventaKWpBase);
+      setPotenciaKWh(editingQuotation.potenciaKWh);
+    } else {
+      resetForm();
+    }
+  }, [editingQuotation, isOpen]);
+
+  const resetForm = () => {
+    setClientName('');
+    setClientEmail('');
+    setClientPhone('');
+    setClientDocument('');
+    setSystemType('ON_GRID');
+    setNotes('');
+    setItems([]);
+    setTramite(0);
+    setLogistica(0);
+    setManoDeObra(0);
+    setKwpPerPanel(595);
+    setHorasDia(undefined);
+    setVentaKWpBase(undefined);
+    setPotenciaKWh(undefined);
+    setError(null);
+  };
+
+  const handleSave = async (saveStatus: 'sin_terminar' | 'finalizada' | 'aprobada') => {
+    setError(null);
+
+    // Basic validation - always required
+    if (!clientName.trim()) {
+      setError('El nombre del cliente es requerido');
+      return;
+    }
+
+    // Additional validations only for finalized/approved quotations
+    if (saveStatus === 'finalizada' || saveStatus === 'aprobada') {
+      if (!clientEmail.trim()) {
+        setError('El email del cliente es requerido para finalizar la cotización');
+        return;
+      }
+      if (!clientPhone.trim()) {
+        setError('El teléfono del cliente es requerido para finalizar la cotización');
+        return;
+      }
+      if (items.length === 0) {
+        setError('Debes agregar al menos un producto para finalizar la cotización');
+        return;
+      }
+      // Check if at least one panel product is included
+      const hasPanelProduct = items.some(item => 
+        item.productName.toLowerCase().includes('panel') ||
+        item.productDescription.toLowerCase().includes('panel')
+      );
+
+      if (!hasPanelProduct) {
+        setError('La cotización debe incluir al menos un producto de categoría Panel');
+        return;
+      }
+
+      // Check if battery is required for OFF_GRID and HIBRIDO systems
+      console.log('System Type:', systemType);
+      console.log('Items:', items.map(i => ({ name: i.productName, desc: i.productDescription })));
+      
+      if (systemType === 'OFF_GRID' || systemType === 'HIBRIDO') {
+        const hasBatteryProduct = items.some(item => {
+          const nameMatch = item.productName.toLowerCase().includes('bateria') || 
+                           item.productName.toLowerCase().includes('batería');
+          const descMatch = item.productDescription.toLowerCase().includes('bateria') || 
+                           item.productDescription.toLowerCase().includes('batería');
+          console.log(`Checking ${item.productName}: nameMatch=${nameMatch}, descMatch=${descMatch}`);
+          return nameMatch || descMatch;
+        });
+
+        console.log('Has Battery Product:', hasBatteryProduct);
+
+        if (!hasBatteryProduct) {
+          setError(`Los sistemas ${systemType === 'OFF_GRID' ? 'OFF GRID' : 'HÍBRIDO'} requieren al menos una batería`);
+          return;
+        }
+      }
+    }
+
+    try {
+      setSaving(true);
+      console.log('💾 Guardando cotización con items:', items);
+      const formData: ManualQuotationFormData = {
+        clientName,
+        clientEmail,
+        clientPhone,
+        clientDocument,
+        systemType,
+        systemCapacity: potenciaKWh !== undefined ? String(potenciaKWh) : undefined,
+        items,
+        status: saveStatus,
+        notes,
+        tramite,
+        logistica,
+        manoDeObra,
+        kwpPerPanel,
+        horasDia,
+        ventaKWpBase,
+        potenciaKWh,
+      };
+      console.log('📦 FormData completo:', formData);
+      await onSave(formData);
+      
+      // Only close and reset if finalizing, otherwise keep modal open for continued editing
+      if (saveStatus === 'finalizada' || saveStatus === 'aprobada') {
+        resetForm();
+        onClose();
+      }
+    } catch (err: any) {
+      setError(err.message || 'Error al guardar la cotización');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleItemsUpdate = useCallback((updatedItems: any[]) => {
+    console.log('🔄 handleItemsUpdate called with:', updatedItems);
+    const quotationItems: ManualQuotationItem[] = updatedItems.map(item => {
+      const quotationItem: any = {
+        productId: item.product.id,
+        productName: item.product.name,
+        productDescription: item.product.description,
+        quantity: item.quantity,
+        unitPrice: item.product.price,
+        subtotal: item.subtotal,
+      };
+      
+      // Only add productImage if it exists
+      const imageUrl = item.product.images?.find((img: any) => img.isPrimary)?.url || item.product.images?.[0]?.url;
+      if (imageUrl) {
+        quotationItem.productImage = imageUrl;
+      }
+      
+      // Only add technicalSheet if it exists
+      if (item.product.technicalSheet) {
+        quotationItem.technicalSheet = item.product.technicalSheet;
+      }
+      
+      return quotationItem;
+    });
+    console.log('✅ Setting items to:', quotationItems);
+    setItems(quotationItems);
+  }, []);
+
+  // Check if finalize button should be disabled
+  const canFinalize = () => {
+    if (items.length === 0) return false;
+
+    // Check if at least one panel product is included
+    const hasPanelProduct = items.some(item => 
+      item.productName.toLowerCase().includes('panel') ||
+      item.productDescription.toLowerCase().includes('panel')
+    );
+
+    if (!hasPanelProduct) return false;
+
+    // Check if battery is required for OFF_GRID and HIBRIDO systems
+    if (systemType === 'OFF_GRID' || systemType === 'HIBRIDO') {
+      const hasBatteryProduct = items.some(item => 
+        item.productName.toLowerCase().includes('bateria') ||
+        item.productName.toLowerCase().includes('batería') ||
+        item.productDescription.toLowerCase().includes('bateria') ||
+        item.productDescription.toLowerCase().includes('batería')
+      );
+
+      if (!hasBatteryProduct) return false;
+    }
+
+    return true;
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 overflow-y-auto">
+      <div className="flex items-start justify-center min-h-screen px-4 pt-4 pb-20">
+        {/* Backdrop */}
+        <div
+          className="fixed inset-0 bg-black bg-opacity-50 transition-opacity"
+          onClick={onClose}
+        ></div>
+
+        {/* Modal */}
+        <div className="relative bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-[95vw] my-8">
+          {/* Header */}
+          <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+              {editingQuotation ? 'Editar Cotización Manual' : 'Nueva Cotización Manual'}
+            </h2>
+            <button
+              onClick={onClose}
+              className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+            >
+              <X className="w-6 h-6" />
+            </button>
+          </div>
+
+          {/* Content */}
+          <div className="px-6 py-6 max-h-[calc(100vh-200px)] overflow-y-auto">
+            {/* Real-time Validation Status */}
+            <div className="mb-4 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+              <h4 className="text-sm font-semibold text-blue-900 dark:text-blue-300 mb-3 flex items-center gap-2">
+                <CheckCircle className="w-5 h-5" />
+                Estado de Validación en Tiempo Real
+              </h4>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Draft Requirements */}
+                <div className="bg-white dark:bg-gray-800 rounded-lg p-3 border border-gray-200 dark:border-gray-700">
+                  <p className="font-semibold text-gray-900 dark:text-white mb-2 text-sm">📝 Guardar Borrador</p>
+                  <div className="space-y-1.5">
+                    <div className={`flex items-center gap-2 text-xs ${
+                      clientName.trim() ? 'text-green-600 dark:text-green-400' : 'text-gray-500 dark:text-gray-400'
+                    }`}>
+                      {clientName.trim() ? '✅' : '⭕'} Nombre del cliente
+                    </div>
+                  </div>
+                  <div className={`mt-3 px-3 py-1.5 rounded text-xs font-semibold text-center ${
+                    clientName.trim() 
+                      ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300' 
+                      : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400'
+                  }`}>
+                    {clientName.trim() ? '✅ LISTO PARA GUARDAR' : '❌ FALTA NOMBRE'}
+                  </div>
+                </div>
+
+                {/* Finalize Requirements */}
+                <div className="bg-white dark:bg-gray-800 rounded-lg p-3 border border-gray-200 dark:border-gray-700">
+                  <p className="font-semibold text-gray-900 dark:text-white mb-2 text-sm">✅ Finalizar Cotización</p>
+                  <div className="space-y-1.5">
+                    <div className={`flex items-center gap-2 text-xs ${
+                      clientName.trim() ? 'text-green-600 dark:text-green-400' : 'text-gray-500 dark:text-gray-400'
+                    }`}>
+                      {clientName.trim() ? '✅' : '⭕'} Nombre del cliente
+                    </div>
+                    <div className={`flex items-center gap-2 text-xs ${
+                      clientEmail.trim() ? 'text-green-600 dark:text-green-400' : 'text-gray-500 dark:text-gray-400'
+                    }`}>
+                      {clientEmail.trim() ? '✅' : '⭕'} Email del cliente
+                    </div>
+                    <div className={`flex items-center gap-2 text-xs ${
+                      clientPhone.trim() ? 'text-green-600 dark:text-green-400' : 'text-gray-500 dark:text-gray-400'
+                    }`}>
+                      {clientPhone.trim() ? '✅' : '⭕'} Teléfono del cliente
+                    </div>
+                    <div className={`flex items-center gap-2 text-xs ${
+                      items.length > 0 ? 'text-green-600 dark:text-green-400' : 'text-gray-500 dark:text-gray-400'
+                    }`}>
+                      {items.length > 0 ? '✅' : '⭕'} Al menos un producto {items.length > 0 && `(${items.length} agregados)`}
+                    </div>
+                    <div className={`flex items-center gap-2 text-xs ${
+                      items.some(item => 
+                        item.productName.toLowerCase().includes('panel') ||
+                        item.productDescription.toLowerCase().includes('panel')
+                      ) ? 'text-green-600 dark:text-green-400' : 'text-gray-500 dark:text-gray-400'
+                    }`}>
+                      {items.some(item => 
+                        item.productName.toLowerCase().includes('panel') ||
+                        item.productDescription.toLowerCase().includes('panel')
+                      ) ? '✅' : '⭕'} Debe incluir un Panel
+                    </div>
+                    {(systemType === 'OFF_GRID' || systemType === 'HIBRIDO') && (
+                      <div className={`flex items-center gap-2 text-xs ${
+                        items.some(item => 
+                          item.productName.toLowerCase().includes('bateria') ||
+                          item.productName.toLowerCase().includes('batería') ||
+                          item.productDescription.toLowerCase().includes('bateria') ||
+                          item.productDescription.toLowerCase().includes('batería')
+                        ) ? 'text-green-600 dark:text-green-400' : 'text-orange-500 dark:text-orange-400'
+                      }`}>
+                        {items.some(item => 
+                          item.productName.toLowerCase().includes('bateria') ||
+                          item.productName.toLowerCase().includes('batería') ||
+                          item.productDescription.toLowerCase().includes('bateria') ||
+                          item.productDescription.toLowerCase().includes('batería')
+                        ) ? '✅' : '⚠️'} Debe incluir Batería ({systemType === 'OFF_GRID' ? 'OFF GRID' : 'HÍBRIDO'})
+                      </div>
+                    )}
+                  </div>
+                  <div className={`mt-3 px-3 py-1.5 rounded text-xs font-semibold text-center ${
+                    (() => {
+                      const hasPanel = items.some(item => 
+                        item.productName.toLowerCase().includes('panel') ||
+                        item.productDescription.toLowerCase().includes('panel')
+                      );
+                      const hasBattery = items.some(item => 
+                        item.productName.toLowerCase().includes('bateria') ||
+                        item.productName.toLowerCase().includes('batería') ||
+                        item.productDescription.toLowerCase().includes('bateria') ||
+                        item.productDescription.toLowerCase().includes('batería')
+                      );
+                      const needsBattery = systemType === 'OFF_GRID' || systemType === 'HIBRIDO';
+                      const allValid = clientName.trim() && clientEmail.trim() && clientPhone.trim() && 
+                                      items.length > 0 && hasPanel && (!needsBattery || hasBattery);
+                      return allValid
+                        ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300' 
+                        : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400';
+                    })()
+                  }`}>
+                    {(() => {
+                      const hasPanel = items.some(item => 
+                        item.productName.toLowerCase().includes('panel') ||
+                        item.productDescription.toLowerCase().includes('panel')
+                      );
+                      const hasBattery = items.some(item => 
+                        item.productName.toLowerCase().includes('bateria') ||
+                        item.productName.toLowerCase().includes('batería') ||
+                        item.productDescription.toLowerCase().includes('bateria') ||
+                        item.productDescription.toLowerCase().includes('batería')
+                      );
+                      const needsBattery = systemType === 'OFF_GRID' || systemType === 'HIBRIDO';
+                      const allValid = clientName.trim() && clientEmail.trim() && clientPhone.trim() && 
+                                      items.length > 0 && hasPanel && (!needsBattery || hasBattery);
+                      return allValid ? '✅ LISTO PARA FINALIZAR' : '❌ FALTAN CAMPOS';
+                    })()}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {error && (
+              <div className="mb-4 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg flex items-start gap-2">
+                <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5" />
+                <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+              </div>
+            )}
+
+            {/* Client Information Form */}
+            <div className="mb-4 bg-gray-50 dark:bg-gray-900 rounded-xl p-4">
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-3 flex items-center gap-2">
+                <User className="w-5 h-5 text-blue-600" />
+                Información del Cliente
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Nombre Completo <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={clientName}
+                    onChange={(e) => setClientName(e.target.value)}
+                    className="w-full px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
+                    placeholder="Nombre del cliente"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Email <span className="text-gray-400 text-xs">(requerido para finalizar)</span>
+                  </label>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+                    <input
+                      type="email"
+                      value={clientEmail}
+                      onChange={(e) => setClientEmail(e.target.value)}
+                      className="w-full pl-10 pr-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
+                      placeholder="correo@ejemplo.com"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Teléfono <span className="text-gray-400 text-xs">(requerido para finalizar)</span>
+                  </label>
+                  <div className="relative">
+                    <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+                    <input
+                      type="tel"
+                      value={clientPhone}
+                      onChange={(e) => setClientPhone(e.target.value)}
+                      className="w-full pl-10 pr-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
+                      placeholder="300 123 4567"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Documento (Opcional)
+                  </label>
+                  <input
+                    type="text"
+                    value={clientDocument}
+                    onChange={(e) => setClientDocument(e.target.value)}
+                    className="w-full px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
+                    placeholder="CC o NIT"
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Notas (Opcional)
+                  </label>
+                  <textarea
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    rows={1}
+                    className="w-full px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-white resize-none"
+                    placeholder="Notas adicionales..."
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Product Builder */}
+            <ManualQuotationBuilder 
+              onSave={handleItemsUpdate}
+              initialItems={editingQuotation?.items}
+              systemType={systemType}
+              onSystemTypeChange={setSystemType}
+              initialTramite={tramite}
+              initialLogistica={logistica}
+              initialManoDeObra={manoDeObra}
+              onCostsChange={(costs) => {
+                setTramite(costs.tramite);
+                setLogistica(costs.logistica);
+                setManoDeObra(costs.manoDeObra);
+              }}
+              initialKwpPerPanel={kwpPerPanel}
+              initialHorasDia={horasDia}
+              initialVentaKWpBase={ventaKWpBase}
+              initialPotenciaKWh={potenciaKWh}
+              onGenerationDataChange={(data) => {
+                if (data.kwpPerPanel !== undefined) setKwpPerPanel(data.kwpPerPanel);
+                if (data.horasDia !== undefined) setHorasDia(data.horasDia);
+                if (data.ventaKWpBase !== undefined) setVentaKWpBase(data.ventaKWpBase);
+                if (data.potenciaKWh !== undefined) setPotenciaKWh(data.potenciaKWh);
+              }}
+            />
+          </div>
+
+          {/* Footer */}
+          <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
+            <button
+              onClick={onClose}
+              className="px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+              disabled={saving}
+            >
+              Cancelar
+            </button>
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => handleSave('sin_terminar')}
+                disabled={saving || !clientName.trim()}
+                className="flex items-center gap-2 px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-semibold"
+              >
+                <Save className="w-5 h-5" />
+                {saving ? 'Guardando...' : 'Guardar Borrador'}
+              </button>
+              <button
+                onClick={() => handleSave('finalizada')}
+                disabled={saving || !clientName.trim() || !clientEmail.trim() || !clientPhone.trim() || items.length === 0}
+                className="flex items-center gap-2 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-semibold"
+                title={!canFinalize() ? 'Completa todos los requisitos para finalizar' : ''}
+              >
+                <CheckCircle className="w-5 h-5" />
+                {saving ? 'Guardando...' : 'Marcar como Finalizada'}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

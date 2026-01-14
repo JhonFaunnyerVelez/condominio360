@@ -1,6 +1,8 @@
 // src/components/clientes/ClientesTable.tsx
 import { Edit2, Trash2, Eye } from 'lucide-react';
 import type { Cliente } from '../../types/cliente';
+import { useAuth } from '../../contexts/AuthContext';
+import Swal from 'sweetalert2';
 
 interface ClientesTableProps {
   clientes: Cliente[];
@@ -17,6 +19,50 @@ export default function ClientesTable({
   onView,
   loading,
 }: ClientesTableProps) {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'administrador';
+
+  const handleDelete = async (cliente: Cliente) => {
+    const result = await Swal.fire({
+      title: '¿Eliminar Cliente?',
+      html: `¿Estás seguro de eliminar al cliente "<strong>${getNombreCompleto(cliente)}</strong>"?<br><br><small>Esta acción eliminará permanentemente el cliente y todos sus datos asociados. No se puede deshacer.</small>`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#ef4444',
+      cancelButtonColor: '#6b7280',
+      confirmButtonText: 'Sí, eliminar',
+      cancelButtonText: 'Cancelar',
+      reverseButtons: true,
+    });
+
+    if (!result.isConfirmed) {
+      return;
+    }
+
+    try {
+      await onDelete(cliente);
+      
+      // Show success notification
+      await Swal.fire({
+        icon: 'success',
+        title: '¡Eliminado!',
+        text: `El cliente "${getNombreCompleto(cliente)}" ha sido eliminado`,
+        timer: 2000,
+        showConfirmButton: false,
+        position: 'top-end',
+        toast: true,
+      });
+    } catch (error: any) {
+      // Show error notification
+      await Swal.fire({
+        icon: 'error',
+        title: 'Error',
+        text: error.message || 'Error al eliminar el cliente',
+        confirmButtonColor: '#ef4444',
+      });
+    }
+  };
+
   /**
    * Obtiene el badge de estado del cliente
    */
@@ -163,13 +209,15 @@ export default function ClientesTable({
                     >
                       <Edit2 className="w-4 h-4" />
                     </button>
-                    <button
-                      onClick={() => onDelete(cliente)}
-                      className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300"
-                      title="Eliminar"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    {isAdmin && (
+                      <button
+                        onClick={() => handleDelete(cliente)}
+                        className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300"
+                        title="Eliminar"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
                 </td>
               </tr>

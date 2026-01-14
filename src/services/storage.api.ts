@@ -52,6 +52,36 @@ export const deleteProductImages = async (imagePaths: string[]): Promise<void> =
   }
 };
 
+export const uploadTechnicalSheet = async (
+  productId: string,
+  file: File
+): Promise<{ url: string; path: string }> => {
+  try {
+    const fileExtension = file.name.split('.').pop() || 'jpg';
+    const fileName = `technical-sheet.${fileExtension}`;
+    const filePath = `products/${productId}/${fileName}`;
+    const storageRef = ref(storage, filePath);
+    
+    await uploadBytes(storageRef, file);
+    const url = await getDownloadURL(storageRef);
+    
+    return { url, path: filePath };
+  } catch (error) {
+    console.error('Error uploading technical sheet:', error);
+    throw error;
+  }
+};
+
+export const deleteTechnicalSheet = async (filePath: string): Promise<void> => {
+  try {
+    const fileRef = ref(storage, filePath);
+    await deleteObject(fileRef);
+  } catch (error) {
+    console.error('Error deleting technical sheet:', error);
+    throw error;
+  }
+};
+
 export const deleteProductImage = async (imagePath: string): Promise<void> => {
   try {
     const imageRef = ref(storage, imagePath);

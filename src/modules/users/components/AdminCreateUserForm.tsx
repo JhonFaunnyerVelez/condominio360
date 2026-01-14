@@ -8,6 +8,22 @@ import { getCargos } from '../../../services/cargosService';
 import type { CreateUserInput, UserRole } from '../types/UserTypes';
 import { isValidEmail } from '../utils/userConverters';
 
+const areas = [
+  { value: 'gerencia', label: 'Gerencia / Dirección / Administración' },
+  { value: 'comercial', label: 'Comercial y Atención al Cliente' },
+  { value: 'marketing', label: 'Marketing y Comunicaciones' },
+  { value: 'ingenieria', label: 'Ingeniería y Diseño' },
+  { value: 'proyectos', label: 'Proyectos e Instalaciones (Operaciones)' },
+  { value: 'compras', label: 'Compras, Logística y Bodega' },
+  { value: 'servicio_tecnico', label: 'Servicio Técnico y Mantenimiento (O&M)' },
+  { value: 'administracion_finanzas', label: 'Administración y Finanzas' },
+  { value: 'contabilidad', label: 'Contabilidad y Tributario' },
+  { value: 'talento_humano', label: 'Talento Humano (RRHH)' },
+  { value: 'sst', label: 'SST / HSEQ (Seguridad y Salud en el Trabajo + Calidad)' },
+  { value: 'legal', label: 'Legal y Cumplimiento' },
+  { value: 'ti_sistemas', label: 'TI / Sistemas (y Automatización)' },
+];
+
 interface AdminCreateUserFormProps {
   onSuccess?: () => void;
   onCancel?: () => void;
@@ -32,7 +48,7 @@ export default function AdminCreateUserForm({
     position: '',
     phone: '',
     branch: '',
-    department: '',
+    area: '',
   });
 
   // Listas para selects
@@ -112,7 +128,7 @@ export default function AdminCreateUserForm({
       // Construir el email completo con @cosolar.com.co
       const fullEmail = `${formData.emailUsername.trim().toLowerCase()}@cosolar.com.co`;
 
-      const input: CreateUserInput = {
+      const userData: CreateUserInput = {
         email: fullEmail,
         firstName: formData.firstName.trim(),
         lastName: formData.lastName.trim(),
@@ -120,12 +136,12 @@ export default function AdminCreateUserForm({
         position: formData.position.trim(),
         phone: formData.phone.trim(),
         branch: formData.branch,
-        department: formData.department,
+        area: formData.area,
         organizationId: 'cosolar',
         createdBy: currentUser.uid,
       };
 
-      const result = await createTemporaryUser(input);
+      const result = await createTemporaryUser(userData);
 
       setSuccess(true);
       setCreatedEmail(result.email);
@@ -139,7 +155,7 @@ export default function AdminCreateUserForm({
         position: '',
         phone: '',
         branch: '',
-        department: '',
+        area: '',
       });
 
       // Llamar callback de éxito
@@ -330,19 +346,24 @@ export default function AdminCreateUserForm({
           </div>
         </div>
 
-        {/* Departamento */}
+        {/* Área */}
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-            Departamento
+            Área
           </label>
-          <input
-            type="text"
-            name="department"
-            value={formData.department}
+          <select
+            name="area"
+            value={formData.area}
             onChange={handleChange}
             className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
-            placeholder="Ventas, Operaciones, etc."
-          />
+          >
+            <option value="">Seleccionar área</option>
+            {areas.map((area) => (
+              <option key={area.value} value={area.value}>
+                {area.label}
+              </option>
+            ))}
+          </select>
         </div>
 
         {/* Botones */}

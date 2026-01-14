@@ -26,41 +26,44 @@ interface SidebarProps {
   onToggle: () => void;
 }
 
-interface MenuItem {
+interface NavItem {
   id: string;
   label: string;
   icon: any;
   path: string;
   inConstruction?: boolean;
-  badge?: 'MVP' | 'Segunda etapa';
+  badge?: 'Entrega 1' | 'Entrega 2';
 }
+
+type MenuItem = NavItem;
 
 // Orden del menú principal según requerimiento del usuario:
 // Dashboard, Cotizaciones, Clientes, Servicios, Proyectos, Usuarios, Configuración
 // El resto de módulos se mantienen después, marcados como MVP o Segunda etapa
 const menuItems: MenuItem[] = [
   // Core MVP
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, path: '/', badge: 'MVP' },
-  { id: 'cotizaciones', label: 'Cotizaciones', icon: Package, path: '/cotizaciones', inConstruction: true, badge: 'MVP' },
-  { id: 'clients', label: 'Clientes', icon: Users, path: '/clientes', badge: 'MVP' },
-  { id: 'services', label: 'Servicios', icon: Briefcase, path: '/servicios', badge: 'MVP' },
-  { id: 'projects', label: 'Proyectos', icon: Zap, path: '/proyectos', badge: 'MVP' },
-  { id: 'productos', label: 'Productos', icon: ShoppingCart, path: '/productos', badge: 'MVP' },
-  { id: 'usuarios', label: 'Usuarios', icon: UserCog, path: '/usuarios', badge: 'MVP' },
-  { id: 'settings', label: 'Configuración', icon: Settings, path: '/configuracion', badge: 'MVP' },
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, path: '/', badge: 'Entrega 1' },
+  { id: 'cotizaciones', label: 'Cotizaciones', icon: Package, path: '/cotizaciones', inConstruction: true, badge: 'Entrega 1' },
+  { id: 'clients', label: 'Clientes', icon: Users, path: '/clientes', badge: 'Entrega 1' },
+  { id: 'services', label: 'Servicios', icon: Briefcase, path: '/servicios', badge: 'Entrega 1' },
+  { id: 'projects', label: 'Proyectos', icon: Zap, path: '/proyectos', badge: 'Entrega 1' },
+  { id: 'productos', label: 'Productos', icon: ShoppingCart, path: '/productos', badge: 'Entrega 1' },
+  { id: 'inventarios', label: 'Inventarios', icon: Package, path: '/inventarios', inConstruction: true, badge: 'Entrega 1' },
+  { id: 'usuarios', label: 'Usuarios', icon: UserCog, path: '/usuarios', badge: 'Entrega 1' },
+  { id: 'settings', label: 'Configuración', icon: Settings, path: '/configuracion', badge: 'Entrega 1' },
 
   // Segunda etapa
-  { id: 'agenda', label: 'Agenda', icon: Calendar, path: '/agenda', inConstruction: true, badge: 'Segunda etapa' },
-  { id: 'contratos', label: 'Contratos', icon: FileText, path: '/contratos', inConstruction: true, badge: 'Segunda etapa' },
-  { id: 'cursos', label: 'Cursos', icon: BookOpen, path: '/cursos', inConstruction: true, badge: 'Segunda etapa' },
-  { id: 'cuadrillas', label: 'Cuadrillas', icon: Truck, path: '/cuadrillas', inConstruction: true, badge: 'Segunda etapa' },
-  { id: 'reports', label: 'Reportes', icon: BarChart3, path: '/reportes', inConstruction: true, badge: 'Segunda etapa' },
+  { id: 'agenda', label: 'Agenda', icon: Calendar, path: '/agenda', inConstruction: true, badge: 'Entrega 2' },
+  { id: 'contratos', label: 'Contratos', icon: FileText, path: '/contratos', inConstruction: true, badge: 'Entrega 2' },
+  { id: 'cursos', label: 'Cursos', icon: BookOpen, path: '/cursos', inConstruction: true, badge: 'Entrega 2' },
+  { id: 'cuadrillas', label: 'Cuadrillas', icon: Truck, path: '/cuadrillas', inConstruction: true, badge: 'Entrega 2' },
+  { id: 'reports', label: 'Reportes', icon: BarChart3, path: '/reportes', inConstruction: true, badge: 'Entrega 2' },
 ];
 
 export default function Sidebar({ isCollapsed, onToggle }: SidebarProps) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
 
   const handleLogout = async () => {
     try {
@@ -74,6 +77,15 @@ export default function Sidebar({ isCollapsed, onToggle }: SidebarProps) {
   const handleNavigation = (path: string) => {
     navigate(path);
   };
+
+  // Filter menu items based on user role
+  const filteredMenuItems = menuItems.filter(item => {
+    // Hide usuarios menu for non-admin users
+    if (item.id === 'usuarios' && user?.role !== 'administrador') {
+      return false;
+    }
+    return true;
+  });
 
   return (
     <aside
@@ -123,7 +135,7 @@ export default function Sidebar({ isCollapsed, onToggle }: SidebarProps) {
       {/* Menú de Navegación */}
       <nav className="flex-1 overflow-y-auto py-6 px-3">
         <ul className="space-y-1">
-          {menuItems.map((item) => {
+          {filteredMenuItems.map((item) => {
             const isActive = location.pathname === item.path;
             const Icon = item.icon;
             return (
@@ -143,16 +155,18 @@ export default function Sidebar({ isCollapsed, onToggle }: SidebarProps) {
                   <Icon className={`w-5 h-5 ${isActive ? '' : 'opacity-80'} flex-shrink-0`} />
                   {!isCollapsed && (
                     <div className="flex items-center justify-between flex-1 min-w-0">
-                      <span className="text-sm truncate">{item.label}</span>
+                      <span className="text-sm truncate">
+                        {item.label}
+                      </span>
                       {item.badge && (
                         <span
                           className={`ml-2 px-2 py-0.5 text-[10px] font-semibold rounded-full whitespace-nowrap flex-shrink-0 ${
-                            item.badge === 'MVP'
+                            item.badge === 'Entrega 1'
                               ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-300'
                               : 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300'
                           }`}
                         >
-                          {item.badge === 'MVP' ? 'MVP' : 'Segunda etapa'}
+                          {item.badge}
                         </span>
                       )}
                     </div>

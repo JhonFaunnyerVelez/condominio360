@@ -12,17 +12,17 @@ interface CargoModalProps {
 }
 
 const niveles = [
-  { value: 'junior', label: 'Junior' },
-  { value: 'senior', label: 'Senior' },
-  { value: 'gerencial', label: 'Gerencial' },
-  { value: 'ejecutivo', label: 'Ejecutivo' },
+  { value: 'principiante', label: 'Principiante' },
+  { value: 'aprendiz', label: 'Aprendiz / Practicante' },
+  { value: 'auxiliar', label: 'Auxiliar / Ayudante' },
+  { value: 'tecnico', label: 'Técnico / Experto especializado' },
+  { value: 'profesional', label: 'Profesional / Lider (con Colaboradores a su cargo)' },
 ];
 
 export default function CargoModal({ isOpen, onClose, onSave, cargo, mode }: CargoModalProps) {
   const [formData, setFormData] = useState({
     nombre: '',
     descripcion: '',
-    departamento: '',
     nivel: '',
   });
   const [loading, setLoading] = useState(false);
@@ -33,14 +33,12 @@ export default function CargoModal({ isOpen, onClose, onSave, cargo, mode }: Car
       setFormData({
         nombre: cargo.nombre,
         descripcion: cargo.descripcion,
-        departamento: cargo.departamento || '',
         nivel: cargo.nivel || '',
       });
     } else {
       setFormData({
         nombre: '',
         descripcion: '',
-        departamento: '',
         nivel: '',
       });
     }
@@ -112,19 +110,6 @@ export default function CargoModal({ isOpen, onClose, onSave, cargo, mode }: Car
               onChange={(e) => setFormData({ ...formData, descripcion: e.target.value })}
               placeholder="Descripción del cargo y responsabilidades"
               rows={3}
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Departamento
-            </label>
-            <input
-              type="text"
-              value={formData.departamento}
-              onChange={(e) => setFormData({ ...formData, departamento: e.target.value })}
-              placeholder="Ej: Operaciones"
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
             />
           </div>

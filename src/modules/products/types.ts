@@ -15,6 +15,10 @@ export interface Product {
   active: boolean;
   categoryIds: string[];
   images: ProductImage[];
+  technicalSheet?: {
+    url: string;
+    path: string;
+  };
   createdAt: Timestamp;
   updatedAt: Timestamp;
   searchKeywords?: string[];
@@ -28,6 +32,8 @@ export interface ProductFormData {
   categoryIds: string[];
   imageFiles?: File[];
   deletedImagePaths?: string[];
+  technicalSheetFile?: File;
+  deleteTechnicalSheet?: boolean;
   searchKeywords: string[];
 }
 

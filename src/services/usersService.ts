@@ -126,7 +126,6 @@ export async function createUser(
       },
       organizationId,
       branch: data.branch || '',
-      department: data.department || '',
       isFirstLogin: true,
       passwordConfigured: false,
       mustChangePassword: false, // No hay contraseña temporal que cambiar
@@ -303,7 +302,6 @@ export async function syncUserProfile(
       },
       organizationId: 'cosolar',
       branch: '',
-      department: '',
       isFirstLogin: true,
       passwordConfigured: true, // Ya configuró en Firebase Auth
       mustChangePassword: false,

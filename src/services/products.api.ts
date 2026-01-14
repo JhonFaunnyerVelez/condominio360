@@ -15,7 +15,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import type { Product, ProductFormData, ProductImage } from '../modules/products/types';
-import { uploadProductImages, deleteProductImages, deleteProductImage } from './storage.api';
+import { uploadProductImages, deleteProductImages, deleteProductImage, uploadTechnicalSheet, deleteTechnicalSheet } from './storage.api';
 
 const PRODUCTS_COLLECTION = 'products';
 
@@ -31,6 +31,12 @@ export const createProduct = async (productData: ProductFormData): Promise<strin
       images = uploadedImages;
     }
 
+    let technicalSheet = null;
+    if (productData.technicalSheetFile) {
+      const uploadedSheet = await uploadTechnicalSheet(productId, productData.technicalSheetFile);
+      technicalSheet = uploadedSheet;
+    }
+
     const newProduct: any = {
       id: productId,
       name: productData.name,
@@ -39,6 +45,7 @@ export const createProduct = async (productData: ProductFormData): Promise<strin
       active: productData.active,
       categoryIds: productData.categoryIds,
       images,
+      technicalSheet,
       searchKeywords: productData.searchKeywords || [],
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -110,6 +117,31 @@ export const updateProduct = async (
       images[0].isPrimary = true;
     }
 
+    // Handle technical sheet
+    let technicalSheet = currentProduct.technicalSheet || null;
+    
+    // Delete existing technical sheet if requested
+    if (productData.deleteTechnicalSheet && currentProduct.technicalSheet) {
+      try {
+        await deleteTechnicalSheet(currentProduct.technicalSheet.path);
+        technicalSheet = null;
+      } catch (error) {
+        console.error('Error deleting technical sheet from storage:', error);
+        // Continue with update even if deletion fails
+      }
+    }
+    
+    // Upload new technical sheet if provided
+    if (productData.technicalSheetFile) {
+      try {
+        const uploadedSheet = await uploadTechnicalSheet(productId, productData.technicalSheetFile);
+        technicalSheet = uploadedSheet;
+      } catch (error) {
+        console.error('Error uploading technical sheet:', error);
+        throw error;
+      }
+    }
+
     const updatedProduct: any = {
       id: productId,
       name: productData.name,
@@ -118,6 +150,7 @@ export const updateProduct = async (
       active: productData.active,
       categoryIds: productData.categoryIds,
       images,
+      technicalSheet,
       searchKeywords: productData.searchKeywords || [],
       updatedAt: serverTimestamp(),
     };
