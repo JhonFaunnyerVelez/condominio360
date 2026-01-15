@@ -4,7 +4,7 @@ import { APP_CONFIG } from './config/branding';
 import { useEffect } from 'react';
 
 // Components
-import ProtectedRoute from './components/layout/ProtectedRoute';
+import ProtectedRoute from './components/ProtectedRoute';
 import MainLayout from './components/layout/MainLayout';
 
 // Pages
@@ -49,8 +49,7 @@ function App() {
         <Route path="/create-password" element={<CreatePasswordPage />} />
 
         {/* Rutas protegidas */}
-        <Route element={<ProtectedRoute />}>
-          <Route element={<MainLayout />}>
+        <Route element={<ProtectedRoute><MainLayout /></ProtectedRoute>}>
             <Route path="/" element={<DashboardPage />} />
             <Route path="/cotizaciones" element={<CotizacionesPage />} />
             <Route path="/cotizaciones/:id" element={<CotizacionDetailPage />} />
@@ -64,9 +63,16 @@ function App() {
             <Route path="/inventarios" element={<InventariosPage />} />
             <Route path="/cuadrillas" element={<CuadrillasPage />} />
             <Route path="/reportes" element={<ReportesPage />} />
-            <Route path="/configuracion" element={<ConfiguracionPage />} />
-            <Route path="/usuarios" element={<Users />} />
-          </Route>
+            <Route path="/configuracion" element={
+              <ProtectedRoute adminOnly>
+                <ConfiguracionPage />
+              </ProtectedRoute>
+            } />
+            <Route path="/usuarios" element={
+              <ProtectedRoute adminOnly>
+                <Users />
+              </ProtectedRoute>
+            } />
         </Route>
 
         {/* Redirigir cualquier ruta no encontrada al dashboard */}

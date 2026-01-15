@@ -398,13 +398,29 @@ export const updateManualQuotation = async (
   }
 };
 
-export const deleteManualQuotation = async (quotationId: string): Promise<void> => {
+export const deleteManualQuotation = async (quotationId: string, userId: string, userRole?: string): Promise<void> => {
   try {
     const quotationRef = doc(db, MANUAL_QUOTATIONS_COLLECTION, quotationId);
+    const quotationSnap = await getDoc(quotationRef);
+    
+    if (!quotationSnap.exists()) {
+      throw new Error('Cotización no encontrada');
+    }
+    
+    const quotation = quotationSnap.data() as ManualQuotation;
+    
+    // Check if user is admin or the creator of the quotation
+    const isAdmin = userRole === 'administrador';
+    const isOwner = quotation.createdBy === userId;
+    
+    if (!isAdmin && !isOwner) {
+      throw new Error('No tienes permisos para eliminar esta cotización');
+    }
+    
     await deleteDoc(quotationRef);
   } catch (error) {
     console.error('Error deleting manual quotation:', error);
-    throw new Error('Error al eliminar la cotización manual');
+    throw error;
   }
 };
 

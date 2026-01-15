@@ -593,7 +593,7 @@ export default function ManualQuotationsTable({
                             <RotateCcw className={`w-4 h-4 ${loading[quotation.id!] ? 'animate-spin' : ''}`} />
                           </button>
                         ) : null}
-                        {(isAdmin || quotation.status !== 'aprobada') && (
+                        {(isAdmin || (quotation.status !== 'aprobada' && quotation.createdBy === user?.uid)) && (
                           <button
                             onClick={() => handleDelete(quotation.id!, quotation.clientName)}
                             disabled={loading[quotation.id!]}

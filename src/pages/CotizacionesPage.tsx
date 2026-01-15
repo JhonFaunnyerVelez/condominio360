@@ -113,7 +113,7 @@ export default function CotizacionesPage() {
   };
 
   const handleDeleteManualQuotation = async (quotationId: string) => {
-    await deleteManualQuotation(quotationId);
+    await deleteManualQuotation(quotationId, user?.uid || '', user?.role);
   };
 
   const handleTerminateQuotation = async (quotationId: string) => {

@@ -84,6 +84,10 @@ export default function Sidebar({ isCollapsed, onToggle }: SidebarProps) {
     if (item.id === 'usuarios' && user?.role !== 'administrador') {
       return false;
     }
+    // Hide settings menu for non-admin users
+    if (item.id === 'settings' && user?.role !== 'administrador') {
+      return false;
+    }
     return true;
   });
 
@@ -101,21 +105,47 @@ export default function Sidebar({ isCollapsed, onToggle }: SidebarProps) {
       `}
     >
       {/* Header con Logo */}
-      <div className="h-24 flex items-center justify-center px-6 border-b border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
+      <div className="flex flex-col items-center justify-center px-6 border-b border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 py-6">
         {!isCollapsed ? (
-          <div className="w-full flex items-center justify-center py-4">
-            <img
-              src={APP_CONFIG.logoPath}
-              alt={APP_CONFIG.clientName}
-              className="h-14 w-auto max-w-full object-contain"
-            />
-          </div>
+          <img
+            src={APP_CONFIG.logoPath}
+            alt={APP_CONFIG.clientName}
+            className="h-20 w-auto max-w-full object-contain"
+          />
         ) : (
           <img
             src={APP_CONFIG.logoPath}
             alt={APP_CONFIG.clientName}
-            className="h-10 w-auto object-contain"
+            className="h-12 w-auto object-contain"
           />
+        )}
+      </div>
+
+      {/* User Info Section */}
+      <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900">
+        {!isCollapsed ? (
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center text-white font-semibold text-sm flex-shrink-0">
+              {user?.displayName?.charAt(0)?.toUpperCase() || user?.email?.charAt(0)?.toUpperCase() || 'U'}
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                {user?.displayName || 'Usuario'}
+              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                {user?.email || 'Sin correo'}
+              </p>
+              <p className="text-xs font-medium text-blue-600 dark:text-blue-400 mt-0.5">
+                {user?.role === 'administrador' ? 'Administrador' : 'Asesor'}
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="flex justify-center">
+            <div className="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center text-white font-semibold text-sm">
+              {user?.displayName?.charAt(0)?.toUpperCase() || user?.email?.charAt(0)?.toUpperCase() || 'U'}
+            </div>
+          </div>
         )}
       </div>
 
@@ -187,16 +217,6 @@ export default function Sidebar({ isCollapsed, onToggle }: SidebarProps) {
         <div className={`flex ${isCollapsed ? 'justify-center' : 'justify-start px-3'}`}>
           <DarkModeToggle />
         </div>
-
-        {/* User Info */}
-        {!isCollapsed && (
-          <div className="px-3 py-2 mb-2">
-            <p className="text-xs text-slate-500 dark:text-slate-400 mb-1">Sesión activa</p>
-            <p className="text-sm font-medium text-slate-700 dark:text-slate-300 truncate">
-              {useAuth().user?.email?.split('@')[0]}
-            </p>
-          </div>
-        )}
 
         {/* Logout Button */}
         <button
