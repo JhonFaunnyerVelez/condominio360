@@ -3,6 +3,7 @@ import autoTable from 'jspdf-autotable';
 import type { ManualQuotation } from '../types/manualQuotation';
 import type { User } from '../types/user';
 import { downloadFirebaseStorageImageToDataUrl } from './firebaseStorageImage';
+import { getUserById } from '../services/usersService';
 
 export const generateQuotationPDF = async (quotation: ManualQuotation, user?: User) => {
   const doc = new jsPDF();
@@ -832,12 +833,23 @@ export const generateQuotationPDF = async (quotation: ManualQuotation, user?: Us
     doc.text(`Página ${i} de ${pageCount}`, 180, footerY);
     
     // Created by
-    if (quotation.createdByName || user?.email) {
-      const createdByEmail = user?.email || '';
+    if (quotation.createdByName || quotation.createdBy) {
+      let createdByEmail = '';
+      
+      // Try to get creator email by ID
+      if (quotation.createdBy) {
+        try {
+          const creatorUser = await getUserById(quotation.createdBy);
+          createdByEmail = creatorUser?.email || '';
+        } catch (error) {
+          console.warn('Could not fetch creator user data:', error);
+        }
+      }
+      
       const createdByName = quotation.createdByName || '';
       const createdByText = createdByEmail && createdByName 
         ? `${createdByEmail} - ${createdByName}`
-        : createdByEmail || createdByName;
+        : createdByEmail || createdByName || quotation.createdBy;
       
       doc.text(
         `Creado por: ${createdByText}`,
