@@ -7,6 +7,9 @@ import { downloadFirebaseStorageImageToDataUrl } from './firebaseStorageImage';
 export const generateQuotationPDF = async (quotation: ManualQuotation, user?: User) => {
   const doc = new jsPDF();
   
+  // Set Helvetica as default font (same as tables)
+  doc.setFont('helvetica');
+  
   // Helper functions
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('es-CO', {
@@ -58,10 +61,6 @@ export const generateQuotationPDF = async (quotation: ManualQuotation, user?: Us
 
   // Colors
   const primaryColor: [number, number, number] = [71, 85, 105]; // slate-600 (original)
-  const blueColor: [number, number, number] = [37, 99, 235]; // blue-600
-  const yellowColor: [number, number, number] = [234, 179, 8]; // amber-500
-  const greenColor: [number, number, number] = [22, 163, 74]; // green-600
-  const lightGray: [number, number, number] = [248, 250, 252]; // slate-50
 
   // Page margins
   const margin = 15;
@@ -77,7 +76,7 @@ export const generateQuotationPDF = async (quotation: ManualQuotation, user?: Us
   try {
     const logoImg = new Image();
     logoImg.src = '/images/cosolar-logo.png';
-    doc.addImage(logoImg, 'PNG', margin, 8, 70, 35); // Increased size: 70x35, moved up slightly
+    doc.addImage(logoImg, 'PNG', margin, 6, 80, 35); // 80x35, moved up slightly
   } catch (error) {
     // Fallback to text if logo fails to load
     doc.setTextColor(0, 0, 0); // Black text for white background
@@ -104,7 +103,7 @@ export const generateQuotationPDF = async (quotation: ManualQuotation, user?: Us
   // Divider line to separate header content
   doc.setDrawColor(200, 200, 200); // Light gray
   doc.setLineWidth(0.5);
-  doc.line(margin, 45, pageWidth - margin, 45);
+  doc.line(margin, 48, pageWidth - margin, 48);
   
   doc.setTextColor(0, 0, 0); // Reset to black for the rest of the document
 
@@ -114,8 +113,8 @@ export const generateQuotationPDF = async (quotation: ManualQuotation, user?: Us
   doc.setTextColor(0, 0, 0);
 
   // ============ CLIENT INFORMATION SECTION ============
-  // Section header with background - same blue as branch info
-  doc.setFillColor(59, 130, 246); // Same blue as branch section
+  // Section header with background - #224b7a
+  doc.setFillColor(34, 75, 122); // #224b7a
   doc.rect(margin, yPos - 2, pageWidth - 2 * margin, 8, 'F');
   
   doc.setFontSize(11);
@@ -169,8 +168,8 @@ export const generateQuotationPDF = async (quotation: ManualQuotation, user?: Us
 
   // ============ BRANCH INFORMATION SECTION ============
   if (user && user.branch) {
-    // Section header with background
-    doc.setFillColor(59, 130, 246); // Blue background for branch section
+    // Section header with background - #224b7a
+    doc.setFillColor(34, 75, 122); // #224b7a
     doc.rect(margin, yPos - 2, pageWidth - 2 * margin, 8, 'F');
     
     doc.setFontSize(11);
@@ -221,7 +220,7 @@ export const generateQuotationPDF = async (quotation: ManualQuotation, user?: Us
   doc.setFontSize(11);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(255, 255, 255); // White text
-  doc.setFillColor(59, 130, 246); // Same blue as branch section
+  doc.setFillColor(34, 75, 122); // #224b7a
   doc.rect(margin, yPos - 2, pageWidth - 2 * margin, 8, 'F');
   doc.text('INFORMACIÓN DEL SISTEMA', margin + 2, yPos + 3);
   yPos += 12;
@@ -312,8 +311,8 @@ export const generateQuotationPDF = async (quotation: ManualQuotation, user?: Us
       yPos = margin + 10;
     }
 
-    // Section header
-    doc.setFillColor(blueColor[0], blueColor[1], blueColor[2]);
+    // Section header - #224b7a
+    doc.setFillColor(34, 75, 122); // #224b7a
     doc.rect(margin, yPos - 2, pageWidth - 2 * margin, 8, 'F');
     
     doc.setFontSize(11);
@@ -344,17 +343,17 @@ export const generateQuotationPDF = async (quotation: ManualQuotation, user?: Us
     yPos += 5;
 
     doc.setFont('helvetica', 'bold');
-    doc.text('CANTIDAD DE BATERÍAS:', margin + 3, yPos);
+    doc.text('Cantidad de baterías:', margin + 3, yPos);
     doc.setFont('helvetica', 'normal');
     doc.text(batteryCount.toString(), margin + 60, yPos);
 
     doc.setFont('helvetica', 'bold');
-    doc.text('KWH MAX POR BATERÍA:', margin + 3, yPos + 6);
+    doc.text('Kwh max por batería:', margin + 3, yPos + 6);
     doc.setFont('helvetica', 'normal');
     doc.text(formatNumber(kwhMaxPorBateria), margin + 60, yPos + 6);
 
     doc.setFont('helvetica', 'bold');
-    doc.text('KWH MAX AL DÍA:', margin + 3, yPos + 12);
+    doc.text('Kwh max al día:', margin + 3, yPos + 12);
     doc.setFont('helvetica', 'normal');
     doc.text(formatNumber(kwhMaxAlDia), margin + 60, yPos + 12);
 
@@ -364,7 +363,7 @@ export const generateQuotationPDF = async (quotation: ManualQuotation, user?: Us
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(30, 64, 175); // blue-800
     doc.setFontSize(10);
-    doc.text('KWH MAX AL MES:', margin + 3, yPos + 21);
+    doc.text('Kwh max al mes:', margin + 3, yPos + 21);
     doc.text(formatNumber(kwhMaxAlMes), margin + 60, yPos + 21);
 
     yPos += 38;
@@ -378,8 +377,8 @@ export const generateQuotationPDF = async (quotation: ManualQuotation, user?: Us
       yPos = margin + 10;
     }
 
-    // Section header
-    doc.setFillColor(yellowColor[0], yellowColor[1], yellowColor[2]);
+    // Section header - #224b7a
+    doc.setFillColor(34, 75, 122); // #224b7a
     doc.rect(margin, yPos - 2, pageWidth - 2 * margin, 8, 'F');
     
     doc.setFontSize(11);
@@ -411,22 +410,22 @@ export const generateQuotationPDF = async (quotation: ManualQuotation, user?: Us
 
     // Left column
     doc.setFont('helvetica', 'bold');
-    doc.text('KWP MAX:', margin + 3, yPos);
+    doc.text('Kwp max:', margin + 3, yPos);
     doc.setFont('helvetica', 'normal');
     doc.text(formatNumber(kwpMax), margin + 50, yPos);
 
     doc.setFont('helvetica', 'bold');
-    doc.text('POTENCIA (KWH):', margin + 3, yPos + 6);
+    doc.text('Potencia (kwh):', margin + 3, yPos + 6);
     doc.setFont('helvetica', 'normal');
     doc.text(formatNumber(potenciaKWh), margin + 50, yPos + 6);
 
     doc.setFont('helvetica', 'bold');
-    doc.text('HORAS/DÍA:', margin + 3, yPos + 12);
+    doc.text('Horas/día:', margin + 3, yPos + 12);
     doc.setFont('helvetica', 'normal');
     doc.text(formatNumber(horasDia), margin + 50, yPos + 12);
 
     doc.setFont('helvetica', 'bold');
-    doc.text('KWH/DÍA MAX:', margin + 3, yPos + 18);
+    doc.text('Kwh/día max:', margin + 3, yPos + 18);
     doc.setFont('helvetica', 'normal');
     doc.text(formatNumber(kwhDiaMax), margin + 50, yPos + 18);
 
@@ -436,7 +435,7 @@ export const generateQuotationPDF = async (quotation: ManualQuotation, user?: Us
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(133, 77, 14); // yellow-800
     doc.setFontSize(10);
-    doc.text('KWH/MES MAX:', margin + 3, yPos + 29);
+    doc.text('Kwh/mes max:', margin + 3, yPos + 29);
     doc.text(formatNumber(kwhMesMax), margin + 50, yPos + 29);
 
     // Highlight VENTA EN PROYECTO - subtle like KWH/MES MAX
@@ -459,8 +458,8 @@ export const generateQuotationPDF = async (quotation: ManualQuotation, user?: Us
       yPos = margin;
     }
 
-    // Section header with background - GREEN
-    doc.setFillColor(greenColor[0], greenColor[1], greenColor[2]);
+    // Section header with background - #224b7a
+    doc.setFillColor(34, 75, 122); // #224b7a
     doc.rect(margin, yPos - 2, pageWidth - 2 * margin, 8, 'F');
     
     doc.setFontSize(11);
@@ -477,21 +476,21 @@ export const generateQuotationPDF = async (quotation: ManualQuotation, user?: Us
     const costData = [];
     
     // Venta en proyecto
-    costData.push(['VENTA EN PROYECTO', formatCurrency(ventaEnProyecto)]);
+    costData.push(['Venta en proyecto', formatCurrency(ventaEnProyecto)]);
     
     // Tramite
     if (quotation.tramite !== undefined) {
-      costData.push(['TRÁMITE', formatCurrency(quotation.tramite)]);
+      costData.push(['Trámite', formatCurrency(quotation.tramite)]);
     }
     
     // Logistica
     if (quotation.logistica !== undefined) {
-      costData.push(['LOGÍSTICA', formatCurrency(quotation.logistica)]);
+      costData.push(['Logística', formatCurrency(quotation.logistica)]);
     }
     
     // Mano de obra
     if (quotation.manoDeObra !== undefined) {
-      costData.push(['MANO DE OBRA', formatCurrency(quotation.manoDeObra)]);
+      costData.push(['Mano de obra', formatCurrency(quotation.manoDeObra)]);
     }
     
     // Calculate subtotal
@@ -519,7 +518,7 @@ export const generateQuotationPDF = async (quotation: ManualQuotation, user?: Us
       body: costData,
       theme: 'striped',
       headStyles: {
-        fillColor: greenColor,
+        fillColor: [34, 75, 122], // #224b7a
         textColor: 255,
         fontStyle: 'bold',
         fontSize: 9,
@@ -565,8 +564,8 @@ export const generateQuotationPDF = async (quotation: ManualQuotation, user?: Us
       yPos = margin;
     }
 
-    // Section header
-    doc.setFillColor(primaryColor[0], primaryColor[1], primaryColor[2]);
+    // Section header - #224b7a
+    doc.setFillColor(34, 75, 122); // #224b7a
     doc.rect(margin, yPos - 2, pageWidth - 2 * margin, 8, 'F');
     
     doc.setFontSize(11);
@@ -588,7 +587,7 @@ export const generateQuotationPDF = async (quotation: ManualQuotation, user?: Us
       body: productsData,
       theme: 'striped',
       headStyles: {
-        fillColor: primaryColor,
+        fillColor: [34, 75, 122], // #224b7a
         textColor: 255,
         fontStyle: 'bold',
         fontSize: 9,
@@ -642,11 +641,11 @@ export const generateQuotationPDF = async (quotation: ManualQuotation, user?: Us
     doc.addPage();
     yPos = margin;
     
-    // Section header
+    // Section header - #224b7a
     doc.setFontSize(14);
     doc.setFont('helvetica', 'bold');
-    doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-    doc.setFillColor(lightGray[0], lightGray[1], lightGray[2]);
+    doc.setTextColor(255, 255, 255);
+    doc.setFillColor(34, 75, 122); // #224b7a
     doc.rect(margin, yPos - 2, pageWidth - 2 * margin, 10, 'F');
     doc.text('FICHAS TÉCNICAS DE PRODUCTOS', margin + 2, yPos + 6);
     yPos += 20;
