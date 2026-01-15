@@ -577,13 +577,16 @@ export const generateQuotationPDF = async (quotation: ManualQuotation, user?: Us
     // Create products table
     const productsData = quotation.items.map(item => [
       item.productName,
-      item.quantity.toString(),
-      formatCurrency(item.subtotal)
+      item.productDescription || 
+      item.categoryName || 
+      `Producto - ${item.productId}` || 
+      'Sin descripción',
+      item.quantity.toString()
     ]);
 
     autoTable(doc, {
       startY: yPos,
-      head: [['Producto', 'Cantidad', 'Subtotal']],
+      head: [['Producto', 'Descripción', 'Cantidad']],
       body: productsData,
       theme: 'striped',
       headStyles: {
@@ -603,9 +606,9 @@ export const generateQuotationPDF = async (quotation: ManualQuotation, user?: Us
         lineWidth: 0.1,
       },
       columnStyles: {
-        0: { cellWidth: 120, fontStyle: 'normal' },
-        1: { cellWidth: 30, halign: 'center', fontStyle: 'bold' },
-        2: { cellWidth: 'auto', halign: 'right', fontStyle: 'bold' },
+        0: { cellWidth: 80, fontStyle: 'bold' },
+        1: { cellWidth: 'auto', fontStyle: 'normal' },
+        2: { cellWidth: 40, halign: 'center', fontStyle: 'bold' },
       },
       tableWidth: pageWidth - 2 * margin,
     });
