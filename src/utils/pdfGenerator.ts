@@ -724,9 +724,9 @@ export const generateQuotationPDF = async (quotation: ManualQuotation, user?: Us
           
           console.log('✅ Technical sheet loaded successfully:', mimeType);
           
-          // Larger image size for better visibility - make it taller to use more page height
-          const imgWidth = 140;
-          const imgHeight = 160; // Increased from 100 to 160 for better visibility
+          // Larger image size for better visibility - make it much bigger
+          const imgWidth = 160;
+          const imgHeight = 180; // Increased from 160 to 180 for better visibility
           const xPos = (pageWidth - imgWidth) / 2;
           
           // Add a border around the image
