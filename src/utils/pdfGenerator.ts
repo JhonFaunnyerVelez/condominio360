@@ -100,14 +100,29 @@ export const generateQuotationPDF = async (quotation: ManualQuotation, user?: Us
   doc.text(`Fecha: ${formatDate(quotation.createdAt)}`, pageWidth - 55, 30);
   doc.text(`Estado: ${getStatusLabel()}`, pageWidth - 55, 36);
   
+  // Add creator name if exists
+  if (quotation.createdByName) {
+    doc.text(`Creado por: ${quotation.createdByName}`, pageWidth - 55, 42);
+  }
+  
+  // Add approved person if exists
+  if (quotation.approvedByName) {
+    const yPos = quotation.createdByName ? 48 : 42;
+    doc.text(`Aprobado por: ${quotation.approvedByName}`, pageWidth - 55, yPos);
+  }
+  
   // Divider line to separate header content
+  const hasCreator = !!quotation.createdByName;
+  const hasApproved = !!quotation.approvedByName;
+  const lineY = hasCreator && hasApproved ? 54 : hasCreator || hasApproved ? 48 : 48;
+  
   doc.setDrawColor(200, 200, 200); // Light gray
   doc.setLineWidth(0.5);
-  doc.line(margin, 48, pageWidth - margin, 48);
+  doc.line(margin, lineY, pageWidth - margin, lineY);
   
   doc.setTextColor(0, 0, 0); // Reset to black for the rest of the document
 
-  yPos = 55;
+  yPos = hasCreator && hasApproved ? 61 : hasCreator || hasApproved ? 55 : 55;
 
   // Reset text color for content
   doc.setTextColor(0, 0, 0);
@@ -798,7 +813,7 @@ export const generateQuotationPDF = async (quotation: ManualQuotation, user?: Us
       
       // Footer text for technical sheets pages
       const footerY = 285;
-      doc.text('COSOLAR - Soluciones en Energía Solar - Fichas Técnicas', margin, footerY);
+      doc.text('www.cosolar.com.co', margin, footerY);
       doc.text(`Página ${i} de ${pageCount}`, 180, footerY);
     }
   }
@@ -813,13 +828,19 @@ export const generateQuotationPDF = async (quotation: ManualQuotation, user?: Us
     
     // Footer text
     const footerY = 285;
-    doc.text('COSOLAR - Soluciones en Energía Solar', margin, footerY);
+    doc.text('www.cosolar.com.co', margin, footerY);
     doc.text(`Página ${i} de ${pageCount}`, 180, footerY);
     
     // Created by
-    if (quotation.createdByName || quotation.createdBy) {
+    if (quotation.createdByName || user?.email) {
+      const createdByEmail = user?.email || '';
+      const createdByName = quotation.createdByName || '';
+      const createdByText = createdByEmail && createdByName 
+        ? `${createdByEmail} - ${createdByName}`
+        : createdByEmail || createdByName;
+      
       doc.text(
-        `Creado por: ${quotation.createdByName || quotation.createdBy}`,
+        `Creado por: ${createdByText}`,
         margin,
         footerY + 4
       );
