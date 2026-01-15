@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Eye, Edit, Trash2, Clock, CheckCircle, User, Mail, Phone, Calendar, Award, Zap, Download, RotateCcw, Search } from 'lucide-react';
+import { Eye, Edit, Trash2, Clock, CheckCircle, User, Mail, Phone, Calendar, Award, Zap, Download, RotateCcw, Search, Filter } from 'lucide-react';
 import type { ManualQuotation } from '../../../types/manualQuotation';
 import { generateQuotationPDF } from '../../../utils/pdfGenerator';
 import { useAuth } from '../../../contexts/AuthContext';
@@ -27,6 +27,11 @@ export default function ManualQuotationsTable({
   const [pdfLoading, setPdfLoading] = useState<{ [key: string]: boolean }>({});
   const [filter, setFilter] = useState<'all' | 'sin_terminar' | 'finalizada' | 'aprobada'>('all');
   const [searchTerm, setSearchTerm] = useState('');
+  const [userFilter, setUserFilter] = useState<'all' | 'my-quotations'>('all');
+  const [filterTipoSistema, setFilterTipoSistema] = useState<string>('todos');
+  const [filterFechaDesde, setFilterFechaDesde] = useState('');
+  const [filterFechaHasta, setFilterFechaHasta] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
 
   const handleTerminate = async (quotationId: string, clientName: string) => {
     const result = await Swal.fire({
@@ -196,6 +201,31 @@ export default function ManualQuotationsTable({
     // Filter by status
     if (filter !== 'all' && q.status !== filter) return false;
     
+    // Filter by user
+    if (userFilter === 'my-quotations' && q.createdBy !== user?.uid) return false;
+    
+    // Filter by system type
+    if (filterTipoSistema !== 'todos' && q.systemType !== filterTipoSistema) return false;
+    
+    // Filter by date from
+    if (filterFechaDesde) {
+      const cotFecha = q.createdAt && typeof q.createdAt === 'object' && 'toDate' in q.createdAt 
+        ? q.createdAt.toDate() 
+        : new Date(q.createdAt);
+      const fechaDesde = new Date(filterFechaDesde);
+      if (cotFecha < fechaDesde) return false;
+    }
+    
+    // Filter by date to
+    if (filterFechaHasta) {
+      const cotFecha = q.createdAt && typeof q.createdAt === 'object' && 'toDate' in q.createdAt 
+        ? q.createdAt.toDate() 
+        : new Date(q.createdAt);
+      const fechaHasta = new Date(filterFechaHasta);
+      fechaHasta.setHours(23, 59, 59, 999);
+      if (cotFecha > fechaHasta) return false;
+    }
+    
     // Filter by search term
     if (searchTerm.trim()) {
       const searchLower = searchTerm.toLowerCase();
@@ -271,25 +301,116 @@ export default function ManualQuotationsTable({
         </button>
       </div>
 
-      {/* Search Bar */}
-      <div className="flex items-center gap-4 p-4 bg-gray-50 dark:bg-gray-900/50 border-b border-gray-200 dark:border-gray-700">
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-          <input
-            type="text"
-            placeholder="Buscar por cédula, ID de cotización o nombre del cliente..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm"
-          />
-        </div>
-        {searchTerm && (
+      {/* Search and Filter Bar */}
+      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-md border border-gray-200 dark:border-gray-700 p-4 space-y-4">
+        {/* Search and Filter Row */}
+        <div className="flex flex-col md:flex-row gap-4">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <input
+              type="text"
+              placeholder="Buscar por cédula, ID de cotización o nombre del cliente..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+            />
+          </div>
+          
+          {/* User Filter */}
+          <div className="flex items-center gap-2">
+            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+              Usuario:
+            </label>
+            <select
+              value={userFilter}
+              onChange={(e) => setUserFilter(e.target.value as 'all' | 'my-quotations')}
+              className="px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm"
+            >
+              <option value="all">Todos los usuarios</option>
+              <option value="my-quotations">Mis cotizaciones</option>
+            </select>
+          </div>
+          
+          {/* Filters Button */}
           <button
-            onClick={() => setSearchTerm('')}
-            className="px-3 py-2 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
+            onClick={() => setShowFilters(!showFilters)}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-lg border transition-colors ${
+              showFilters || (filterTipoSistema !== 'todos' || filterFechaDesde || filterFechaHasta)
+                ? 'bg-blue-50 dark:bg-blue-900/30 border-blue-500 text-blue-700 dark:text-blue-300'
+                : 'bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600'
+            }`}
           >
-            Limpiar búsqueda
+            <Filter className="w-5 h-5" />
+            Filtros
+            {(filterTipoSistema !== 'todos' || filterFechaDesde || filterFechaHasta) && (
+              <span className="ml-1 px-2 py-0.5 bg-blue-600 text-white text-xs rounded-full">
+                {[filterTipoSistema !== 'todos', filterFechaDesde, filterFechaHasta].filter(Boolean).length}
+              </span>
+            )}
           </button>
+          
+          {/* Clear Filters */}
+          {(searchTerm || userFilter !== 'all' || filterTipoSistema !== 'todos' || filterFechaDesde || filterFechaHasta) && (
+            <button
+              onClick={() => {
+                setSearchTerm('');
+                setUserFilter('all');
+                setFilterTipoSistema('todos');
+                setFilterFechaDesde('');
+                setFilterFechaHasta('');
+              }}
+              className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
+            >
+              Limpiar todo
+            </button>
+          )}
+        </div>
+        
+        {/* Advanced Filters */}
+        {showFilters && (
+          <div className="pt-4 border-t border-gray-200 dark:border-gray-700 space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Tipo de Sistema
+                </label>
+                <select
+                  value={filterTipoSistema}
+                  onChange={(e) => setFilterTipoSistema(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                >
+                  <option value="todos">Todos los sistemas</option>
+                  <option value="ON_GRID">On-Grid</option>
+                  <option value="OFF_GRID">Off-Grid</option>
+                  <option value="HIBRIDO">Híbrido</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Fecha Desde
+                </label>
+                <input
+                  type="date"
+                  value={filterFechaDesde}
+                  onChange={(e) => setFilterFechaDesde(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Fecha Hasta
+                </label>
+                <input
+                  type="date"
+                  value={filterFechaHasta}
+                  onChange={(e) => setFilterFechaHasta(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                />
+              </div>
+            </div>
+          </div>
         )}
       </div>
 

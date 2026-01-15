@@ -103,6 +103,10 @@ export const createManualQuotation = async (
       quotation.clientDocument = formData.clientDocument;
     }
     
+    if (formData.clientAddress) {
+      quotation.clientAddress = formData.clientAddress;
+    }
+    
     if (formData.notes) {
       quotation.notes = formData.notes;
     }
@@ -320,6 +324,10 @@ export const updateManualQuotation = async (
     
     if (formData.clientDocument) {
       updatedQuotation.clientDocument = formData.clientDocument;
+    }
+    
+    if (formData.clientAddress) {
+      updatedQuotation.clientAddress = formData.clientAddress;
     }
     
     if (formData.notes) {

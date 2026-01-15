@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { X, Save, User, Mail, Phone, AlertCircle, CheckCircle } from 'lucide-react';
+import { X, Save, User, Mail, Phone, AlertCircle, CheckCircle, Home } from 'lucide-react';
 import type { ManualQuotation, ManualQuotationFormData, ManualQuotationItem } from '../../../types/manualQuotation';
 import type { Category } from '../../../modules/categories/types';
 import { getCategories } from '../../../services/categories.api';
@@ -22,6 +22,7 @@ export default function ManualQuotationModal({
   const [clientEmail, setClientEmail] = useState('');
   const [clientPhone, setClientPhone] = useState('');
   const [clientDocument, setClientDocument] = useState('');
+  const [clientAddress, setClientAddress] = useState('');
   const [systemType, setSystemType] = useState<'ON_GRID' | 'OFF_GRID' | 'HIBRIDO'>('ON_GRID');
   const [notes, setNotes] = useState('');
   const [items, setItems] = useState<ManualQuotationItem[]>([]);
@@ -78,6 +79,7 @@ export default function ManualQuotationModal({
       setClientEmail(editingQuotation.clientEmail || '');
       setClientPhone(editingQuotation.clientPhone || '');
       setClientDocument(editingQuotation.clientDocument || '');
+      setClientAddress(editingQuotation.clientAddress || '');
       setSystemType(editingQuotation.systemType);
       
       setNotes(editingQuotation.notes || '');
@@ -105,6 +107,7 @@ export default function ManualQuotationModal({
     setClientEmail('');
     setClientPhone('');
     setClientDocument('');
+    setClientAddress('');
     setSystemType('ON_GRID');
     setNotes('');
     setItems([]);
@@ -189,6 +192,7 @@ export default function ManualQuotationModal({
         clientEmail,
         clientPhone,
         clientDocument,
+        clientAddress,
         systemType,
         systemCapacity: potenciaKWh !== undefined ? String(potenciaKWh) : undefined,
         items,
@@ -441,7 +445,7 @@ export default function ManualQuotationModal({
                 <User className="w-5 h-5 text-blue-600" />
                 Información del Cliente
               </h3>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Nombre Completo <span className="text-red-500">*</span>
@@ -495,6 +499,21 @@ export default function ManualQuotationModal({
                     className="w-full px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
                     placeholder="CC o NIT"
                   />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Dirección <span className="text-gray-400 text-xs">(Opcional)</span>
+                  </label>
+                  <div className="relative">
+                    <Home className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+                    <input
+                      type="text"
+                      value={clientAddress}
+                      onChange={(e) => setClientAddress(e.target.value)}
+                      className="w-full pl-10 pr-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
+                      placeholder="Calle 123 #45-67, Ciudad"
+                    />
+                  </div>
                 </div>
                 <div className="md:col-span-2">
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
