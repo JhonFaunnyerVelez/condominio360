@@ -13,7 +13,7 @@ interface QuotationViewModalProps {
 }
 
 export default function QuotationViewModal({ quotation, isOpen, onClose, onQuotationUpdated }: QuotationViewModalProps) {
-  const { user, userProfile } = useAuth();
+  const { user } = useAuth();
   const [isApproving, setIsApproving] = useState(false);
   const [approvalError, setApprovalError] = useState<string | null>(null);
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
@@ -44,7 +44,7 @@ export default function QuotationViewModal({ quotation, isOpen, onClose, onQuota
   const handleDownloadPDF = async () => {
     setIsGeneratingPDF(true);
     try {
-      await generateQuotationPDF(quotation, userProfile);
+      await generateQuotationPDF(quotation);
     } catch (error) {
       console.error('Error generating PDF:', error);
       alert('Error al generar el PDF');

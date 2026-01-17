@@ -38,7 +38,7 @@ import QuotationViewModal from '../modules/quotations/components/QuotationViewMo
 
 export default function CotizacionesPage() {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, userProfile } = useAuth();
   const [cotizaciones, setCotizaciones] = useState<Cotizacion[]>([]);
   const [manualQuotations, setManualQuotations] = useState<ManualQuotation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -99,11 +99,15 @@ export default function CotizacionesPage() {
       throw new Error('Usuario no autenticado');
     }
 
+    const userName = user.displayName || user.email || 'Usuario';
+    const userPhotoURL = userProfile?.photoURL || '';
+    
     if (editingQuotation) {
-      await updateManualQuotation(editingQuotation.id!, formData);
+      console.log('🔍 Actualizando cotización con foto:', { userPhotoURL, userProfile });
+      await updateManualQuotation(editingQuotation.id!, formData, userName, userPhotoURL);
     } else {
-      const userName = user.displayName || user.email || 'Usuario';
-      await createManualQuotation(formData, user.uid, userName);
+      console.log('🔍 Guardando cotización con foto:', { userPhotoURL, userProfile });
+      await createManualQuotation(formData, user.uid, userName, 'cosolar', userPhotoURL);
     }
   };
 

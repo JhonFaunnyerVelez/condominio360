@@ -33,6 +33,7 @@ export interface ManualQuotation {
   notes?: string;
   createdBy: string;
   createdByName?: string;
+  createdByPhotoURL?: string;
   createdAt: Timestamp;
   updatedAt: Timestamp;
   organizationId?: string;

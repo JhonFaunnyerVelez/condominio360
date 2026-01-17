@@ -1,6 +1,6 @@
 // src/components/users/UserModal.tsx
 import { useState, useEffect } from 'react';
-import { X } from 'lucide-react';
+import { X, Upload, Trash2, Camera } from 'lucide-react';
 import type { User, CreateUserInput, UpdateUserInput, UserRole } from '../../types/user';
 import { getBranches } from '../../services/branchesService';
 import { getCargos } from '../../services/cargosService';
@@ -26,7 +26,7 @@ const areas = [
 interface UserModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (data: CreateUserInput | UpdateUserInput) => Promise<void>;
+  onSave: (data: CreateUserInput | UpdateUserInput, photoFile?: File | null, removePhoto?: boolean) => Promise<void>;
   user?: User | null;
   mode: 'create' | 'edit';
 }
@@ -47,6 +47,9 @@ export default function UserModal({ isOpen, onClose, onSave, user, mode }: UserM
   const [sucursales, setSucursales] = useState<Branch[]>([]);
   const [cargos, setCargos] = useState<Cargo[]>([]);
   const [loadingData, setLoadingData] = useState(true);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [removePhoto, setRemovePhoto] = useState(false);
 
   useEffect(() => {
     loadSucursalesYCargos();
@@ -80,6 +83,7 @@ export default function UserModal({ isOpen, onClose, onSave, user, mode }: UserM
         branch: user.branch || '',
         area: user.area || '',
       });
+      setPhotoPreview(user.photoURL || null);
     } else {
       setFormData({
         email: '',
@@ -91,9 +95,42 @@ export default function UserModal({ isOpen, onClose, onSave, user, mode }: UserM
         branch: '',
         area: '',
       });
+      setPhotoPreview(null);
     }
+    setPhotoFile(null);
+    setRemovePhoto(false);
     setError('');
   }, [user, mode, isOpen]);
+
+  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      // Validate file type
+      if (!file.type.startsWith('image/')) {
+        setError('Por favor selecciona un archivo de imagen válido');
+        return;
+      }
+      // Validate file size (max 5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        setError('La imagen no debe superar los 5MB');
+        return;
+      }
+      setPhotoFile(file);
+      setRemovePhoto(false);
+      // Create preview
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setPhotoPreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleRemovePhoto = () => {
+    setPhotoFile(null);
+    setPhotoPreview(null);
+    setRemovePhoto(true);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -102,7 +139,7 @@ export default function UserModal({ isOpen, onClose, onSave, user, mode }: UserM
 
     try {
       if (mode === 'create') {
-        await onSave(formData as CreateUserInput);
+        await onSave(formData as CreateUserInput, photoFile, false);
       } else {
         const updateData: UpdateUserInput = {
           firstName: formData.firstName,
@@ -113,7 +150,7 @@ export default function UserModal({ isOpen, onClose, onSave, user, mode }: UserM
           branch: formData.branch,
           area: formData.area,
         };
-        await onSave(updateData);
+        await onSave(updateData, photoFile, removePhoto);
       }
       onClose();
     } catch (err: any) {
@@ -209,6 +246,59 @@ export default function UserModal({ isOpen, onClose, onSave, user, mode }: UserM
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
                 />
+              </div>
+            </div>
+          </div>
+
+          {/* Foto de Perfil */}
+          <div>
+            <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">
+              Foto de Perfil
+            </h3>
+            <div className="flex items-start gap-6">
+              {/* Preview */}
+              <div className="flex-shrink-0">
+                {photoPreview ? (
+                  <div className="relative">
+                    <img
+                      src={photoPreview}
+                      alt="Preview"
+                      className="w-32 h-32 rounded-full object-cover border-4 border-gray-200 dark:border-gray-600"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleRemovePhoto}
+                      className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-2 shadow-lg transition-colors"
+                      title="Eliminar foto"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="w-32 h-32 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center border-4 border-gray-200 dark:border-gray-600">
+                    <Camera className="w-12 h-12 text-gray-400" />
+                  </div>
+                )}
+              </div>
+
+              {/* Upload button */}
+              <div className="flex-1">
+                <label className="block">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handlePhotoChange}
+                    className="hidden"
+                    id="photo-upload"
+                  />
+                  <div className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors">
+                    <Upload className="w-4 h-4" />
+                    {photoPreview ? 'Cambiar foto' : 'Subir foto'}
+                  </div>
+                </label>
+                <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
+                  Formatos permitidos: JPG, PNG, GIF. Tamaño máximo: 5MB
+                </p>
               </div>
             </div>
           </div>

@@ -5,8 +5,18 @@ import type { User } from '../types/user';
 import { downloadFirebaseStorageImageToDataUrl } from './firebaseStorageImage';
 import { getUserById } from '../services/usersService';
 
-export const generateQuotationPDF = async (quotation: ManualQuotation, user?: User) => {
+export const generateQuotationPDF = async (quotation: ManualQuotation) => {
   const doc = new jsPDF();
+  
+  // Get creator user information for branch details
+  let creatorUser: User | null = null;
+  if (quotation.createdBy) {
+    try {
+      creatorUser = await getUserById(quotation.createdBy);
+    } catch (error) {
+      console.error('Error fetching creator user:', error);
+    }
+  }
   
   // Set Helvetica as default font (same as tables)
   doc.setFont('helvetica');
@@ -183,7 +193,7 @@ export const generateQuotationPDF = async (quotation: ManualQuotation, user?: Us
   yPos += 8;
 
   // ============ BRANCH INFORMATION SECTION ============
-  if (user && user.branch) {
+  if (creatorUser && creatorUser.branch) {
     // Section header with background - #224b7a
     doc.setFillColor(34, 75, 122); // #224b7a
     doc.rect(margin, yPos - 2, pageWidth - 2 * margin, 8, 'F');
@@ -202,30 +212,30 @@ export const generateQuotationPDF = async (quotation: ManualQuotation, user?: Us
     doc.setFont('helvetica', 'bold');
     doc.text('Sucursal:', margin, yPos);
     doc.setFont('helvetica', 'normal');
-    doc.text(user.branch, margin + 25, yPos);
+    doc.text(creatorUser.branch, margin + 25, yPos);
     yPos += 6;
     
-    if (user.email) {
+    if (creatorUser.email) {
       doc.setFont('helvetica', 'bold');
       doc.text('Email:', margin, yPos);
       doc.setFont('helvetica', 'normal');
-      doc.text(user.email, margin + 25, yPos);
+      doc.text(creatorUser.email, margin + 25, yPos);
       yPos += 6;
     }
     
-    if (user.phone) {
+    if (creatorUser.phone) {
       doc.setFont('helvetica', 'bold');
       doc.text('Teléfono:', margin, yPos);
       doc.setFont('helvetica', 'normal');
-      doc.text(user.phone, margin + 25, yPos);
+      doc.text(creatorUser.phone, margin + 25, yPos);
       yPos += 6;
     }
     
-    if (user.displayName) {
+    if (creatorUser.displayName) {
       doc.setFont('helvetica', 'bold');
       doc.text('Asesor:', margin, yPos);
       doc.setFont('helvetica', 'normal');
-      doc.text(user.displayName, margin + 25, yPos);
+      doc.text(creatorUser.displayName, margin + 25, yPos);
       yPos += 6;
     }
     

@@ -74,19 +74,22 @@ export default function Users() {
     setIsModalOpen(true);
   };
 
-  const handleSaveUser = async (data: CreateUserInput | UpdateUserInput) => {
+  const handleSaveUser = async (data: CreateUserInput | UpdateUserInput, photoFile?: File | null, removePhoto?: boolean) => {
     try {
       if (modalMode === 'create') {
         await createUser(
           data as CreateUserInput,
           'cosolar',
-          currentUser?.uid || 'system'
+          currentUser?.uid || 'system',
+          photoFile
         );
       } else if (selectedUser) {
         await updateUser(
           selectedUser.id,
           data as UpdateUserInput,
-          currentUser?.uid || 'system'
+          currentUser?.uid || 'system',
+          photoFile,
+          removePhoto
         );
       }
       await loadUsers();

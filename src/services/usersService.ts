@@ -12,10 +12,57 @@ import {
   Timestamp,
   setDoc,
 } from 'firebase/firestore';
-import { db } from '../lib/firebase';
+import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
+import { db, storage } from '../lib/firebase';
 import type { User, CreateUserInput, UpdateUserInput } from '../types/user';
 
 const USERS_COLLECTION = 'users';
+
+/**
+ * Sube una foto de perfil a Firebase Storage
+ */
+export async function uploadUserPhoto(userId: string, file: File): Promise<string> {
+  try {
+    const fileExtension = file.name.split('.').pop();
+    const fileName = `${userId}.${fileExtension}`;
+    const storageRef = ref(storage, `users/photos/${fileName}`);
+    
+    await uploadBytes(storageRef, file);
+    const photoURL = await getDownloadURL(storageRef);
+    
+    return photoURL;
+  } catch (error) {
+    console.error('Error al subir foto de perfil:', error);
+    throw new Error('Error al subir la foto de perfil');
+  }
+}
+
+/**
+ * Elimina la foto de perfil de Firebase Storage
+ */
+export async function deleteUserPhoto(userId: string, photoURL: string): Promise<void> {
+  try {
+    if (!photoURL) return;
+    
+    // Extract the full path from Firebase Storage URL
+    // URL format: https://firebasestorage.googleapis.com/v0/b/{bucket}/o/{path}?token=...
+    const urlParts = photoURL.split('/o/')[1];
+    if (!urlParts) return;
+    
+    // Decode the path and remove query parameters
+    const encodedPath = urlParts.split('?')[0];
+    const filePath = decodeURIComponent(encodedPath);
+    
+    // Only delete if it's in our storage and belongs to this user
+    if (filePath.includes('users/photos') && filePath.includes(userId)) {
+      const storageRef = ref(storage, filePath);
+      await deleteObject(storageRef);
+    }
+  } catch (error) {
+    console.error('Error al eliminar foto de perfil:', error);
+    // Don't throw error, just log it
+  }
+}
 
 /**
  * Obtiene todos los usuarios de una organización
@@ -96,7 +143,8 @@ export async function getUserByEmail(email: string): Promise<User | null> {
 export async function createUser(
   data: CreateUserInput,
   organizationId: string,
-  createdBy: string
+  createdBy: string,
+  photoFile?: File | null
 ): Promise<string> {
   try {
     const displayName = `${data.firstName} ${data.lastName}`;
@@ -105,13 +153,19 @@ export async function createUser(
     const userRef = doc(collection(db, USERS_COLLECTION));
     const userId = userRef.id;
     
+    // Upload photo if provided
+    let photoURL = '';
+    if (photoFile) {
+      photoURL = await uploadUserPhoto(userId, photoFile);
+    }
+    
     // Crear documento en Firestore (NO en Auth todavía)
     const userData: Omit<User, 'id'> = {
       email: data.email,
       displayName,
       firstName: data.firstName,
       lastName: data.lastName,
-      photoURL: '',
+      photoURL,
       phone: data.phone || '',
       position: data.position || '',
       status: 'pending',
@@ -159,7 +213,9 @@ export async function createUser(
 export async function updateUser(
   userId: string,
   data: UpdateUserInput,
-  updatedBy: string
+  updatedBy: string,
+  photoFile?: File | null,
+  removePhoto?: boolean
 ): Promise<void> {
   try {
     const docRef = doc(db, USERS_COLLECTION, userId);
@@ -169,6 +225,8 @@ export async function updateUser(
       throw new Error('Usuario no encontrado');
     }
     
+    const currentData = docSnap.data();
+    
     const updateData: any = {
       ...data,
       updatedAt: Timestamp.now(),
@@ -177,10 +235,25 @@ export async function updateUser(
     
     // Si se actualizan firstName o lastName, actualizar displayName
     if (data.firstName || data.lastName) {
-      const currentData = docSnap.data();
       const firstName = data.firstName || currentData.firstName;
       const lastName = data.lastName || currentData.lastName;
       updateData.displayName = `${firstName} ${lastName}`;
+    }
+    
+    // Handle photo update
+    if (removePhoto) {
+      // Delete current photo if exists
+      if (currentData.photoURL) {
+        await deleteUserPhoto(userId, currentData.photoURL);
+      }
+      updateData.photoURL = '';
+    } else if (photoFile) {
+      // Delete old photo if exists
+      if (currentData.photoURL) {
+        await deleteUserPhoto(userId, currentData.photoURL);
+      }
+      // Upload new photo
+      updateData.photoURL = await uploadUserPhoto(userId, photoFile);
     }
     
     await updateDoc(docRef, updateData);
@@ -219,7 +292,20 @@ export async function activateUser(userId: string, updatedBy: string): Promise<v
  */
 export async function deleteUser(userId: string): Promise<void> {
   try {
+    // Get user data to check for photo
     const docRef = doc(db, USERS_COLLECTION, userId);
+    const docSnap = await getDoc(docRef);
+    
+    if (docSnap.exists()) {
+      const userData = docSnap.data() as User;
+      
+      // Delete photo if exists
+      if (userData.photoURL) {
+        await deleteUserPhoto(userId, userData.photoURL);
+      }
+    }
+    
+    // Delete user document
     await deleteDoc(docRef);
   } catch (error) {
     console.error('Error al eliminar usuario:', error);

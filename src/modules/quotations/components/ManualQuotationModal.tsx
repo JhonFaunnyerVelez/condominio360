@@ -24,7 +24,7 @@ export default function ManualQuotationModal({
   const [clientDocument, setClientDocument] = useState('');
   const [clientAddress, setClientAddress] = useState('');
   const [systemType, setSystemType] = useState<'ON_GRID' | 'OFF_GRID' | 'HIBRIDO'>('ON_GRID');
-  const [notes, setNotes] = useState('');
+  const [notes, setNotes] = useState('Esta cotización tiene una validez de veintiún (21) días calendario a partir de la fecha de emisión.');
   const [items, setItems] = useState<ManualQuotationItem[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   
@@ -109,7 +109,7 @@ export default function ManualQuotationModal({
     setClientDocument('');
     setClientAddress('');
     setSystemType('ON_GRID');
-    setNotes('');
+    setNotes('Esta cotización tiene una validez de veintiún (21) días calendario a partir de la fecha de emisión.');
     setItems([]);
     setTramite(0);
     setLogistica(0);

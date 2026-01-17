@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Eye, Edit, Trash2, Clock, CheckCircle, User, Mail, Phone, Calendar, Award, Zap, Download, RotateCcw, Search, Filter } from 'lucide-react';
+import { Eye, Edit, Trash2, Clock, CheckCircle, Mail, Phone, Calendar, Award, Zap, Download, RotateCcw, Search, Filter } from 'lucide-react';
 import type { ManualQuotation } from '../../../types/manualQuotation';
 import { generateQuotationPDF } from '../../../utils/pdfGenerator';
 import { useAuth } from '../../../contexts/AuthContext';
@@ -20,18 +20,37 @@ export default function ManualQuotationsTable({
   onEdit,
   onTerminate,
 }: ManualQuotationsTableProps) {
-  const { user, userProfile } = useAuth();
+  const { user } = useAuth();
   const isAdmin = user?.role === 'administrador';
   const [loading, setLoading] = useState<{ [key: string]: boolean }>({});
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [pdfLoading, setPdfLoading] = useState<{ [key: string]: boolean }>({});
   const [filter, setFilter] = useState<'all' | 'sin_terminar' | 'finalizada' | 'aprobada'>('all');
   const [searchTerm, setSearchTerm] = useState('');
-  const [userFilter, setUserFilter] = useState<'all' | 'my-quotations'>('all');
+  const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
   const [filterTipoSistema, setFilterTipoSistema] = useState<string>('todos');
   const [filterFechaDesde, setFilterFechaDesde] = useState('');
   const [filterFechaHasta, setFilterFechaHasta] = useState('');
   const [showFilters, setShowFilters] = useState(false);
+  const [showUserDropdown, setShowUserDropdown] = useState(false);
+
+  // Get unique users from quotations
+  const getUniqueUsers = () => {
+    const userMap = new Map<string, { name: string }>();
+    
+    quotations.forEach(quotation => {
+      if (quotation.createdBy && !userMap.has(quotation.createdBy)) {
+        userMap.set(quotation.createdBy, {
+          name: quotation.createdByName || 'Usuario desconocido'
+        });
+      }
+    });
+    
+    return Array.from(userMap.entries()).map(([id, user]) => ({
+      id,
+      name: user.name
+    }));
+  };
 
   const handleTerminate = async (quotationId: string, clientName: string) => {
     const result = await Swal.fire({
@@ -138,7 +157,7 @@ export default function ManualQuotationsTable({
   const handleDownloadPDF = async (quotation: ManualQuotation) => {
     setPdfLoading(prev => ({ ...prev, [quotation.id!]: true }));
     try {
-      await generateQuotationPDF(quotation, userProfile);
+      await generateQuotationPDF(quotation);
     } catch (error) {
       console.error('Error generating PDF:', error);
       alert('Error al generar el PDF');
@@ -201,8 +220,8 @@ export default function ManualQuotationsTable({
     // Filter by status
     if (filter !== 'all' && q.status !== filter) return false;
     
-    // Filter by user
-    if (userFilter === 'my-quotations' && q.createdBy !== user?.uid) return false;
+    // Filter by selected users
+    if (selectedUsers.length > 0 && q.createdBy && !selectedUsers.includes(q.createdBy)) return false;
     
     // Filter by system type
     if (filterTipoSistema !== 'todos' && q.systemType !== filterTipoSistema) return false;
@@ -317,18 +336,69 @@ export default function ManualQuotationsTable({
           </div>
           
           {/* User Filter */}
-          <div className="flex items-center gap-2">
-            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-              Usuario:
+          <div className="relative">
+            <label className="text-sm font-medium text-gray-700 dark:text-gray-300 block mb-1">
+              Usuarios:
             </label>
-            <select
-              value={userFilter}
-              onChange={(e) => setUserFilter(e.target.value as 'all' | 'my-quotations')}
-              className="px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm"
-            >
-              <option value="all">Todos los usuarios</option>
-              <option value="my-quotations">Mis cotizaciones</option>
-            </select>
+            <div className="relative">
+              <button
+                onClick={() => setShowUserDropdown(!showUserDropdown)}
+                className="px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm min-w-[200px] text-left flex items-center justify-between"
+              >
+                <span>
+                  {selectedUsers.length === 0 
+                    ? 'Seleccionar usuarios' 
+                    : `${selectedUsers.length} usuario${selectedUsers.length === 1 ? '' : 's'} seleccionado${selectedUsers.length === 1 ? '' : 's'}`
+                  }
+                </span>
+                <Filter className="w-4 h-4 ml-2" />
+              </button>
+              
+              {/* Dropdown */}
+              {showUserDropdown && (
+                <div className="absolute top-full left-0 mt-1 w-64 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg shadow-lg z-10 max-h-60 overflow-y-auto">
+                  <div className="p-3">
+                    <div className="mb-2 pb-2 border-b border-gray-200 dark:border-gray-700">
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={selectedUsers.length === 0}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setSelectedUsers([]);
+                            }
+                          }}
+                          className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                        />
+                        <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                          Todos los usuarios
+                        </span>
+                      </label>
+                    </div>
+                    
+                    {getUniqueUsers().map((user) => (
+                      <label key={user.id} className="flex items-center gap-2 cursor-pointer py-1 hover:bg-gray-50 dark:hover:bg-gray-700 px-1 rounded">
+                        <input
+                          type="checkbox"
+                          checked={selectedUsers.includes(user.id)}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setSelectedUsers([...selectedUsers, user.id]);
+                            } else {
+                              setSelectedUsers(selectedUsers.filter(id => id !== user.id));
+                            }
+                          }}
+                          className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                        />
+                        <span className="text-sm text-gray-700 dark:text-gray-300">
+                          {user.name}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
           
           {/* Filters Button */}
@@ -350,11 +420,11 @@ export default function ManualQuotationsTable({
           </button>
           
           {/* Clear Filters */}
-          {(searchTerm || userFilter !== 'all' || filterTipoSistema !== 'todos' || filterFechaDesde || filterFechaHasta) && (
+          {(searchTerm || selectedUsers.length > 0 || filterTipoSistema !== 'todos' || filterFechaDesde || filterFechaHasta) && (
             <button
               onClick={() => {
                 setSearchTerm('');
-                setUserFilter('all');
+                setSelectedUsers([]);
                 setFilterTipoSistema('todos');
                 setFilterFechaDesde('');
                 setFilterFechaHasta('');
@@ -452,7 +522,7 @@ export default function ManualQuotationsTable({
                 <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                   Total
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider min-w-[200px]">
                   Creado Por
                 </th>
                 <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
@@ -483,14 +553,11 @@ export default function ManualQuotationsTable({
                   return (
                   <tr key={quotation.id} className="hover:bg-gray-50 dark:hover:bg-gray-750 transition-colors">
                     <td className="px-6 py-4">
-                      <div className="flex items-center gap-2">
-                        <User className="w-4 h-4 text-gray-400" />
-                        <div>
+                      <div>
                           <div className="text-sm font-semibold text-gray-900 dark:text-white">
                             {quotation.clientName}
                           </div>
                         </div>
-                      </div>
                     </td>
                     <td className="px-6 py-4">
                       <span className="text-sm text-gray-900 dark:text-white">
@@ -540,8 +607,28 @@ export default function ManualQuotationsTable({
                       </div>
                     </td>
                     <td className="px-6 py-4">
-                      <div className="text-xs text-gray-600 dark:text-gray-400">
-                        {quotation.createdByName || quotation.createdBy || 'N/A'}
+                      <div className="flex items-center gap-2">
+                        {quotation.createdByPhotoURL ? (
+                          <img
+                            src={quotation.createdByPhotoURL}
+                            alt={quotation.createdByName || 'Usuario'}
+                            className="w-8 h-8 rounded-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center">
+                            <span className="text-white font-medium text-xs">
+                              {(() => {
+                                const nameParts = (quotation.createdByName || 'Usuario Desconocido').split(' ');
+                                const firstInitial = nameParts[0]?.[0] || 'U';
+                                const lastInitial = nameParts[1]?.[0] || 'U';
+                                return `${firstInitial}${lastInitial}`.toUpperCase();
+                              })()}
+                            </span>
+                          </div>
+                        )}
+                        <div className="text-xs text-gray-600 dark:text-gray-400">
+                          {quotation.createdByName || quotation.createdBy || 'N/A'}
+                        </div>
                       </div>
                     </td>
                     <td className="px-6 py-4 text-center">

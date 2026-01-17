@@ -25,7 +25,8 @@ export const createManualQuotation = async (
   formData: ManualQuotationFormData,
   userId: string,
   userName?: string,
-  organizationId?: string
+  organizationId?: string,
+  userPhotoURL?: string
 ): Promise<string> => {
   try {
     const quotationId = generateQuotationId();
@@ -162,6 +163,9 @@ export const createManualQuotation = async (
       quotation.createdByName = userName;
     }
     
+    // Always save photo URL (even if empty) to maintain consistency
+    quotation.createdByPhotoURL = userPhotoURL || '';
+    
     if (organizationId) {
       quotation.organizationId = organizationId;
     }
@@ -240,7 +244,9 @@ export const terminateManualQuotation = async (
 
 export const updateManualQuotation = async (
   quotationId: string,
-  formData: ManualQuotationFormData
+  formData: ManualQuotationFormData,
+  userName?: string,
+  userPhotoURL?: string
 ): Promise<void> => {
   try {
     const quotationRef = doc(db, MANUAL_QUOTATIONS_COLLECTION, quotationId);
@@ -383,8 +389,18 @@ export const updateManualQuotation = async (
     updatedQuotation.kwhMaxAlDia = formData.kwhMaxAlDia ?? kwhMaxAlDia;
     updatedQuotation.kwhMaxAlMes = formData.kwhMaxAlMes ?? kwhMaxAlMes;
     
-    if (existingQuotation.createdByName) {
+    // Update or preserve creator info
+    if (userName) {
+      updatedQuotation.createdByName = userName;
+    } else if (existingQuotation.createdByName) {
       updatedQuotation.createdByName = existingQuotation.createdByName;
+    }
+    
+    // Update or preserve photo URL (even if empty to maintain consistency)
+    if (userPhotoURL !== undefined) {
+      updatedQuotation.createdByPhotoURL = userPhotoURL;
+    } else if (existingQuotation.createdByPhotoURL) {
+      updatedQuotation.createdByPhotoURL = existingQuotation.createdByPhotoURL;
     }
     
     if (existingQuotation.organizationId) {
