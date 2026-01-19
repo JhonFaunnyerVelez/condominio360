@@ -508,29 +508,9 @@ export default function ManualQuotationsTable({
           </div>
         )}
         
-        {/* Top Scroll Bar */}
-        <div 
-          className="overflow-x-auto border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800"
-          style={{ height: '20px' }}
-          onScroll={(e) => {
-            const tableContainer = e.currentTarget.nextElementSibling as HTMLElement;
-            if (tableContainer) {
-              tableContainer.scrollLeft = e.currentTarget.scrollLeft;
-            }
-          }}
-        >
-          <div style={{ height: '1px', width: '100%', minWidth: '1200px' }}></div>
-        </div>
-        
         <div 
           className="overflow-x-auto bg-white dark:bg-gray-800"
           style={{ height: 'calc(100vh - 300px)', maxHeight: '600px' }}
-          onScroll={(e) => {
-            const topScroll = e.currentTarget.previousElementSibling as HTMLElement;
-            if (topScroll) {
-              topScroll.scrollLeft = e.currentTarget.scrollLeft;
-            }
-          }}
         >
           <table className="w-full">
             <thead className="bg-gray-50 dark:bg-gray-900">
