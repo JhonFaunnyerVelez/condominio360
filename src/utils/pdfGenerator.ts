@@ -271,27 +271,6 @@ export const generateQuotationPDF = async (quotation: ManualQuotation) => {
   );
   yPos += 10;
 
-  
-  // Notes Section
-  if (quotation.notes) {
-    // Check if we need a new page
-    if (yPos > 250) {
-      doc.addPage();
-      yPos = margin;
-    }
-
-    doc.setFontSize(12);
-    doc.setFont('helvetica', 'bold');
-    doc.text('NOTAS ADICIONALES', margin, yPos);
-    yPos += 7;
-
-    doc.setFontSize(10);
-    doc.setFont('helvetica', 'normal');
-    const splitNotes = doc.splitTextToSize(quotation.notes, 180);
-    doc.text(splitNotes, margin, yPos);
-    yPos += splitNotes.length * 5 + 5;
-  }
-
   // Count panels and batteries
   const panelCount = quotation.items
     .filter(item => 
