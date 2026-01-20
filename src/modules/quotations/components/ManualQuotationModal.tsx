@@ -24,7 +24,7 @@ export default function ManualQuotationModal({
   const [clientDocument, setClientDocument] = useState('');
   const [clientAddress, setClientAddress] = useState('');
   const [systemType, setSystemType] = useState<'ON_GRID' | 'OFF_GRID' | 'HIBRIDO'>('ON_GRID');
-  const [notes, setNotes] = useState('Esta cotización tiene una validez de veintiún (21) días calendario a partir de la fecha de emisión.');
+  const [notes, setNotes] = useState('Esta cotización tiene una validez de veintiún (21) días calendario a partir de la fecha de emisión.\n\nCondiciones de pago:\n* Transferencia\n* Tarjeta de crédito o débito\n* Contado');
   const [items, setItems] = useState<ManualQuotationItem[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   
@@ -109,7 +109,7 @@ export default function ManualQuotationModal({
     setClientDocument('');
     setClientAddress('');
     setSystemType('ON_GRID');
-    setNotes('Esta cotización tiene una validez de veintiún (21) días calendario a partir de la fecha de emisión.');
+    setNotes('Esta cotización tiene una validez de veintiún (21) días calendario a partir de la fecha de emisión.\n\nCondiciones de pago:\n* Transferencia\n* Tarjeta de crédito o débito\n* Contado');
     setItems([]);
     setTramite(0);
     setLogistica(0);
@@ -522,8 +522,8 @@ export default function ManualQuotationModal({
                   <textarea
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
-                    rows={1}
-                    className="w-full px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-white resize-none"
+                    rows={6}
+                    className="w-full px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-white resize-y"
                     placeholder="Notas adicionales..."
                   />
                 </div>
