@@ -7,7 +7,7 @@ import ProductSelector from './ProductSelector';
 interface ProductQuotationModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (formData: ProductQuotationFormData) => Promise<void>;
+  onSave: (formData: ProductQuotationFormData, quotationId?: string) => Promise<string | void>;
   editingQuotation?: ProductQuotation | null;
 }
 
@@ -26,6 +26,7 @@ export default function ProductQuotationModal({
   onSave,
   editingQuotation,
 }: ProductQuotationModalProps) {
+  const [quotationId, setQuotationId] = useState<string | null>(null);
   const [clientName, setClientName] = useState('');
   const [clientEmail, setClientEmail] = useState('');
   const [clientPhone, setClientPhone] = useState('');
@@ -42,6 +43,7 @@ export default function ProductQuotationModal({
   // Load editing quotation data
   useEffect(() => {
     if (editingQuotation) {
+      setQuotationId(editingQuotation.id || null);
       setClientName(editingQuotation.clientName);
       setClientEmail(editingQuotation.clientEmail || '');
       setClientPhone(editingQuotation.clientPhone || '');
@@ -56,6 +58,7 @@ export default function ProductQuotationModal({
   }, [editingQuotation, isOpen]);
 
   const resetForm = () => {
+    setQuotationId(null);
     setClientName('');
     setClientEmail('');
     setClientPhone('');
@@ -158,7 +161,12 @@ export default function ProductQuotationModal({
         logistica
       };
       
-      await onSave(formData);
+      const result = await onSave(formData, quotationId || undefined);
+      
+      // If a new quotation was created (returned ID), store it for future updates
+      if (result && typeof result === 'string' && !quotationId) {
+        setQuotationId(result);
+      }
       
       // Solo cerrar modal si se finaliza, mantener abierto si es borrador
       if (saveStatus === 'finalizada') {

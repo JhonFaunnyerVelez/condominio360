@@ -113,7 +113,7 @@ export default function CotizacionesPage() {
     };
   }, []);
 
-  const handleSaveManualQuotation = async (formData: ManualQuotationFormData) => {
+  const handleSaveManualQuotation = async (formData: ManualQuotationFormData, quotationId?: string): Promise<string | void> => {
     if (!user?.uid) {
       throw new Error('Usuario no autenticado');
     }
@@ -121,14 +121,17 @@ export default function CotizacionesPage() {
     const userName = user.displayName || user.email || 'Usuario';
     const userPhotoURL = userProfile?.photoURL || '';
     
-    if (editingQuotation) {
-      console.log('🔍 Actualizando cotización con foto:', { userPhotoURL, userProfile });
-      await updateManualQuotation(editingQuotation.id!, formData, userName, userPhotoURL);
+    if (quotationId || editingQuotation?.id) {
+      const idToUpdate = quotationId || editingQuotation!.id!;
+      console.log('🔍 Actualizando cotización con ID:', idToUpdate);
+      await updateManualQuotation(idToUpdate, formData, userName, userPhotoURL);
       await notifications.showSuccess('¡Cotización Actualizada!', `La cotización manual de "${formData.clientName}" ha sido actualizada exitosamente`);
+      return idToUpdate;
     } else {
-      console.log('🔍 Guardando cotización con foto:', { userPhotoURL, userProfile });
-      await createManualQuotation(formData, user.uid, userName, 'cosolar', userPhotoURL);
+      console.log('🔍 Creando nueva cotización');
+      const newQuotationId = await createManualQuotation(formData, user.uid, userName, 'cosolar', userPhotoURL);
       await notifications.showSuccess('¡Cotización Creada!', `La cotización manual de "${formData.clientName}" ha sido creada exitosamente`);
+      return newQuotationId;
     }
   };
 
@@ -228,20 +231,24 @@ export default function CotizacionesPage() {
     setIsProductViewModalOpen(true);
   };
 
-  const handleSaveProductQuotation = async (formData: ProductQuotationFormData) => {
+  const handleSaveProductQuotation = async (formData: ProductQuotationFormData, quotationId?: string): Promise<string | void> => {
     if (!user) return;
 
     try {
-      if (editingProductQuotation?.id) {
+      if (quotationId || editingProductQuotation?.id) {
+        const idToUpdate = quotationId || editingProductQuotation!.id!;
+        console.log('🔍 Actualizando cotización de productos con ID:', idToUpdate);
         await updateProductQuotation(
-          editingProductQuotation.id,
+          idToUpdate,
           formData,
           userProfile?.displayName || user.email || '',
           userProfile?.photoURL
         );
         await notifications.showSuccess('¡Cotización Actualizada!', `La cotización de "${formData.clientName}" ha sido actualizada exitosamente`);
+        return idToUpdate;
       } else {
-        await createProductQuotation(
+        console.log('🔍 Creando nueva cotización de productos');
+        const newQuotationId = await createProductQuotation(
           formData,
           user.uid,
           userProfile?.displayName || user.email || '',
@@ -249,16 +256,17 @@ export default function CotizacionesPage() {
           userProfile?.organizationId
         );
         await notifications.showSuccess('¡Cotización Creada!', `La cotización de "${formData.clientName}" ha sido creada exitosamente`);
+        return newQuotationId;
       }
-      
+    } catch (error) {
+      console.error('Error saving product quotation:', error);
+      throw error;
+    } finally {
       // Solo cerrar modal si se finaliza, mantener abierto si es borrador
       if (formData.status === 'finalizada') {
         setIsProductModalOpen(false);
         setEditingProductQuotation(null);
       }
-    } catch (error) {
-      console.error('Error saving product quotation:', error);
-      throw error;
     }
   };
 
