@@ -26,6 +26,7 @@ import Users from './pages/Users';
 import SetupPasswordPage from './pages/SetupPasswordPage';
 import CreatePasswordPage from './pages/CreatePasswordPage';
 import InventariosPage from './pages/InventariosPage';
+import ProductQuotationsPage from './pages/ProductQuotationsPage';
 import { useAuth } from './contexts/AuthContext';
 
 function App() {
@@ -53,6 +54,7 @@ function App() {
             <Route path="/" element={<DashboardPage />} />
             <Route path="/cotizaciones" element={<CotizacionesPage />} />
             <Route path="/cotizaciones/:id" element={<CotizacionDetailPage />} />
+            <Route path="/cotizaciones-productos" element={<ProductQuotationsPage />} />
             <Route path="/agenda" element={<AgendaPage />} />
             <Route path="/contratos" element={<ContratosPage />} />
             <Route path="/cursos" element={<CursosPage />} />

@@ -35,6 +35,17 @@ import { useAuth } from '../contexts/AuthContext';
 import ManualQuotationsTable from '../modules/quotations/components/ManualQuotationsTable';
 import ManualQuotationModal from '../modules/quotations/components/ManualQuotationModal';
 import QuotationViewModal from '../modules/quotations/components/QuotationViewModal';
+import ProductQuotationsTable from '../modules/quotations/components/ProductQuotationsTable';
+import ProductQuotationModal from '../modules/quotations/components/ProductQuotationModal';
+import ProductQuotationViewModal from '../modules/quotations/components/ProductQuotationViewModal';
+import type { ProductQuotation, ProductQuotationFormData } from '../types/productQuotation';
+import { 
+  subscribeToProductQuotations,
+  createProductQuotation, 
+  updateProductQuotation, 
+  deleteProductQuotation 
+} from '../services/productQuotations.api';
+import { notifications } from '../services/notifications.service';
 
 export default function CotizacionesPage() {
   const navigate = useNavigate();
@@ -44,14 +55,22 @@ export default function CotizacionesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   
-  // Main tabs: web vs manual
-  const [mainTab, setMainTab] = useState<'web' | 'manual'>('web');
+  // Main tabs: web vs manual vs products
+  const [mainTab, setMainTab] = useState<'web' | 'manual' | 'products'>('web');
   
   // Manual quotations modal
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingQuotation, setEditingQuotation] = useState<ManualQuotation | null>(null);
   const [viewingQuotation, setViewingQuotation] = useState<ManualQuotation | null>(null);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
+  
+  // Product quotations
+  const [productQuotations, setProductQuotations] = useState<ProductQuotation[]>([]);
+  const [isProductModalOpen, setIsProductModalOpen] = useState(false);
+  const [editingProductQuotation, setEditingProductQuotation] = useState<ProductQuotation | null>(null);
+  const [loadingProducts, setLoadingProducts] = useState(false);
+  const [viewingProductQuotation, setViewingProductQuotation] = useState<ProductQuotation | null>(null);
+  const [isProductViewModalOpen, setIsProductViewModalOpen] = useState(false);
   
   // Tabs for web quotations
   const [activeTab, setActiveTab] = useState<'todas' | 'pendiente' | 'en_revision' | 'terminado'>('todas');
@@ -105,9 +124,11 @@ export default function CotizacionesPage() {
     if (editingQuotation) {
       console.log('🔍 Actualizando cotización con foto:', { userPhotoURL, userProfile });
       await updateManualQuotation(editingQuotation.id!, formData, userName, userPhotoURL);
+      await notifications.showSuccess('¡Cotización Actualizada!', `La cotización manual de "${formData.clientName}" ha sido actualizada exitosamente`);
     } else {
       console.log('🔍 Guardando cotización con foto:', { userPhotoURL, userProfile });
       await createManualQuotation(formData, user.uid, userName, 'cosolar', userPhotoURL);
+      await notifications.showSuccess('¡Cotización Creada!', `La cotización manual de "${formData.clientName}" ha sido creada exitosamente`);
     }
   };
 
@@ -152,15 +173,19 @@ export default function CotizacionesPage() {
   };
 
   const handleDelete = async (id: string, clienteNombre: string) => {
-    if (!confirm(`¿Estás seguro de eliminar la cotización de ${clienteNombre}?`)) {
-      return;
-    }
+    const confirmed = await notifications.showDeleteConfirmation(
+      'Cotización Web',
+      clienteNombre
+    );
 
-    try {
-      await deleteCotizacion(id!);
-      setCotizaciones(prev => prev.filter(cot => cot.id !== id));
-    } catch (err: any) {
-      alert(err.message || 'Error al eliminar cotización');
+    if (confirmed) {
+      try {
+        await deleteCotizacion(id!);
+        setCotizaciones(prev => prev.filter(cot => cot.id !== id));
+        await notifications.showSuccess('¡Eliminada!', 'Cotización eliminada correctamente');
+      } catch (err: any) {
+        await notifications.showError('Error', err.message || 'Error al eliminar cotización');
+      }
     }
   };
 
@@ -170,6 +195,90 @@ export default function CotizacionesPage() {
     setFilterFechaDesde('');
     setFilterFechaHasta('');
     setCurrentPage(1);
+  };
+
+  // Product quotations real-time subscription
+  useEffect(() => {
+    if (mainTab === 'products' && userProfile?.organizationId) {
+      setLoadingProducts(true);
+      const unsubscribe = subscribeToProductQuotations(
+        (quotations) => {
+          setProductQuotations(quotations);
+          setLoadingProducts(false);
+        },
+        userProfile.organizationId
+      );
+
+      return () => unsubscribe();
+    }
+  }, [mainTab, userProfile?.organizationId]);
+
+  const handleNewProductQuotation = () => {
+    setEditingProductQuotation(null);
+    setIsProductModalOpen(true);
+  };
+
+  const handleEditProductQuotation = (quotation: ProductQuotation) => {
+    setEditingProductQuotation(quotation);
+    setIsProductModalOpen(true);
+  };
+
+  const handleViewProductQuotation = (quotation: ProductQuotation) => {
+    setViewingProductQuotation(quotation);
+    setIsProductViewModalOpen(true);
+  };
+
+  const handleSaveProductQuotation = async (formData: ProductQuotationFormData) => {
+    if (!user) return;
+
+    try {
+      if (editingProductQuotation?.id) {
+        await updateProductQuotation(
+          editingProductQuotation.id,
+          formData,
+          userProfile?.displayName || user.email || '',
+          userProfile?.photoURL
+        );
+        await notifications.showSuccess('¡Cotización Actualizada!', `La cotización de "${formData.clientName}" ha sido actualizada exitosamente`);
+      } else {
+        await createProductQuotation(
+          formData,
+          user.uid,
+          userProfile?.displayName || user.email || '',
+          userProfile?.photoURL,
+          userProfile?.organizationId
+        );
+        await notifications.showSuccess('¡Cotización Creada!', `La cotización de "${formData.clientName}" ha sido creada exitosamente`);
+      }
+      
+      // Solo cerrar modal si se finaliza, mantener abierto si es borrador
+      if (formData.status === 'finalizada') {
+        setIsProductModalOpen(false);
+        setEditingProductQuotation(null);
+      }
+    } catch (error) {
+      console.error('Error saving product quotation:', error);
+      throw error;
+    }
+  };
+
+  
+  const handleDeleteProductQuotationRequest = async (quotationId: string, clientName: string) => {
+    // Use centralized notifications service
+    const confirmed = await notifications.showDeleteConfirmation(
+      'Cotización de Productos',
+      clientName
+    );
+
+    if (confirmed) {
+      try {
+        await deleteProductQuotation(quotationId);
+        await notifications.showSuccess('¡Eliminada!', 'Cotización eliminada correctamente');
+      } catch (error: any) {
+        console.error('Error deleting quotation:', error);
+        await notifications.showError('Error', error.message || 'Error al eliminar cotización');
+      }
+    }
   };
 
   const hasActiveFilters = searchTerm || filterTipoSistema !== 'todos' || filterFechaDesde || filterFechaHasta;
@@ -363,17 +472,32 @@ export default function CotizacionesPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-800 dark:to-indigo-800 rounded-xl shadow-lg p-6">
+      <div className={`rounded-xl shadow-lg p-6 ${
+        mainTab === 'web' 
+          ? 'bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-800 dark:to-indigo-800'
+          : mainTab === 'manual'
+          ? 'bg-gradient-to-r from-green-600 to-emerald-600 dark:from-green-800 dark:to-emerald-800'
+          : 'bg-gradient-to-r from-purple-600 to-violet-600 dark:from-purple-800 dark:to-violet-800'
+      }`}>
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-3xl font-bold text-white flex items-center gap-3">
               <FileText className="w-9 h-9" />
-              Cotizaciones
+              {mainTab === 'web' 
+                ? 'Cotizaciones Web'
+                : mainTab === 'manual'
+                ? 'Cotizar Proyectos'
+                : 'Cotizar Productos'
+              }
             </h1>
-            <p className="mt-2 text-blue-100">
+            <p className={`mt-2 ${
+              mainTab === 'web' ? 'text-blue-100' : mainTab === 'manual' ? 'text-green-100' : 'text-purple-100'
+            }`}>
               {mainTab === 'web' 
                 ? `${filteredCotizaciones.length} de ${cotizaciones.length} cotizaciones web`
-                : 'Crear cotizaciones manuales'
+                : mainTab === 'manual'
+                ? 'Crear cotizaciones manuales de proyectos solares'
+                : 'Crear cotizaciones de productos con IVA'
               }
             </p>
           </div>
@@ -426,17 +550,77 @@ export default function CotizacionesPage() {
           >
             <div className="flex items-center justify-center gap-2">
               <Edit className="w-5 h-5" />
-              <span>Cotizar proyectos</span>
+              <span>Cotizar Proyectos</span>
             </div>
             {mainTab === 'manual' && (
               <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-green-600 dark:bg-green-400"></div>
+            )}
+          </button>
+          
+          <button
+            onClick={() => setMainTab('products')}
+            className={`flex-1 px-6 py-4 text-sm font-medium transition-colors relative ${
+              mainTab === 'products'
+                ? 'text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-900/20'
+                : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-gray-700'
+            }`}
+          >
+            <div className="flex items-center justify-center gap-2">
+              <FileText className="w-5 h-5" />
+              <span>Cotizar Productos</span>
+            </div>
+            {mainTab === 'products' && (
+              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-purple-600 dark:bg-purple-400"></div>
             )}
           </button>
         </div>
       </div>
 
       {/* Content based on main tab */}
-      {mainTab === 'manual' ? (
+      {mainTab === 'products' ? (
+        <>
+          {/* New Product Quotation Button */}
+          <div className="flex justify-end">
+            <button
+              onClick={handleNewProductQuotation}
+              className="flex items-center gap-2 px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors font-semibold shadow-md"
+            >
+              <Plus className="w-5 h-5" />
+              Nueva Cotización de Productos
+            </button>
+          </div>
+
+          {/* Product Quotations Table */}
+          <ProductQuotationsTable
+            quotations={productQuotations}
+            loading={loadingProducts}
+            onEdit={handleEditProductQuotation}
+            onView={handleViewProductQuotation}
+            onDeleteRequest={handleDeleteProductQuotationRequest}
+          />
+
+          {/* Product Quotation Modal */}
+          <ProductQuotationModal
+            isOpen={isProductModalOpen}
+            onClose={() => {
+              setIsProductModalOpen(false);
+              setEditingProductQuotation(null);
+            }}
+            onSave={handleSaveProductQuotation}
+            editingQuotation={editingProductQuotation}
+          />
+
+          {/* Product Quotation View Modal */}
+          <ProductQuotationViewModal
+            isOpen={isProductViewModalOpen}
+            onClose={() => {
+              setIsProductViewModalOpen(false);
+              setViewingProductQuotation(null);
+            }}
+            quotation={viewingProductQuotation}
+          />
+        </>
+      ) : mainTab === 'manual' ? (
         <>
           {/* New Quotation Button */}
           <div className="flex justify-end">

@@ -110,9 +110,9 @@ export default function UserModal({ isOpen, onClose, onSave, user, mode }: UserM
         setError('Por favor selecciona un archivo de imagen válido');
         return;
       }
-      // Validate file size (max 5MB)
-      if (file.size > 5 * 1024 * 1024) {
-        setError('La imagen no debe superar los 5MB');
+      // Validate file size (max 20MB)
+      if (file.size > 20 * 1024 * 1024) {
+        setError('La imagen no debe superar los 20MB');
         return;
       }
       setPhotoFile(file);

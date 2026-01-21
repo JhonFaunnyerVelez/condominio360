@@ -1,7 +1,7 @@
 import { Pencil, Trash2 } from 'lucide-react';
 import type { Category } from '../types';
 import { useAuth } from '../../../contexts/AuthContext';
-import Swal from 'sweetalert2';
+import { notifications } from '../../../services/notifications.service';
 
 interface CategoryTableProps {
   categories: Category[];
@@ -18,19 +18,17 @@ export const CategoryTable = ({
   const isAdmin = user?.role === 'administrador';
 
   const handleDelete = async (category: Category) => {
-    const result = await Swal.fire({
-      title: '¿Eliminar Categoría?',
-      html: `¿Estás seguro de eliminar la categoría "<strong>${category.name}</strong>"?<br><br><small>Esta acción no se puede deshacer y podría afectar productos que usan esta categoría.</small>`,
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: '#ef4444',
-      cancelButtonColor: '#6b7280',
-      confirmButtonText: 'Sí, eliminar',
-      cancelButtonText: 'Cancelar',
-      reverseButtons: true,
-    });
+    const confirmed = await notifications.showConfirm(
+      '¿Eliminar Categoría?',
+      `¿Estás seguro de eliminar la categoría "${category.name}"? Esta acción no se puede deshacer y podría afectar productos que usan esta categoría.`,
+      {
+        confirmButtonText: 'Sí, eliminar',
+        confirmButtonColor: '#ef4444',
+        reverseButtons: true,
+      }
+    );
 
-    if (!result.isConfirmed) {
+    if (!confirmed) {
       return;
     }
 
@@ -38,23 +36,10 @@ export const CategoryTable = ({
       await onDelete(category);
       
       // Show success notification
-      await Swal.fire({
-        icon: 'success',
-        title: '¡Eliminada!',
-        text: `La categoría "${category.name}" ha sido eliminada`,
-        timer: 2000,
-        showConfirmButton: false,
-        position: 'top-end',
-        toast: true,
-      });
+      await notifications.showSuccess('¡Eliminada!', `La categoría "${category.name}" ha sido eliminada`);
     } catch (error: any) {
       // Show error notification
-      await Swal.fire({
-        icon: 'error',
-        title: 'Error',
-        text: error.message || 'Error al eliminar la categoría',
-        confirmButtonColor: '#ef4444',
-      });
+      await notifications.showError('Error', error.message || 'Error al eliminar la categoría');
     }
   };
 

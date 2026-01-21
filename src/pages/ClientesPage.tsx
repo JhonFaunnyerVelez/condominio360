@@ -12,6 +12,7 @@ import {
   actualizarCliente,
   eliminarCliente,
 } from '../services/clientesService';
+import { notifications } from '../services/notifications.service';
 
 export default function ClientesPage() {
   const { user: currentUser } = useAuth();
@@ -107,12 +108,14 @@ export default function ClientesPage() {
           'cosolar',
           currentUser?.uid || 'system'
         );
+        await notifications.showSuccess('¡Cliente Creado!', `El cliente "${data.nombre} ${data.apellido}" ha sido creado exitosamente`);
       } else if (selectedCliente) {
         await actualizarCliente(
           selectedCliente.id,
           data as UpdateClienteInput,
           currentUser?.uid || 'system'
         );
+        await notifications.showSuccess('¡Cliente Actualizado!', `El cliente "${data.nombre || selectedCliente.nombre} ${data.apellido || selectedCliente.apellido}" ha sido actualizado exitosamente`);
       }
       await loadClientes();
       setIsModalOpen(false);

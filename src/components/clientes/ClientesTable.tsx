@@ -2,7 +2,7 @@
 import { Edit2, Trash2, Eye } from 'lucide-react';
 import type { Cliente } from '../../types/cliente';
 import { useAuth } from '../../contexts/AuthContext';
-import Swal from 'sweetalert2';
+import { notifications } from '../../services/notifications.service';
 
 interface ClientesTableProps {
   clientes: Cliente[];
@@ -23,19 +23,17 @@ export default function ClientesTable({
   const isAdmin = user?.role === 'administrador';
 
   const handleDelete = async (cliente: Cliente) => {
-    const result = await Swal.fire({
-      title: '¿Eliminar Cliente?',
-      html: `¿Estás seguro de eliminar al cliente "<strong>${getNombreCompleto(cliente)}</strong>"?<br><br><small>Esta acción eliminará permanentemente el cliente y todos sus datos asociados. No se puede deshacer.</small>`,
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: '#ef4444',
-      cancelButtonColor: '#6b7280',
-      confirmButtonText: 'Sí, eliminar',
-      cancelButtonText: 'Cancelar',
-      reverseButtons: true,
-    });
+    const confirmed = await notifications.showConfirm(
+      '¿Eliminar Cliente?',
+      `¿Estás seguro de eliminar al cliente "${getNombreCompleto(cliente)}"? Esta acción eliminará permanentemente el cliente y todos sus datos asociados. No se puede deshacer.`,
+      {
+        confirmButtonText: 'Sí, eliminar',
+        confirmButtonColor: '#ef4444',
+        reverseButtons: true,
+      }
+    );
 
-    if (!result.isConfirmed) {
+    if (!confirmed) {
       return;
     }
 
@@ -43,23 +41,10 @@ export default function ClientesTable({
       await onDelete(cliente);
       
       // Show success notification
-      await Swal.fire({
-        icon: 'success',
-        title: '¡Eliminado!',
-        text: `El cliente "${getNombreCompleto(cliente)}" ha sido eliminado`,
-        timer: 2000,
-        showConfirmButton: false,
-        position: 'top-end',
-        toast: true,
-      });
+      await notifications.showSuccess('¡Eliminado!', `El cliente "${getNombreCompleto(cliente)}" ha sido eliminado`);
     } catch (error: any) {
       // Show error notification
-      await Swal.fire({
-        icon: 'error',
-        title: 'Error',
-        text: error.message || 'Error al eliminar el cliente',
-        confirmButtonColor: '#ef4444',
-      });
+      await notifications.showError('Error', error.message || 'Error al eliminar el cliente');
     }
   };
 

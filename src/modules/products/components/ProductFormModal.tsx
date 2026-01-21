@@ -3,7 +3,7 @@ import { X, Upload, Loader2 } from 'lucide-react';
 import type { Product, ProductFormData } from '../types';
 import type { Category } from '../../categories/types';
 import { useProductForm } from '../hooks/useProductForm';
-import Swal from 'sweetalert2';
+import { notifications } from '../../../services/notifications.service';
 
 interface ProductFormModalProps {
   isOpen: boolean;
@@ -86,9 +86,16 @@ export const ProductFormModal = ({
     }
   }, [product, isOpen]);
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (files.length > 0) {
+      // Validate file size (max 20MB per file)
+      const oversizedFiles = files.filter(file => file.size > 20 * 1024 * 1024);
+      if (oversizedFiles.length > 0) {
+        await notifications.showError('Error', `Las siguientes imágenes superan el límite de 20MB: ${oversizedFiles.map(f => f.name).join(', ')}`);
+        return;
+      }
+      
       const newImageFiles = [...(formData.imageFiles || []), ...files];
       setFormData({ ...formData, imageFiles: newImageFiles });
       
@@ -113,9 +120,15 @@ export const ProductFormModal = ({
     e.target.value = '';
   };
 
-  const handleTechnicalSheetChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleTechnicalSheetChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      // Validate file size (max 20MB)
+      if (file.size > 20 * 1024 * 1024) {
+        await notifications.showError('Error', 'La ficha técnica no debe superar los 20MB');
+        return;
+      }
+      
       setFormData({ ...formData, technicalSheetFile: file, deleteTechnicalSheet: false });
       
       // Read file for preview
@@ -134,19 +147,17 @@ export const ProductFormModal = ({
   };
 
   const handleRemoveImage = async (index: number) => {
-    const result = await Swal.fire({
-      title: '¿Eliminar Imagen?',
-      text: '¿Estás seguro de que deseas eliminar esta imagen?',
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: '#ef4444',
-      cancelButtonColor: '#6b7280',
-      confirmButtonText: 'Sí, eliminar',
-      cancelButtonText: 'Cancelar',
-      reverseButtons: true,
-    });
+    const confirmed = await notifications.showConfirm(
+      '¿Eliminar Imagen?',
+      '¿Estás seguro de que deseas eliminar esta imagen?',
+      {
+        confirmButtonText: 'Sí, eliminar',
+        confirmButtonColor: '#ef4444',
+        reverseButtons: true,
+      }
+    );
 
-    if (!result.isConfirmed) {
+    if (!confirmed) {
       return;
     }
     

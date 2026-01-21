@@ -12,7 +12,7 @@ import { CategoryTable } from '../../categories/components/CategoryTable';
 import { CategoryFormModal } from '../../categories/components/CategoryFormModal';
 import { deleteProduct } from '../../../services/products.api';
 import { deleteCategory } from '../../../services/categories.api';
-import Swal from 'sweetalert2';
+import { notifications } from '../../../services/notifications.service';
 
 type TabType = 'products' | 'categories';
 
@@ -52,19 +52,17 @@ export const ProductsManagementPage = () => {
   };
 
   const handleDeleteProduct = async (product: Product) => {
-    const result = await Swal.fire({
-      title: '¿Eliminar Producto?',
-      html: `¿Estás seguro de eliminar el producto "<strong>${product.name}</strong>"?<br><br><small>Esta acción eliminará el producto y todas sus imágenes asociadas. No se puede deshacer.</small>`,
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: '#ef4444',
-      cancelButtonColor: '#6b7280',
-      confirmButtonText: 'Sí, eliminar',
-      cancelButtonText: 'Cancelar',
-      reverseButtons: true,
-    });
+    const confirmed = await notifications.showConfirm(
+      '¿Eliminar Producto?',
+      `¿Estás seguro de eliminar el producto "${product.name}"? Esta acción eliminará el producto y todas sus imágenes asociadas. No se puede deshacer.`,
+      {
+        confirmButtonText: 'Sí, eliminar',
+        confirmButtonColor: '#ef4444',
+        reverseButtons: true,
+      }
+    );
 
-    if (!result.isConfirmed) {
+    if (!confirmed) {
       return;
     }
 
@@ -73,25 +71,12 @@ export const ProductsManagementPage = () => {
       await deleteProduct(product.id);
       
       // Show success notification
-      await Swal.fire({
-        icon: 'success',
-        title: '¡Eliminado!',
-        text: `El producto "${product.name}" ha sido eliminado`,
-        timer: 2000,
-        showConfirmButton: false,
-        position: 'top-end',
-        toast: true,
-      });
+      await notifications.showSuccess('¡Eliminado!', `El producto "${product.name}" ha sido eliminado`);
     } catch (error) {
       console.error('Error al eliminar el producto:', error);
       
       // Show error notification
-      await Swal.fire({
-        icon: 'error',
-        title: 'Error',
-        text: 'Error al eliminar el producto',
-        confirmButtonColor: '#ef4444',
-      });
+      await notifications.showError('Error', 'Error al eliminar el producto');
     } finally {
       setDeleteProductLoading(null);
     }
@@ -124,19 +109,21 @@ export const ProductsManagementPage = () => {
   };
 
   const handleDeleteCategory = async (category: Category) => {
-    if (
-      !window.confirm(
-        `¿Estás seguro de que deseas eliminar la categoría "${category.name}"?`
-      )
-    ) {
+    const confirmed = await notifications.showConfirm(
+      '¿Eliminar Categoría?',
+      `¿Estás seguro de que deseas eliminar la categoría "${category.name}"?`
+    );
+
+    if (!confirmed) {
       return;
     }
 
     setDeleteCategoryLoading(category.id);
     try {
       await deleteCategory(category.id);
+      await notifications.showSuccess('¡Eliminada!', `Categoría "${category.name}" eliminada correctamente`);
     } catch (error) {
-      alert('Error al eliminar la categoría');
+      await notifications.showError('Error', 'Error al eliminar la categoría');
     } finally {
       setDeleteCategoryLoading(null);
     }
@@ -149,6 +136,7 @@ export const ProductsManagementPage = () => {
 
   const handleSuccess = () => {
     // Data updates automatically via real-time subscriptions
+    // Success notifications are handled by the individual create/update operations
   };
 
   return (

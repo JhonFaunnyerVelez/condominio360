@@ -3,7 +3,7 @@ import { Eye, Edit, Trash2, Clock, CheckCircle, Mail, Phone, Calendar, Award, Za
 import type { ManualQuotation } from '../../../types/manualQuotation';
 import { generateQuotationPDF } from '../../../utils/pdfGenerator';
 import { useAuth } from '../../../contexts/AuthContext';
-import Swal from 'sweetalert2';
+import { notifications } from '../../../services/notifications.service';
 
 interface ManualQuotationsTableProps {
   quotations: ManualQuotation[];
@@ -22,6 +22,7 @@ export default function ManualQuotationsTable({
 }: ManualQuotationsTableProps) {
   const { user } = useAuth();
   const isAdmin = user?.role === 'administrador';
+  const shouldShowDeleteButton = user?.role === 'administrador';
   const [loading, setLoading] = useState<{ [key: string]: boolean }>({});
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [pdfLoading, setPdfLoading] = useState<{ [key: string]: boolean }>({});
@@ -57,19 +58,17 @@ export default function ManualQuotationsTable({
   };
 
   const handleTerminate = async (quotationId: string, clientName: string) => {
-    const result = await Swal.fire({
-      title: '¿Devolver a "Sin Terminar"?',
-      html: `¿Estás seguro de devolver la cotización de "<strong>${clientName}</strong>" a estado "sin terminar"?<br><br><small>Esta acción eliminará la aprobación y permitirá editar la cotización nuevamente.</small>`,
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: '#f97316',
-      cancelButtonColor: '#6b7280',
-      confirmButtonText: 'Sí, devolver',
-      cancelButtonText: 'Cancelar',
-      reverseButtons: true,
-    });
+    const confirmed = await notifications.showConfirm(
+      '¿Devolver a "Sin Terminar"?',
+      `¿Estás seguro de devolver la cotización de "${clientName}" a estado "sin terminar"?<br><br><small>Esta acción eliminará la aprobación y permitirá editar la cotización nuevamente.</small>`,
+      {
+        confirmButtonText: 'Sí, devolver',
+        confirmButtonColor: '#f97316',
+        reverseButtons: true,
+      }
+    );
 
-    if (!result.isConfirmed) {
+    if (!confirmed) {
       return;
     }
 
@@ -81,25 +80,12 @@ export default function ManualQuotationsTable({
       setMessage({ type: 'success', text: `Cotización de "${clientName}" devuelta a "sin terminar" exitosamente` });
       
       // Show success notification
-      await Swal.fire({
-        icon: 'success',
-        title: '¡Acción completada!',
-        text: `La cotización de "${clientName}" ha sido devuelta a "sin terminar"`,
-        timer: 2000,
-        showConfirmButton: false,
-        position: 'top-end',
-        toast: true,
-      });
+      await notifications.showSuccess('¡Acción completada!', `La cotización de "${clientName}" ha sido devuelta a "sin terminar"`);
     } catch (error: any) {
       setMessage({ type: 'error', text: error.message || 'Error al devolver cotización a "sin terminar"' });
       
       // Show error notification
-      await Swal.fire({
-        icon: 'error',
-        title: 'Error',
-        text: error.message || 'Error al devolver cotización a "sin terminar"',
-        confirmButtonColor: '#ef4444',
-      });
+      await notifications.showError('Error', error.message || 'Error al devolver cotización a "sin terminar"');
     } finally {
       setLoading(prev => ({ ...prev, [quotationId]: false }));
       // Clear message after 3 seconds
@@ -108,19 +94,12 @@ export default function ManualQuotationsTable({
   };
 
   const handleDelete = async (quotationId: string, clientName: string) => {
-    const result = await Swal.fire({
-      title: '¿Eliminar Cotización?',
-      html: `¿Estás seguro de eliminar la cotización de "<strong>${clientName}</strong>"?<br><br><small>Esta acción no se puede deshacer.</small>`,
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: '#ef4444',
-      cancelButtonColor: '#6b7280',
-      confirmButtonText: 'Sí, eliminar',
-      cancelButtonText: 'Cancelar',
-      reverseButtons: true,
-    });
+    const confirmed = await notifications.showDeleteConfirmation(
+      'Cotización Manual',
+      clientName
+    );
 
-    if (!result.isConfirmed) {
+    if (!confirmed) {
       return;
     }
 
@@ -132,25 +111,12 @@ export default function ManualQuotationsTable({
       setMessage({ type: 'success', text: `Cotización de "${clientName}" eliminada exitosamente` });
       
       // Show success notification
-      await Swal.fire({
-        icon: 'success',
-        title: '¡Eliminada!',
-        text: `La cotización de "${clientName}" ha sido eliminada`,
-        timer: 2000,
-        showConfirmButton: false,
-        position: 'top-end',
-        toast: true,
-      });
+      await notifications.showSuccess('¡Eliminada!', `La cotización de "${clientName}" ha sido eliminada`);
     } catch (error: any) {
       setMessage({ type: 'error', text: error.message || 'Error al eliminar cotización' });
       
       // Show error notification
-      await Swal.fire({
-        icon: 'error',
-        title: 'Error',
-        text: error.message || 'Error al eliminar cotización',
-        confirmButtonColor: '#ef4444',
-      });
+      await notifications.showError('Error', error.message || 'Error al eliminar cotización');
     } finally {
       setLoading(prev => ({ ...prev, [quotationId]: false }));
       // Clear message after 3 seconds
@@ -278,6 +244,7 @@ export default function ManualQuotationsTable({
       {/* Filter Tabs */}
       <div className="flex gap-2 border-b border-gray-200 dark:border-gray-700">
         <button
+          type="button"
           onClick={() => setFilter('all')}
           className={`px-4 py-2 text-sm font-medium transition-colors relative ${
             filter === 'all'
@@ -291,6 +258,7 @@ export default function ManualQuotationsTable({
           )}
         </button>
         <button
+          type="button"
           onClick={() => setFilter('sin_terminar')}
           className={`px-4 py-2 text-sm font-medium transition-colors relative ${
             filter === 'sin_terminar'
@@ -304,6 +272,7 @@ export default function ManualQuotationsTable({
           )}
         </button>
         <button
+          type="button"
           onClick={() => setFilter('finalizada')}
           className={`px-4 py-2 text-sm font-medium transition-colors relative ${
             filter === 'finalizada'
@@ -317,6 +286,7 @@ export default function ManualQuotationsTable({
           )}
         </button>
         <button
+          type="button"
           onClick={() => setFilter('aprobada')}
           className={`px-4 py-2 text-sm font-medium transition-colors relative ${
             filter === 'aprobada'
@@ -656,6 +626,7 @@ export default function ManualQuotationsTable({
                     <td className="px-6 py-4">
                       <div className="flex items-center justify-center gap-2">
                         <button
+                          type="button"
                           onClick={() => onView(quotation)}
                           className="p-1.5 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors"
                           title="Ver detalle"
@@ -663,6 +634,7 @@ export default function ManualQuotationsTable({
                           <Eye className="w-4 h-4" />
                         </button>
                         <button
+                          type="button"
                           onClick={() => handleDownloadPDF(quotation)}
                           disabled={pdfLoading[quotation.id!]}
                           className="p-1.5 text-purple-600 hover:bg-purple-50 dark:hover:bg-purple-900/20 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
@@ -676,6 +648,7 @@ export default function ManualQuotationsTable({
                         </button>
                         {quotation.status !== 'aprobada' && (
                           <button
+                            type="button"
                             onClick={() => onEdit(quotation)}
                             className="p-1.5 text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20 rounded transition-colors"
                             title="Editar"
@@ -685,6 +658,7 @@ export default function ManualQuotationsTable({
                         )}
                         {quotation.status === 'aprobada' && isAdmin ? (
                           <button
+                            type="button"
                             onClick={() => handleTerminate(quotation.id!, quotation.clientName)}
                             disabled={loading[quotation.id!]}
                             className="p-1.5 text-orange-600 hover:bg-orange-50 dark:hover:bg-orange-900/20 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
@@ -693,8 +667,9 @@ export default function ManualQuotationsTable({
                             <RotateCcw className={`w-4 h-4 ${loading[quotation.id!] ? 'animate-spin' : ''}`} />
                           </button>
                         ) : null}
-                        {(isAdmin || (quotation.status !== 'aprobada' && quotation.createdBy === user?.uid)) && (
+                        {shouldShowDeleteButton && (
                           <button
+                            type="button"
                             onClick={() => handleDelete(quotation.id!, quotation.clientName)}
                             disabled={loading[quotation.id!]}
                             className="p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"

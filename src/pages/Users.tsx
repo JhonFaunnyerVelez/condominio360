@@ -13,7 +13,7 @@ import {
   activateUser,
   deactivateUser,
 } from '../services/usersService';
-import Swal from 'sweetalert2';
+import { notifications } from '../services/notifications.service';
 
 export default function Users() {
   const { user: currentUser } = useAuth();
@@ -77,20 +77,24 @@ export default function Users() {
   const handleSaveUser = async (data: CreateUserInput | UpdateUserInput, photoFile?: File | null, removePhoto?: boolean) => {
     try {
       if (modalMode === 'create') {
+        const createData = data as CreateUserInput;
         await createUser(
-          data as CreateUserInput,
+          createData,
           'cosolar',
           currentUser?.uid || 'system',
           photoFile
         );
+        await notifications.showSuccess('¡Usuario Creado!', `El usuario "${createData.firstName} ${createData.lastName}" ha sido creado exitosamente`);
       } else if (selectedUser) {
+        const updateData = data as UpdateUserInput;
         await updateUser(
           selectedUser.id,
-          data as UpdateUserInput,
+          updateData,
           currentUser?.uid || 'system',
           photoFile,
           removePhoto
         );
+        await notifications.showSuccess('¡Usuario Actualizado!', `El usuario "${updateData.displayName || selectedUser.displayName}" ha sido actualizado exitosamente`);
       }
       await loadUsers();
       setIsModalOpen(false);
@@ -101,19 +105,12 @@ export default function Users() {
   };
 
   const handleDeleteUser = async (user: User) => {
-    const result = await Swal.fire({
-      title: '¿Eliminar Usuario?',
-      html: `¿Estás seguro de eliminar al usuario "<strong>${user.displayName || user.email}</strong>"?<br><br><small>Esta acción no se puede deshacer y eliminará permanentemente el usuario del sistema.</small>`,
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: '#ef4444',
-      cancelButtonColor: '#6b7280',
-      confirmButtonText: 'Sí, eliminar',
-      cancelButtonText: 'Cancelar',
-      reverseButtons: true,
-    });
+    const confirmed = await notifications.showDeleteConfirmation(
+      'Usuario',
+      user.displayName || user.email
+    );
 
-    if (!result.isConfirmed) {
+    if (!confirmed) {
       return;
     }
 
@@ -122,46 +119,31 @@ export default function Users() {
       await loadUsers();
 
       // Show success notification
-      await Swal.fire({
-        icon: 'success',
-        title: '¡Eliminado!',
-        text: `El usuario "${user.displayName || user.email}" ha sido eliminado`,
-        timer: 2000,
-        showConfirmButton: false,
-        position: 'top-end',
-        toast: true,
-      });
+      await notifications.showSuccess('¡Eliminado!', `El usuario "${user.displayName || user.email}" ha sido eliminado`);
     } catch (error) {
       console.error('Error al eliminar usuario:', error);
 
       // Show error notification
-      await Swal.fire({
-        icon: 'error',
-        title: 'Error',
-        text: 'Error al eliminar el usuario',
-        confirmButtonColor: '#ef4444',
-      });
+      await notifications.showError('Error', 'Error al eliminar el usuario');
     }
   };
 
   const handleToggleStatus = async (user: User) => {
     const isDeactivating = user.status === 'active';
     
-    const result = await Swal.fire({
-      title: isDeactivating ? '¿Desactivar Usuario?' : '¿Activar Usuario?',
-      html: isDeactivating 
-        ? `¿Estás seguro de desactivar al usuario "<strong>${user.displayName || user.email}</strong>"?<br><br><small>El usuario no podrá acceder al sistema pero sus datos serán conservados. Podrá ser reactivado posteriormente.</small>`
-        : `¿Estás seguro de activar al usuario "<strong>${user.displayName || user.email}</strong>"?<br><br><small>El usuario podrá acceder al sistema con sus credenciales actuales.</small>`,
-      icon: 'question',
-      showCancelButton: true,
-      confirmButtonColor: isDeactivating ? '#f59e0b' : '#10b981',
-      cancelButtonColor: '#6b7280',
-      confirmButtonText: isDeactivating ? 'Sí, desactivar' : 'Sí, activar',
-      cancelButtonText: 'Cancelar',
-      reverseButtons: true,
-    });
+    const confirmed = await notifications.showConfirm(
+      isDeactivating ? '¿Desactivar Usuario?' : '¿Activar Usuario?',
+      isDeactivating 
+        ? `¿Estás seguro de desactivar al usuario "${user.displayName || user.email}"?<br><br><small>El usuario no podrá acceder al sistema pero sus datos serán conservados. Podrá ser reactivado posteriormente.</small>`
+        : `¿Estás seguro de activar al usuario "${user.displayName || user.email}"?<br><br><small>El usuario podrá acceder al sistema con sus credenciales actuales.</small>`,
+      {
+        confirmButtonText: isDeactivating ? 'Sí, desactivar' : 'Sí, activar',
+        confirmButtonColor: isDeactivating ? '#f59e0b' : '#10b981',
+        reverseButtons: true,
+      }
+    );
 
-    if (!result.isConfirmed) {
+    if (!confirmed) {
       return;
     }
 
@@ -170,28 +152,12 @@ export default function Users() {
         await deactivateUser(user.id, currentUser?.uid || 'system');
         
         // Show success notification for deactivation
-        await Swal.fire({
-          icon: 'warning',
-          title: '¡Desactivado!',
-          text: `El usuario "${user.displayName || user.email}" ha sido desactivado`,
-          timer: 2000,
-          showConfirmButton: false,
-          position: 'top-end',
-          toast: true,
-        });
+        await notifications.showWarning('¡Desactivado!', `El usuario "${user.displayName || user.email}" ha sido desactivado`);
       } else {
         await activateUser(user.id, currentUser?.uid || 'system');
         
         // Show success notification for activation
-        await Swal.fire({
-          icon: 'success',
-          title: '¡Activado!',
-          text: `El usuario "${user.displayName || user.email}" ha sido activado`,
-          timer: 2000,
-          showConfirmButton: false,
-          position: 'top-end',
-          toast: true,
-        });
+        await notifications.showSuccess('¡Activado!', `El usuario "${user.displayName || user.email}" ha sido activado`);
       }
       
       await loadUsers();
@@ -199,12 +165,7 @@ export default function Users() {
       console.error('Error al cambiar estado:', error);
       
       // Show error notification
-      await Swal.fire({
-        icon: 'error',
-        title: 'Error',
-        text: 'Error al cambiar el estado del usuario',
-        confirmButtonColor: '#ef4444',
-      });
+      await notifications.showError('Error', 'Error al cambiar el estado del usuario');
     }
   };
 

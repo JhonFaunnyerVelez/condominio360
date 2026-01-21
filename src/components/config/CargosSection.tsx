@@ -12,6 +12,7 @@ import {
   activateCargo,
   deactivateCargo,
 } from '../../services/cargosService';
+import { notifications } from '../../services/notifications.service';
 
 export default function CargosSection() {
   const { user } = useAuth();
@@ -79,12 +80,14 @@ export default function CargosSection() {
           'cosolar',
           user?.uid || 'system'
         );
+        await notifications.showSuccess('¡Cargo Creado!', `El cargo "${data.nombre}" ha sido creado exitosamente`);
       } else if (selectedCargo) {
         await updateCargo(
           selectedCargo.id,
           data as UpdateCargoInput,
           user?.uid || 'system'
         );
+        await notifications.showSuccess('¡Cargo Actualizado!', `El cargo "${data.nombre}" ha sido actualizado exitosamente`);
       }
       await loadCargos();
       setIsModalOpen(false);

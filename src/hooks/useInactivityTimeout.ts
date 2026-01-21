@@ -60,8 +60,8 @@ export const useInactivityTimeout = () => {
       clearTimeout(warningTimeoutRef.current);
     }
 
-    // Cerrar cualquier modal de advertencia abierto
-    Swal.close();
+    // Cerrar solo modales de inactividad, no todas las modales
+    // Swal.close(); // Comentado para no interferir con otras modales
 
     // Configurar advertencia (18 minutos)
     warningTimeoutRef.current = setTimeout(() => {

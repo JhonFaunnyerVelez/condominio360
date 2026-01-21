@@ -13,6 +13,7 @@ import {
   activateBranch,
   deactivateBranch,
 } from '../../services/branchesService';
+import { notifications } from '../../services/notifications.service';
 
 export default function BranchesSection() {
   const { user } = useAuth();
@@ -81,12 +82,14 @@ export default function BranchesSection() {
           'cosolar',
           user?.uid || 'system'
         );
+        await notifications.showSuccess('¡Sucursal Creada!', `La sucursal "${data.name}" ha sido creada exitosamente`);
       } else if (selectedBranch) {
         await updateBranch(
           selectedBranch.id,
           data as UpdateBranchInput,
           user?.uid || 'system'
         );
+        await notifications.showSuccess('¡Sucursal Actualizada!', `La sucursal "${data.name}" ha sido actualizada exitosamente`);
       }
       await loadBranches();
       setIsModalOpen(false);

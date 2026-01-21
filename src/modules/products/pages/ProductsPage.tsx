@@ -7,7 +7,7 @@ import { ProductTable } from '../components/ProductTable';
 import { ProductFiltersComponent } from '../components/ProductFilters';
 import { ProductFormModal } from '../components/ProductFormModal';
 import { deleteProduct } from '../../../services/products.api';
-import Swal from 'sweetalert2';
+import { notifications } from '../../../services/notifications.service';
 
 export const ProductsPage = () => {
   const [filters, setFilters] = useState<ProductFilters>({
@@ -34,19 +34,17 @@ export const ProductsPage = () => {
   };
 
   const handleDeleteProduct = async (product: Product) => {
-    const result = await Swal.fire({
-      title: '¿Eliminar Producto?',
-      html: `¿Estás seguro de eliminar el producto "<strong>${product.name}</strong>"?<br><br><small>Esta acción eliminará el producto y todas sus imágenes asociadas. No se puede deshacer.</small>`,
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: '#ef4444',
-      cancelButtonColor: '#6b7280',
-      confirmButtonText: 'Sí, eliminar',
-      cancelButtonText: 'Cancelar',
-      reverseButtons: true,
-    });
+    const confirmed = await notifications.showConfirm(
+      '¿Eliminar Producto?',
+      `¿Estás seguro de eliminar el producto "${product.name}"? Esta acción eliminará el producto y todas sus imágenes asociadas. No se puede deshacer.`,
+      {
+        confirmButtonText: 'Sí, eliminar',
+        confirmButtonColor: '#ef4444',
+        reverseButtons: true,
+      }
+    );
 
-    if (!result.isConfirmed) {
+    if (!confirmed) {
       return;
     }
 
@@ -54,24 +52,11 @@ export const ProductsPage = () => {
     try {
       await deleteProduct(product.id);
       // Show success notification
-      await Swal.fire({
-        icon: 'success',
-        title: '¡Eliminado!',
-        text: `El producto "${product.name}" ha sido eliminado`,
-        timer: 2000,
-        showConfirmButton: false,
-        position: 'top-end',
-        toast: true,
-      });
+      await notifications.showSuccess('¡Eliminado!', `El producto "${product.name}" ha sido eliminado`);
     } catch (error) {
       console.error('Error al eliminar el producto:', error);
       // Show error notification
-      await Swal.fire({
-        icon: 'error',
-        title: 'Error',
-        text: 'Error al eliminar el producto',
-        confirmButtonColor: '#ef4444',
-      });
+      await notifications.showError('Error', 'Error al eliminar el producto');
     } finally {
       setDeleteLoading(null);
     }
@@ -91,6 +76,7 @@ export const ProductsPage = () => {
 
   const handleSuccess = () => {
     // Products will update automatically via real-time subscription
+    // Success notification is handled in ProductFormModal
   };
 
   return (

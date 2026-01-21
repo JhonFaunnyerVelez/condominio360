@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ProductFormData } from '../types';
 import { createProduct, updateProduct } from '../../../services/products.api';
+import { notifications } from '../../../services/notifications.service';
 
 export const useProductForm = () => {
   const [loading, setLoading] = useState(false);
@@ -12,6 +13,7 @@ export const useProductForm = () => {
 
     try {
       const productId = await createProduct(formData);
+      await notifications.showSuccess('¡Producto Creado!', `El producto "${formData.name}" ha sido creado exitosamente`);
       return productId;
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Error al crear el producto';
@@ -38,6 +40,7 @@ export const useProductForm = () => {
     try {
       await updateProduct(productId, formData, currentProduct);
       console.log('Update successful!');
+      await notifications.showSuccess('¡Producto Actualizado!', `El producto "${formData.name}" ha sido actualizado exitosamente`);
       return true;
     } catch (err) {
       console.error('Update error:', err);
