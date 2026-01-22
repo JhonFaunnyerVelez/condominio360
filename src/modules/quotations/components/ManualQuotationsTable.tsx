@@ -318,9 +318,6 @@ export default function ManualQuotationsTable({
           
           {/* User Filter */}
           <div className="relative">
-            <label className="text-sm font-medium text-gray-700 dark:text-gray-300 block mb-1">
-              Usuarios:
-            </label>
             <div className="relative">
               <button
                 onClick={() => setShowUserDropdown(!showUserDropdown)}
@@ -509,6 +506,9 @@ export default function ManualQuotationsTable({
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider min-w-[200px]">
                   Creado Por
                 </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider min-w-[200px]">
+                  Editado Por
+                </th>
                 <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                   Estado
                 </th>
@@ -612,6 +612,39 @@ export default function ManualQuotationsTable({
                         <div className="text-xs text-gray-600 dark:text-gray-400">
                           {quotation.createdByName || quotation.createdBy || 'N/A'}
                         </div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-2">
+                        {quotation.updatedBy ? (
+                          <>
+                            {quotation.createdByPhotoURL ? (
+                              <img
+                                src={quotation.createdByPhotoURL}
+                                alt={quotation.updatedByName || 'Usuario'}
+                                className="w-8 h-8 rounded-full object-cover"
+                              />
+                            ) : (
+                              <div className="w-8 h-8 rounded-full bg-orange-600 flex items-center justify-center">
+                                <span className="text-white font-medium text-xs">
+                                  {(() => {
+                                    const nameParts = (quotation.updatedByName || 'Usuario Desconocido').split(' ');
+                                    const firstInitial = nameParts[0]?.[0] || 'U';
+                                    const lastInitial = nameParts[1]?.[0] || 'U';
+                                    return `${firstInitial}${lastInitial}`.toUpperCase();
+                                  })()}
+                                </span>
+                              </div>
+                            )}
+                            <div className="text-xs text-gray-600 dark:text-gray-400">
+                              {quotation.updatedByName || quotation.updatedBy || 'N/A'}
+                            </div>
+                          </>
+                        ) : (
+                          <span className="text-xs text-gray-400 dark:text-gray-500">
+                            No editado
+                          </span>
+                        )}
                       </div>
                     </td>
                     <td className="px-6 py-4 text-center">

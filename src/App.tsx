@@ -9,6 +9,7 @@ import MainLayout from './components/layout/MainLayout';
 
 // Pages
 import LoginPage from './pages/LoginPage';
+import HomePage from './pages/HomePage';
 import DashboardPage from './pages/DashboardPage';
 import CotizacionesPage from './pages/CotizacionesPage';
 import CotizacionDetailPage from './pages/CotizacionDetailPage';
@@ -51,7 +52,7 @@ function App() {
 
         {/* Rutas protegidas */}
         <Route element={<ProtectedRoute><MainLayout /></ProtectedRoute>}>
-            <Route path="/" element={<DashboardPage />} />
+            <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/cotizaciones" element={<CotizacionesPage />} />
             <Route path="/cotizaciones/:id" element={<CotizacionDetailPage />} />
             <Route path="/cotizaciones-productos" element={<ProductQuotationsPage />} />
@@ -77,7 +78,14 @@ function App() {
             } />
         </Route>
 
-        {/* Redirigir cualquier ruta no encontrada al dashboard */}
+        {/* Rutas protegidas sin layout para redirección */}
+        <Route path="/" element={
+          <ProtectedRoute>
+            <HomePage />
+          </ProtectedRoute>
+        } />
+
+        {/* Redirigir cualquier ruta no encontrada a la página de inicio */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Router>

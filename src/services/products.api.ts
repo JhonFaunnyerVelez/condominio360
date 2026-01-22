@@ -16,6 +16,8 @@ import {
 import { db } from '../lib/firebase';
 import type { Product, ProductFormData, ProductImage } from '../modules/products/types';
 import { uploadProductImages, deleteProductImages, deleteProductImage, uploadTechnicalSheet, deleteTechnicalSheet } from './storage.api';
+import { logAction } from './logService';
+import { LogAction, LogEntity } from '../types/log';
 
 const PRODUCTS_COLLECTION = 'products';
 
@@ -52,6 +54,26 @@ export const createProduct = async (productData: ProductFormData): Promise<strin
     };
 
     await setDoc(productRef, newProduct);
+    
+    // Log de creación
+    if (productData.organizationId) {
+      await logAction(
+        LogAction.CREATE,
+        LogEntity.PRODUCTO,
+        `Producto creado: ${productData.name}`,
+        {
+          userId: productData.createdBy || null,
+          entityId: productId,
+          organizationId: productData.organizationId,
+          metadata: {
+            name: productData.name,
+            price: productData.price,
+            active: productData.active,
+          },
+        }
+      );
+    }
+    
     return productId;
   } catch (error) {
     console.error('Error creating product:', error);
@@ -156,24 +178,44 @@ export const updateProduct = async (
     };
 
     await updateDoc(productRef, updatedProduct);
+    
+    // Log de actualización
+    if (currentProduct.organizationId) {
+      await logAction(
+        LogAction.UPDATE,
+        LogEntity.PRODUCTO,
+        `Producto actualizado: ${productData.name}`,
+        {
+          userId: currentProduct.createdBy || null,
+          entityId: productId,
+          organizationId: currentProduct.organizationId,
+          metadata: {
+            name: productData.name,
+            price: productData.price,
+            active: productData.active,
+          },
+        }
+      );
+    }
   } catch (error) {
     console.error('Error updating product:', error);
     throw error;
   }
 };
 
-export const deleteProduct = async (productId: string): Promise<void> => {
+export const deleteProduct = async (productId: string, userId?: string): Promise<void> => {
   try {
-    // First, get the product to delete its images
+    // First, get the product to delete its images and for logging
     const productDoc = await getDoc(doc(db, 'products', productId));
     
+    let productData: Product | null = null;
     if (productDoc.exists()) {
-      const product = productDoc.data() as Product;
+      productData = productDoc.data() as Product;
       
       // Delete all product images if they exist
-      if (product.images && product.images.length > 0) {
+      if (productData.images && productData.images.length > 0) {
         try {
-          const imagePaths = product.images.map(img => img.path);
+          const imagePaths = productData.images.map(img => img.path);
           await deleteProductImages(imagePaths);
         } catch (error) {
           console.error('Error deleting product images:', error);
@@ -183,6 +225,24 @@ export const deleteProduct = async (productId: string): Promise<void> => {
 
     // Delete the product document
     await deleteDoc(doc(db, 'products', productId));
+    
+    // Log de eliminación
+    if (productData && productData.organizationId) {
+      await logAction(
+        LogAction.DELETE,
+        LogEntity.PRODUCTO,
+        `Producto eliminado: ${productData.name}`,
+        {
+          userId: userId || productData.createdBy || null,
+          entityId: productId,
+          organizationId: productData.organizationId,
+          metadata: {
+            name: productData.name,
+            price: productData.price,
+          },
+        }
+      );
+    }
   } catch (error) {
     console.error('Error deleting product:', error);
     throw error;

@@ -1,5 +1,5 @@
 // src/pages/CotizacionesPage.tsx
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   FileText,
@@ -20,6 +20,12 @@ import {
   Clock,
   Edit,
   Plus,
+  ChevronsLeft,
+  ChevronsRight,
+  Award,
+  CheckCircle,
+  AlertCircle,
+  Calendar,
 } from 'lucide-react';
 import { getCotizaciones, deleteCotizacion, subscribeCotizaciones } from '../services/cotizacionesService';
 import type { Cotizacion } from '../types/cotizacion';
@@ -29,7 +35,8 @@ import {
   createManualQuotation, 
   updateManualQuotation, 
   deleteManualQuotation,
-  terminateManualQuotation
+  terminateManualQuotation,
+  getManualQuotations
 } from '../services/manualQuotations.api';
 import { useAuth } from '../contexts/AuthContext';
 import ManualQuotationsTable from '../modules/quotations/components/ManualQuotationsTable';
@@ -43,7 +50,8 @@ import {
   subscribeToProductQuotations,
   createProductQuotation, 
   updateProductQuotation, 
-  deleteProductQuotation 
+  deleteProductQuotation,
+  getProductQuotations
 } from '../services/productQuotations.api';
 import { notifications } from '../services/notifications.service';
 
@@ -56,7 +64,7 @@ export default function CotizacionesPage() {
   const [error, setError] = useState<string | null>(null);
   
   // Main tabs: web vs manual vs products
-  const [mainTab, setMainTab] = useState<'web' | 'manual' | 'products'>('web');
+  const [mainTab, setMainTab] = useState<'web' | 'manual' | 'products'>('manual');
   
   // Manual quotations modal
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -72,6 +80,39 @@ export default function CotizacionesPage() {
   const [viewingProductQuotation, setViewingProductQuotation] = useState<ProductQuotation | null>(null);
   const [isProductViewModalOpen, setIsProductViewModalOpen] = useState(false);
   
+  // Estados para paginación y filtros de cotizaciones manuales
+  const [manualCurrentPage, setManualCurrentPage] = useState(1);
+  const [manualItemsPerPage, setManualItemsPerPage] = useState(10);
+  const [manualTotal, setManualTotal] = useState(0);
+  const [manualHasMore, setManualHasMore] = useState(false);
+  const [manualLoading, setManualLoading] = useState(false);
+  
+  // Estados para paginación y filtros de cotizaciones de productos
+  const [productCurrentPage, setProductCurrentPage] = useState(1);
+  const [productItemsPerPage, setProductItemsPerPage] = useState(10);
+  const [productTotal, setProductTotal] = useState(0);
+  const [productHasMore, setProductHasMore] = useState(false);
+  const [productLoading, setProductLoading] = useState(false);
+  
+  // Filter state for product quotations
+  const [productFilter, setProductFilter] = useState<'all' | 'sin_terminar' | 'finalizada'>('all');
+  const [productSearchTerm, setProductSearchTerm] = useState('');
+  const [productSelectedUsers, setProductSelectedUsers] = useState<string[]>([]);
+  const [productFilterTipoSistema, setProductFilterTipoSistema] = useState<string>('todos');
+  const [productFilterFechaDesde, setProductFilterFechaDesde] = useState('');
+  const [productFilterFechaHasta, setProductFilterFechaHasta] = useState('');
+  const [showProductFilters, setShowProductFilters] = useState(false);
+  const [showProductUserDropdown, setShowProductUserDropdown] = useState(false);
+  
+  // Pagination state for manual quotations
+  const [manualFilter, setManualFilter] = useState<'all' | 'sin_terminar' | 'finalizada' | 'aprobada'>('all');
+  const [manualSearchTerm, setManualSearchTerm] = useState('');
+  const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
+  const [manualFilterTipoSistema, setManualFilterTipoSistema] = useState<string>('todos');
+  const [manualFilterFechaDesde, setManualFilterFechaDesde] = useState('');
+  const [manualFilterFechaHasta, setManualFilterFechaHasta] = useState('');
+  const [showManualFilters, setShowManualFilters] = useState(false);
+  const [showUserDropdown, setShowUserDropdown] = useState(false);
   // Tabs for web quotations
   const [activeTab, setActiveTab] = useState<'todas' | 'pendiente' | 'en_revision' | 'terminado'>('todas');
   
@@ -81,7 +122,6 @@ export default function CotizacionesPage() {
   const [filterFechaDesde, setFilterFechaDesde] = useState('');
   const [filterFechaHasta, setFilterFechaHasta] = useState('');
   const [showFilters, setShowFilters] = useState(false);
-  
   // Paginación
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
@@ -124,7 +164,7 @@ export default function CotizacionesPage() {
     if (quotationId || editingQuotation?.id) {
       const idToUpdate = quotationId || editingQuotation!.id!;
       console.log('🔍 Actualizando cotización con ID:', idToUpdate);
-      await updateManualQuotation(idToUpdate, formData, userName, userPhotoURL);
+      await updateManualQuotation(idToUpdate, formData, user?.uid || '', userName, userPhotoURL);
       await notifications.showSuccess('¡Cotización Actualizada!', `La cotización manual de "${formData.clientName}" ha sido actualizada exitosamente`);
       return idToUpdate;
     } else {
@@ -141,12 +181,21 @@ export default function CotizacionesPage() {
   };
 
   const handleDeleteManualQuotation = async (quotationId: string) => {
-    await deleteManualQuotation(quotationId, user?.uid || '', user?.role);
+    await deleteManualQuotation(
+      quotationId, 
+      user?.uid || '', 
+      userProfile?.displayName || user.email || '',
+      user?.role
+    );
   };
 
   const handleTerminateQuotation = async (quotationId: string) => {
     try {
-      await terminateManualQuotation(quotationId);
+      await terminateManualQuotation(
+        quotationId,
+        user?.uid,
+        userProfile?.displayName || user.email || ''
+      );
     } catch (error) {
       console.error('Error al devolver cotización a sin terminar:', error);
     }
@@ -238,9 +287,12 @@ export default function CotizacionesPage() {
       if (quotationId || editingProductQuotation?.id) {
         const idToUpdate = quotationId || editingProductQuotation!.id!;
         console.log('🔍 Actualizando cotización de productos con ID:', idToUpdate);
+        console.log('🔍 Actualizando cotización de productos con ID:', idToUpdate);
+        console.log('👤 Usuario que edita:', user.uid, userProfile?.displayName);
         await updateProductQuotation(
           idToUpdate,
           formData,
+          user.uid,
           userProfile?.displayName || user.email || '',
           userProfile?.photoURL
         );
@@ -280,7 +332,11 @@ export default function CotizacionesPage() {
 
     if (confirmed) {
       try {
-        await deleteProductQuotation(quotationId);
+        await deleteProductQuotation(
+          quotationId, 
+          user?.uid,
+          userProfile?.displayName || user.email || ''
+        );
         await notifications.showSuccess('¡Eliminada!', 'Cotización eliminada correctamente');
       } catch (error: any) {
         console.error('Error deleting quotation:', error);
@@ -448,10 +504,252 @@ export default function CotizacionesPage() {
     return sortedCotizaciones.filter(cot => cot.estado === estado).length;
   };
 
-  // Resetear a página 1 cuando cambian los filtros
+  // Funciones para filtros de productos
+  const getUniqueProductUsers = () => {
+    const userMap = new Map<string, { name: string }>();
+    
+    productQuotations.forEach(quotation => {
+      if (quotation.createdBy && !userMap.has(quotation.createdBy)) {
+        userMap.set(quotation.createdBy, {
+          name: quotation.createdByName || 'Usuario desconocido'
+        });
+      }
+    });
+    
+    return Array.from(userMap.entries()).map(([id, user]) => ({
+      id,
+      name: user.name
+    }));
+  };
+
+  const countProductByStatus = (status: string) => {
+    return productQuotations.filter(q => q.status === status).length;
+  };
+
+  const handleClearProductFilters = () => {
+    setProductSearchTerm('');
+    setProductSelectedUsers([]);
+    setProductFilterTipoSistema('todos');
+    setProductFilterFechaDesde('');
+    setProductFilterFechaHasta('');
+  };
+
+  // Filtrar cotizaciones de productos
+  const filteredProductQuotations = useMemo(() => {
+    return productQuotations.filter((quotation) => {
+      // Filter by status
+      if (productFilter !== 'all' && quotation.status !== productFilter) {
+        return false;
+      }
+
+      // Search filter
+      if (productSearchTerm) {
+        const search = productSearchTerm.toLowerCase();
+        const matchesSearch = 
+          quotation.clientName.toLowerCase().includes(search) ||
+          quotation.clientDocument?.toLowerCase().includes(search) ||
+          quotation.id?.toLowerCase().includes(search) || '';
+        if (!matchesSearch) return false;
+      }
+
+      // User filter
+      if (productSelectedUsers.length > 0 && !productSelectedUsers.includes(quotation.createdBy || '')) {
+        return false;
+      }
+
+      // System type filter (products don't have systemType, so we skip this filter)
+      // if (productFilterTipoSistema !== 'todos' && quotation.systemType !== productFilterTipoSistema) {
+      //   return false;
+      // }
+
+      // Date filters
+      if (productFilterFechaDesde) {
+        const quotationDate = quotation.createdAt.toDate();
+        const fromDate = new Date(productFilterFechaDesde);
+        if (quotationDate < fromDate) return false;
+      }
+
+      if (productFilterFechaHasta) {
+        const quotationDate = quotation.createdAt.toDate();
+        const toDate = new Date(productFilterFechaHasta);
+        toDate.setHours(23, 59, 59, 999);
+        if (quotationDate > toDate) return false;
+      }
+
+      return true;
+    });
+  }, [productQuotations, productFilter, productSearchTerm, productSelectedUsers, productFilterTipoSistema, productFilterFechaDesde, productFilterFechaHasta]);
+
+  // Paginación para cotizaciones de productos
+  const productTotalItems = filteredProductQuotations.length;
+  const productTotalPages = Math.ceil(productTotalItems / productItemsPerPage);
+  const productStartIndex = (productCurrentPage - 1) * productItemsPerPage;
+  const productEndIndex = productStartIndex + productItemsPerPage;
+  const currentProductQuotations = filteredProductQuotations.slice(productStartIndex, productEndIndex);
+
+  // Resetear página cuando cambian los filtros de productos
   useEffect(() => {
-    setCurrentPage(1);
-  }, [activeTab, searchTerm, filterTipoSistema, filterFechaDesde, filterFechaHasta]);
+    setProductCurrentPage(1);
+  }, [productFilter, productSearchTerm, productSelectedUsers, productFilterTipoSistema, productFilterFechaDesde, productFilterFechaHasta]);
+  const getUniqueUsers = () => {
+    const userMap = new Map<string, { name: string }>();
+    
+    manualQuotations.forEach(quotation => {
+      if (quotation.createdBy && !userMap.has(quotation.createdBy)) {
+        userMap.set(quotation.createdBy, {
+          name: quotation.createdByName || 'Usuario desconocido'
+        });
+      }
+    });
+    
+    return Array.from(userMap.entries()).map(([id, user]) => ({
+      id,
+      name: user.name
+    }));
+  };
+
+  const countByStatus = (status: string) => {
+    return manualQuotations.filter(q => q.status === status).length;
+  };
+
+  const handleClearManualFilters = () => {
+    setManualSearchTerm('');
+    setSelectedUsers([]);
+    setManualFilterTipoSistema('todos');
+    setManualFilterFechaDesde('');
+    setManualFilterFechaHasta('');
+  };
+
+  // Filtrar cotizaciones manuales
+  const filteredManualQuotations = useMemo(() => {
+    return manualQuotations.filter((quotation) => {
+      // Filter by status
+      if (manualFilter !== 'all' && quotation.status !== manualFilter) {
+        return false;
+      }
+
+      // Search filter
+      if (manualSearchTerm) {
+        const search = manualSearchTerm.toLowerCase();
+        const matchesSearch = 
+          quotation.clientName.toLowerCase().includes(search) ||
+          quotation.clientDocument?.toLowerCase().includes(search) ||
+          quotation.id?.toLowerCase().includes(search) || '';
+        if (!matchesSearch) return false;
+      }
+
+      // User filter
+      if (selectedUsers.length > 0 && !selectedUsers.includes(quotation.createdBy || '')) {
+        return false;
+      }
+
+      // System type filter
+      if (manualFilterTipoSistema !== 'todos' && quotation.systemType !== manualFilterTipoSistema) {
+        return false;
+      }
+
+      // Date filters
+      if (manualFilterFechaDesde) {
+        const quotationDate = quotation.createdAt.toDate();
+        const fromDate = new Date(manualFilterFechaDesde);
+        if (quotationDate < fromDate) return false;
+      }
+
+      if (manualFilterFechaHasta) {
+        const quotationDate = quotation.createdAt.toDate();
+        const toDate = new Date(manualFilterFechaHasta);
+        toDate.setHours(23, 59, 59, 999);
+        if (quotationDate > toDate) return false;
+      }
+
+      return true;
+    });
+  });
+
+  // Función para cargar cotizaciones manuales con filtros y paginación desde BD
+  const loadManualQuotations = useCallback(async () => {
+    if (!user?.organizationId) return;
+    
+    try {
+      setManualLoading(true);
+      
+      const options = {
+        page: manualCurrentPage,
+        limit: manualItemsPerPage,
+        status: manualFilter !== 'all' ? manualFilter : undefined,
+        search: manualSearchTerm || undefined,
+        startDate: manualFilterFechaDesde ? new Date(manualFilterFechaDesde) : undefined,
+        endDate: manualFilterFechaHasta ? new Date(manualFilterFechaHasta) : undefined
+      };
+      
+      const result = await getManualQuotations(user.organizationId, options);
+      setManualQuotations(result.quotations);
+      setManualTotal(result.total);
+      setManualHasMore(result.hasMore);
+    } catch (error) {
+      console.error('Error al cargar cotizaciones manuales:', error);
+    } finally {
+      setManualLoading(false);
+    }
+  }, [user?.organizationId, manualCurrentPage, manualItemsPerPage, manualFilter, manualSearchTerm, manualFilterFechaDesde, manualFilterFechaHasta]);
+  
+  // Función para cargar cotizaciones de productos con filtros y paginación desde BD
+  const loadProductQuotations = useCallback(async () => {
+    if (!user?.organizationId) return;
+    
+    try {
+      setProductLoading(true);
+      
+      const options = {
+        page: productCurrentPage,
+        limit: productItemsPerPage,
+        status: productFilter !== 'all' ? productFilter : undefined,
+        search: productSearchTerm || undefined,
+        startDate: productFilterFechaDesde ? new Date(productFilterFechaDesde) : undefined,
+        endDate: productFilterFechaHasta ? new Date(productFilterFechaHasta) : undefined
+      };
+      
+      const result = await getProductQuotations(user.organizationId, options);
+      setProductQuotations(result.quotations);
+      setProductTotal(result.total);
+      setProductHasMore(result.hasMore);
+    } catch (error) {
+      console.error('Error al cargar cotizaciones de productos:', error);
+    } finally {
+      setProductLoading(false);
+    }
+  }, [user?.organizationId, productCurrentPage, productItemsPerPage, productFilter, productSearchTerm, productFilterFechaDesde, productFilterFechaHasta]);
+
+  // Paginación para cotizaciones manuales
+  const manualTotalItems = filteredManualQuotations.length;
+  const manualTotalPages = Math.ceil(manualTotalItems / manualItemsPerPage);
+  const manualStartIndex = (manualCurrentPage - 1) * manualItemsPerPage;
+  const manualEndIndex = manualStartIndex + manualItemsPerPage;
+  const currentManualQuotations = filteredManualQuotations.slice(manualStartIndex, manualEndIndex);
+
+  // Cargar cotizaciones manuales cuando cambian filtros o página
+  useEffect(() => {
+    if (mainTab === 'manual') {
+      loadManualQuotations();
+    }
+  }, [loadManualQuotations, mainTab]);
+  
+  // Cargar cotizaciones de productos cuando cambian filtros o página
+  useEffect(() => {
+    if (mainTab === 'products') {
+      loadProductQuotations();
+    }
+  }, [loadProductQuotations, mainTab]);
+  
+  // Resetear página cuando cambian los filtros manuales
+  useEffect(() => {
+    setManualCurrentPage(1);
+  }, [manualFilter, manualSearchTerm, selectedUsers, manualFilterTipoSistema, manualFilterFechaDesde, manualFilterFechaHasta]);
+  
+  // Resetear página cuando cambian los filtros de productos
+  useEffect(() => {
+    setProductCurrentPage(1);
+  }, [productFilter, productSearchTerm, productSelectedUsers, productFilterTipoSistema, productFilterFechaDesde, productFilterFechaHasta]);
 
   const goToPage = (page: number) => {
     setCurrentPage(page);
@@ -480,39 +778,41 @@ export default function CotizacionesPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className={`rounded-xl shadow-lg p-6 ${
+      <div className={`rounded-lg shadow-sm border ${
         mainTab === 'web' 
-          ? 'bg-gradient-to-r from-blue-600 to-indigo-600 dark:from-blue-800 dark:to-indigo-800'
+          ? 'bg-gradient-to-r from-sky-400 to-sky-500 dark:from-sky-600 dark:to-sky-700 border-sky-200 dark:border-sky-600'
           : mainTab === 'manual'
-          ? 'bg-gradient-to-r from-green-600 to-emerald-600 dark:from-green-800 dark:to-emerald-800'
-          : 'bg-gradient-to-r from-purple-600 to-violet-600 dark:from-purple-800 dark:to-violet-800'
+          ? 'bg-gradient-to-r from-emerald-400 to-emerald-500 dark:from-emerald-600 dark:to-emerald-700 border-emerald-200 dark:border-emerald-600'
+          : 'bg-gradient-to-r from-violet-400 to-violet-500 dark:from-violet-600 dark:to-violet-700 border-violet-200 dark:border-violet-600'
       }`}>
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-white flex items-center gap-3">
-              <FileText className="w-9 h-9" />
-              {mainTab === 'web' 
-                ? 'Cotizaciones Web'
-                : mainTab === 'manual'
-                ? 'Cotizar Proyectos'
-                : 'Cotizar Productos'
-              }
-            </h1>
-            <p className={`mt-2 ${
-              mainTab === 'web' ? 'text-blue-100' : mainTab === 'manual' ? 'text-green-100' : 'text-purple-100'
-            }`}>
-              {mainTab === 'web' 
-                ? `${filteredCotizaciones.length} de ${cotizaciones.length} cotizaciones web`
-                : mainTab === 'manual'
-                ? 'Crear cotizaciones manuales de proyectos solares'
-                : 'Crear cotizaciones de productos con IVA'
-              }
-            </p>
+        <div className="flex items-center justify-between px-6 py-4">
+          <div className="flex items-center gap-4">
+            <div className={`p-2 rounded-lg bg-white/20 backdrop-blur-sm`}>
+              <FileText className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold text-white">
+                {mainTab === 'web' 
+                  ? 'Cotizaciones Web'
+                  : mainTab === 'manual'
+                  ? 'Cotizar Proyectos'
+                  : 'Cotizar Productos'
+                }
+              </h1>
+              <p className={`text-sm mt-1 opacity-90`}>
+                {mainTab === 'web' 
+                  ? `${filteredCotizaciones.length} de ${cotizaciones.length} cotizaciones`
+                  : mainTab === 'manual'
+                  ? 'Crea cotizaciones manuales de proyectos solares'
+                  : 'Crea cotizaciones de productos con IVA'
+                }
+              </p>
+            </div>
           </div>
           {mainTab === 'web' && (
             <button
               onClick={loadCotizaciones}
-              className="flex items-center gap-2 px-4 py-2 bg-white/20 hover:bg-white/30 text-white rounded-lg transition-colors backdrop-blur-sm"
+              className="flex items-center gap-2 px-3 py-2 bg-white/20 hover:bg-white/30 text-white rounded-lg transition-colors backdrop-blur-sm text-sm"
             >
               <RefreshCw className="w-4 h-4" />
               Actualizar
@@ -522,64 +822,55 @@ export default function CotizacionesPage() {
       </div>
 
       {/* Main Tabs: Web vs Manual */}
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-md border border-gray-200 dark:border-gray-700 overflow-hidden">
-        <div className="flex border-b border-gray-200 dark:border-gray-700">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+        <div className="flex">
           <button
-            onClick={() => setMainTab('web')}
-            className={`flex-1 px-6 py-4 text-sm font-medium transition-colors relative ${
-              mainTab === 'web'
-                ? 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20'
-                : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-gray-700'
+            onClick={() => setMainTab('manual')}
+            className={`flex-1 px-4 py-3 text-sm font-medium transition-all duration-200 border-0 outline-none focus:outline-none focus:ring-0 ${
+              mainTab === 'manual'
+                ? 'text-white bg-emerald-500 shadow-sm transform scale-[1.02]'
+                : 'text-gray-600 dark:text-gray-400 hover:bg-emerald-50 hover:text-emerald-700'
             }`}
           >
             <div className="flex items-center justify-center gap-2">
-              <FileText className="w-5 h-5" />
-              <span>Cotizaciones Web</span>
-              <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+              <Edit className="w-4 h-4" />
+              <span>Proyectos</span>
+            </div>
+          </button>
+          
+          <button
+            onClick={() => setMainTab('products')}
+            className={`flex-1 px-4 py-3 text-sm font-medium transition-all duration-200 border-0 outline-none focus:outline-none focus:ring-0 ${
+              mainTab === 'products'
+                ? 'text-white bg-violet-500 shadow-sm transform scale-[1.02]'
+                : 'text-gray-600 dark:text-gray-400 hover:bg-violet-50 hover:text-violet-700'
+            }`}
+          >
+            <div className="flex items-center justify-center gap-2">
+              <FileText className="w-4 h-4" />
+              <span>Productos</span>
+            </div>
+          </button>
+          
+          <button
+            onClick={() => setMainTab('web')}
+            className={`flex-1 px-4 py-3 text-sm font-medium transition-all duration-200 border-0 outline-none focus:outline-none focus:ring-0 ${
+              mainTab === 'web'
+                ? 'text-white bg-sky-500 shadow-sm transform scale-[1.02]'
+                : 'text-gray-600 dark:text-gray-400 hover:bg-sky-50 hover:text-sky-700'
+            }`}
+          >
+            <div className="flex items-center justify-center gap-2">
+              <FileText className="w-4 h-4" />
+              <span>Web</span>
+              <span className={`px-2 py-0.5 rounded-full text-xs font-semibold transition-colors ${
                 mainTab === 'web'
-                  ? 'bg-blue-600 text-white'
+                  ? 'bg-white/20 text-white'
                   : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
               }`}>
                 {cotizaciones.length}
               </span>
             </div>
-            {mainTab === 'web' && (
-              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 dark:bg-blue-400"></div>
-            )}
-          </button>
-          
-          <button
-            onClick={() => setMainTab('manual')}
-            className={`flex-1 px-6 py-4 text-sm font-medium transition-colors relative ${
-              mainTab === 'manual'
-                ? 'text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-900/20'
-                : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-gray-700'
-            }`}
-          >
-            <div className="flex items-center justify-center gap-2">
-              <Edit className="w-5 h-5" />
-              <span>Cotizar Proyectos</span>
-            </div>
-            {mainTab === 'manual' && (
-              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-green-600 dark:bg-green-400"></div>
-            )}
-          </button>
-          
-          <button
-            onClick={() => setMainTab('products')}
-            className={`flex-1 px-6 py-4 text-sm font-medium transition-colors relative ${
-              mainTab === 'products'
-                ? 'text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-900/20'
-                : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-gray-700'
-            }`}
-          >
-            <div className="flex items-center justify-center gap-2">
-              <FileText className="w-5 h-5" />
-              <span>Cotizar Productos</span>
-            </div>
-            {mainTab === 'products' && (
-              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-purple-600 dark:bg-purple-400"></div>
-            )}
           </button>
         </div>
       </div>
@@ -588,24 +879,317 @@ export default function CotizacionesPage() {
       {mainTab === 'products' ? (
         <>
           {/* New Product Quotation Button */}
-          <div className="flex justify-end">
+          <div className="flex justify-end mb-4">
             <button
               onClick={handleNewProductQuotation}
-              className="flex items-center gap-2 px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors font-semibold shadow-md"
+              className="flex items-center gap-2 px-4 py-2 bg-violet-600 text-white rounded-lg hover:bg-violet-700 transition-colors font-medium shadow-sm text-sm"
             >
-              <Plus className="w-5 h-5" />
-              Nueva Cotización de Productos
+              <Plus className="w-4 h-4" />
+              Nueva Cotización
             </button>
+          </div>
+
+          {/* Status Tabs */}
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+            <div className="flex">
+              <button
+                type="button"
+                onClick={() => setProductFilter('all')}
+                className={`flex-1 px-4 py-3 text-sm font-medium transition-colors relative border-0 outline-none focus:outline-none focus:ring-0 ${
+                  productFilter === 'all'
+                    ? 'text-violet-600 dark:text-violet-400 bg-violet-50 dark:bg-violet-900/20 border-b-2 border-violet-500 dark:border-violet-400'
+                    : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-gray-700'
+                }`}
+              >
+                Todas ({productQuotations.length})
+                {productFilter === 'all' && (
+                  <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-violet-600 dark:bg-violet-400"></div>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => setProductFilter('sin_terminar')}
+                className={`flex-1 px-4 py-3 text-sm font-medium transition-colors relative border-0 outline-none focus:outline-none focus:ring-0 ${
+                  productFilter === 'sin_terminar'
+                    ? 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border-b-2 border-amber-500 dark:border-amber-400'
+                    : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-gray-700'
+                }`}
+              >
+                Sin Terminar ({countProductByStatus('sin_terminar')})
+                {productFilter === 'sin_terminar' && (
+                  <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-amber-600 dark:bg-amber-400"></div>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => setProductFilter('finalizada')}
+                className={`flex-1 px-4 py-3 text-sm font-medium transition-colors relative border-0 outline-none focus:outline-none focus:ring-0 ${
+                  productFilter === 'finalizada'
+                    ? 'text-violet-600 dark:text-violet-400 bg-violet-50 dark:bg-violet-900/20 border-b-2 border-violet-500 dark:border-violet-400'
+                    : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-gray-700'
+                }`}
+              >
+                Finalizadas ({countProductByStatus('finalizada')})
+                {productFilter === 'finalizada' && (
+                  <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-violet-600 dark:bg-violet-400"></div>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* Search and Filter Bar */}
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-4 space-y-4">
+            {/* Search and Filter Row */}
+            <div className="flex flex-col md:flex-row gap-4">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <input
+                  type="text"
+                  placeholder="Buscar por cédula, ID de cotización o nombre del cliente..."
+                  value={productSearchTerm}
+                  onChange={(e) => setProductSearchTerm(e.target.value)}
+                  className="w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-violet-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                />
+              </div>
+              
+              {/* User Filter */}
+              <div className="relative">
+                <div className="relative">
+                  <button
+                    onClick={() => setShowProductUserDropdown(!showProductUserDropdown)}
+                    className="px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-violet-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm min-w-[200px] text-left flex items-center justify-between"
+                  >
+                    <span>
+                      {productSelectedUsers.length === 0 
+                        ? 'Seleccionar usuarios' 
+                        : `${productSelectedUsers.length} usuario${productSelectedUsers.length === 1 ? '' : 's'} seleccionado${productSelectedUsers.length === 1 ? '' : 's'}`
+                      }
+                    </span>
+                    <Filter className="w-4 h-4 ml-2" />
+                  </button>
+                  
+                  {/* Dropdown */}
+                  {showProductUserDropdown && (
+                    <div className="absolute top-full left-0 mt-1 w-64 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg shadow-lg z-10 max-h-60 overflow-y-auto">
+                      <div className="p-3">
+                        <div className="mb-2 pb-2 border-b border-gray-200 dark:border-gray-700">
+                          <label className="flex items-center gap-2 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={productSelectedUsers.length === 0}
+                              onChange={(e) => {
+                                if (e.target.checked) {
+                                  setProductSelectedUsers([]);
+                                }
+                              }}
+                              className="rounded border-gray-300 text-violet-600 focus:ring-violet-500"
+                            />
+                            <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                              Todos los usuarios
+                            </span>
+                          </label>
+                        </div>
+                        
+                        {getUniqueProductUsers().map((user) => (
+                          <label key={user.id} className="flex items-center gap-2 cursor-pointer py-1 hover:bg-gray-50 dark:hover:bg-gray-700 px-1 rounded">
+                            <input
+                              type="checkbox"
+                              checked={productSelectedUsers.includes(user.id)}
+                              onChange={(e) => {
+                                if (e.target.checked) {
+                                  setProductSelectedUsers([...productSelectedUsers, user.id]);
+                                } else {
+                                  setProductSelectedUsers(productSelectedUsers.filter(id => id !== user.id));
+                                }
+                              }}
+                              className="rounded border-gray-300 text-violet-600 focus:ring-violet-500"
+                            />
+                            <span className="text-sm text-gray-700 dark:text-gray-300">
+                              {user.name}
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+              
+              {/* Filters Button */}
+              <button
+                onClick={() => setShowProductFilters(!showProductFilters)}
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-lg border transition-colors ${
+                  showProductFilters || (productFilterFechaDesde || productFilterFechaHasta)
+                    ? 'bg-violet-50 dark:bg-violet-900/30 border-violet-500 text-violet-700 dark:text-violet-300'
+                    : 'bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600'
+                }`}
+              >
+                <Filter className="w-5 h-5" />
+                Filtros
+                {(productFilterFechaDesde || productFilterFechaHasta) && (
+                  <span className="ml-1 px-2 py-0.5 bg-violet-600 text-white text-xs rounded-full">
+                    {[productFilterFechaDesde, productFilterFechaHasta].filter(Boolean).length}
+                  </span>
+                )}
+              </button>
+              
+              {/* Clear Filters */}
+              {(productSearchTerm || productSelectedUsers.length > 0 || productFilterFechaDesde || productFilterFechaHasta) && (
+                <button
+                  onClick={handleClearProductFilters}
+                  className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
+                >
+                  Limpiar todo
+                </button>
+              )}
+            </div>
+            
+            {/* Advanced Filters */}
+            {showProductFilters && (
+              <div className="pt-4 border-t border-gray-200 dark:border-gray-700 space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                      Fecha Desde
+                    </label>
+                    <input
+                      type="date"
+                      value={productFilterFechaDesde}
+                      onChange={(e) => setProductFilterFechaDesde(e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-violet-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                      Fecha Hasta
+                    </label>
+                    <input
+                      type="date"
+                      value={productFilterFechaHasta}
+                      onChange={(e) => setProductFilterFechaHasta(e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-violet-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Product Quotations Table */}
           <ProductQuotationsTable
-            quotations={productQuotations}
+            quotations={currentProductQuotations}
             loading={loadingProducts}
             onEdit={handleEditProductQuotation}
             onView={handleViewProductQuotation}
             onDeleteRequest={handleDeleteProductQuotationRequest}
           />
+
+          {/* Pagination */}
+          {productTotalItems > 0 && (
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-4">
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                {/* Items per page */}
+                <div className="flex items-center gap-2">
+                  <select
+                    value={productItemsPerPage}
+                    onChange={(e) => {
+                      setProductItemsPerPage(Number(e.target.value));
+                      setProductCurrentPage(1);
+                    }}
+                    className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-violet-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm"
+                  >
+                    <option value={5}>5</option>
+                    <option value={10}>10</option>
+                    <option value={25}>25</option>
+                    <option value={50}>50</option>
+                    <option value={100}>100</option>
+                  </select>
+                  <span className="text-sm text-gray-700 dark:text-gray-300">registros por página</span>
+                </div>
+                
+                {/* Page info */}
+                <div className="text-sm text-gray-700 dark:text-gray-300">
+                  Mostrando <span className="font-semibold">{productStartIndex + 1}</span> a{' '}
+                  <span className="font-semibold">{Math.min(productEndIndex, productTotalItems)}</span> de{' '}
+                  <span className="font-semibold">{productTotalItems}</span> registros totales
+                </div>
+                
+                {/* Page navigation */}
+                <div className="flex items-center gap-2">
+                  {/* First page */}
+                  <button
+                    onClick={() => setProductCurrentPage(1)}
+                    disabled={productCurrentPage === 1}
+                    className="p-2 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    title="Primera página"
+                  >
+                    <ChevronsLeft className="w-4 h-4 text-gray-700 dark:text-gray-300" />
+                  </button>
+                  
+                  {/* Previous page */}
+                  <button
+                    onClick={() => setProductCurrentPage(productCurrentPage - 1)}
+                    disabled={productCurrentPage === 1}
+                    className="p-2 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    title="Página anterior"
+                  >
+                    <ChevronLeft className="w-4 h-4 text-gray-700 dark:text-gray-300" />
+                  </button>
+                  
+                  {/* Page numbers */}
+                  <div className="flex items-center gap-1">
+                    {Array.from({ length: Math.min(5, productTotalPages) }, (_, i) => {
+                      let pageNum;
+                      if (productTotalPages <= 5) {
+                        pageNum = i + 1;
+                      } else if (productCurrentPage <= 3) {
+                        pageNum = i + 1;
+                      } else if (productCurrentPage >= productTotalPages - 2) {
+                        pageNum = productTotalPages - 4 + i;
+                      } else {
+                        pageNum = productCurrentPage - 2 + i;
+                      }
+                      
+                      return (
+                        <button
+                          key={pageNum}
+                          onClick={() => setProductCurrentPage(pageNum)}
+                          className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                            productCurrentPage === pageNum
+                              ? 'bg-violet-600 text-white'
+                              : 'border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
+                          }`}
+                        >
+                          {pageNum}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  
+                  {/* Next page */}
+                  <button
+                    onClick={() => setProductCurrentPage(productCurrentPage + 1)}
+                    disabled={productCurrentPage === productTotalPages}
+                    className="p-2 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    title="Página siguiente"
+                  >
+                    <ChevronRight className="w-4 h-4 text-gray-700 dark:text-gray-300" />
+                  </button>
+                  
+                  {/* Last page */}
+                  <button
+                    onClick={() => setProductCurrentPage(productTotalPages)}
+                    disabled={productCurrentPage === productTotalPages}
+                    className="p-2 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    title="Última página"
+                  >
+                    <ChevronsRight className="w-4 h-4 text-gray-700 dark:text-gray-300" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Product Quotation Modal */}
           <ProductQuotationModal
@@ -631,13 +1215,13 @@ export default function CotizacionesPage() {
       ) : mainTab === 'manual' ? (
         <>
           {/* New Quotation Button */}
-          <div className="flex justify-end">
+          <div className="flex justify-end mb-4">
             <button
               onClick={handleNewManualQuotation}
-              className="flex items-center gap-2 px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-semibold shadow-md"
+              className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors font-medium shadow-sm text-sm"
             >
-              <Plus className="w-5 h-5" />
-              Nueva Cotización Manual
+              <Plus className="w-4 h-4" />
+              Nueva Cotización
             </button>
           </div>
 
@@ -664,98 +1248,86 @@ export default function CotizacionesPage() {
       ) : (
         <>
       {/* Tabs */}
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-md border border-gray-200 dark:border-gray-700 overflow-hidden">
-        <div className="flex flex-wrap border-b border-gray-200 dark:border-gray-700">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+        <div className="flex flex-wrap">
           <button
             onClick={() => setActiveTab('todas')}
-            className={`flex-1 min-w-[120px] px-6 py-4 text-sm font-medium transition-colors relative ${
+            className={`flex-1 min-w-[100px] px-4 py-3 text-sm font-medium transition-all duration-200 border-0 outline-none focus:outline-none focus:ring-0 ${
               activeTab === 'todas'
-                ? 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20'
-                : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-gray-700'
+                ? 'text-white bg-sky-500 shadow-sm transform scale-[1.02]'
+                : 'text-gray-600 dark:text-gray-400 hover:bg-sky-50 hover:text-sky-700'
             }`}
           >
             <div className="flex items-center justify-center gap-2">
               <span>Todas</span>
-              <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+              <span className={`px-2 py-0.5 rounded-full text-xs font-semibold transition-colors ${
                 activeTab === 'todas'
-                  ? 'bg-blue-600 text-white'
+                  ? 'bg-white/20 text-white'
                   : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
               }`}>
                 {cotizaciones.length}
               </span>
             </div>
-            {activeTab === 'todas' && (
-              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 dark:bg-blue-400"></div>
-            )}
           </button>
           
           <button
             onClick={() => setActiveTab('pendiente')}
-            className={`flex-1 min-w-[120px] px-6 py-4 text-sm font-medium transition-colors relative ${
+            className={`flex-1 min-w-[100px] px-4 py-3 text-sm font-medium transition-all duration-200 border-0 outline-none focus:outline-none focus:ring-0 ${
               activeTab === 'pendiente'
-                ? 'text-yellow-600 dark:text-yellow-400 bg-yellow-50 dark:bg-yellow-900/20'
-                : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-gray-700'
+                ? 'text-white bg-amber-500 shadow-sm transform scale-[1.02]'
+                : 'text-gray-600 dark:text-gray-400 hover:bg-amber-50 hover:text-amber-700'
             }`}
           >
             <div className="flex items-center justify-center gap-2">
               <span>Pendientes</span>
-              <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+              <span className={`px-2 py-0.5 rounded-full text-xs font-semibold transition-colors ${
                 activeTab === 'pendiente'
-                  ? 'bg-yellow-600 text-white'
+                  ? 'bg-white/20 text-white'
                   : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
               }`}>
                 {contarPorEstado('pendiente')}
               </span>
             </div>
-            {activeTab === 'pendiente' && (
-              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-yellow-600 dark:bg-yellow-400"></div>
-            )}
           </button>
           
           <button
             onClick={() => setActiveTab('en_revision')}
-            className={`flex-1 min-w-[120px] px-6 py-4 text-sm font-medium transition-colors relative ${
+            className={`flex-1 min-w-[100px] px-4 py-3 text-sm font-medium transition-all duration-200 border-0 outline-none focus:outline-none focus:ring-0 ${
               activeTab === 'en_revision'
-                ? 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20'
-                : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-gray-700'
+                ? 'text-white bg-sky-500 shadow-sm transform scale-[1.02]'
+                : 'text-gray-600 dark:text-gray-400 hover:bg-sky-50 hover:text-sky-700'
             }`}
           >
             <div className="flex items-center justify-center gap-2">
-              <span>En Revisión</span>
-              <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+              <span>Revisión</span>
+              <span className={`px-2 py-0.5 rounded-full text-xs font-semibold transition-colors ${
                 activeTab === 'en_revision'
-                  ? 'bg-blue-600 text-white'
+                  ? 'bg-white/20 text-white'
                   : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
               }`}>
                 {contarPorEstado('en_revision')}
               </span>
             </div>
-            {activeTab === 'en_revision' && (
-              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 dark:bg-blue-400"></div>
-            )}
           </button>
           
           <button
             onClick={() => setActiveTab('terminado')}
-            className={`flex-1 min-w-[120px] px-6 py-4 text-sm font-medium transition-colors relative ${
+            className={`flex-1 min-w-[100px] px-4 py-3 text-sm font-medium transition-all duration-200 border-0 outline-none focus:outline-none focus:ring-0 ${
               activeTab === 'terminado'
-                ? 'text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-900/20'
-                : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-gray-700'
+                ? 'text-white bg-emerald-500 shadow-sm transform scale-[1.02]'
+                : 'text-gray-600 dark:text-gray-400 hover:bg-emerald-50 hover:text-emerald-700'
             }`}
           >
             <div className="flex items-center justify-center gap-2">
               <span>Terminadas</span>
-              <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+              <span className={`px-2 py-0.5 rounded-full text-xs font-semibold transition-colors ${
                 activeTab === 'terminado'
-                  ? 'bg-green-600 text-white'
+                  ? 'bg-white/20 text-white'
                   : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
               }`}>
                 {contarPorEstado('terminado')}
               </span>
             </div>
-            {activeTab === 'terminado' && (
-              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-green-600 dark:bg-green-400"></div>
-            )}
           </button>
         </div>
       </div>

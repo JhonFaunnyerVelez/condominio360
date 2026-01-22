@@ -115,7 +115,7 @@ export default function Users() {
     }
 
     try {
-      await deleteUser(user.id);
+      await deleteUser(user.id, currentUser?.uid);
       await loadUsers();
 
       // Show success notification

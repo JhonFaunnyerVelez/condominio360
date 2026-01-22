@@ -36,6 +36,8 @@ export interface ManualQuotation {
   createdByPhotoURL?: string;
   createdAt: Timestamp;
   updatedAt: Timestamp;
+  updatedBy?: string;
+  updatedByName?: string;
   organizationId?: string;
   // Cost breakdown
   tramite?: number;
@@ -69,6 +71,10 @@ export interface ManualQuotationFormData {
   items: ManualQuotationItem[];
   status: ManualQuotationStatus;
   notes?: string;
+  createdBy?: string;
+  createdByName?: string;
+  updatedBy?: string;
+  updatedByName?: string;
   tramite?: number;
   logistica?: number;
   manoDeObra?: number;

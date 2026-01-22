@@ -14,6 +14,8 @@ import {
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import type { Branch, CreateBranchInput, UpdateBranchInput } from '../types/branch';
+import { logAction } from './logService';
+import { LogAction, LogEntity } from '../types/log';
 
 const BRANCHES_COLLECTION = 'sucursales';
 
@@ -96,6 +98,23 @@ export async function createBranch(
       id: docRef.id,
     });
     
+    // Log de creación
+    await logAction(
+      LogAction.CREATE,
+      LogEntity.SUCURSAL,
+      `Sucursal creada: ${data.name} (${data.code})`,
+      {
+        userId: createdBy,
+        entityId: docRef.id,
+        organizationId,
+        metadata: {
+          name: data.name,
+          code: data.code,
+          city: data.city,
+        },
+      }
+    );
+    
     return docRef.id;
   } catch (error) {
     console.error('Error al crear sucursal:', error);
@@ -124,6 +143,23 @@ export async function updateBranch(
       updatedAt: Timestamp.now(),
       updatedBy,
     });
+    
+    // Log de actualización
+    const branchData = docSnap.data() as Branch;
+    await logAction(
+      LogAction.UPDATE,
+      LogEntity.SUCURSAL,
+      `Sucursal actualizada: ${data.name || branchData.name}`,
+      {
+        userId: updatedBy,
+        entityId: branchId,
+        organizationId: branchData.organizationId,
+        metadata: {
+          name: data.name || branchData.name,
+          code: data.code || branchData.code,
+        },
+      }
+    );
   } catch (error) {
     console.error('Error al actualizar sucursal:', error);
     throw error;
@@ -157,10 +193,35 @@ export async function activateBranch(branchId: string, updatedBy: string): Promi
 /**
  * Elimina una sucursal permanentemente
  */
-export async function deleteBranch(branchId: string): Promise<void> {
+export async function deleteBranch(branchId: string, deletedBy?: string): Promise<void> {
   try {
     const docRef = doc(db, BRANCHES_COLLECTION, branchId);
+    const docSnap = await getDoc(docRef);
+    
+    let branchData: Branch | null = null;
+    if (docSnap.exists()) {
+      branchData = docSnap.data() as Branch;
+    }
+    
     await deleteDoc(docRef);
+    
+    // Log de eliminación
+    if (branchData) {
+      await logAction(
+        LogAction.DELETE,
+        LogEntity.SUCURSAL,
+        `Sucursal eliminada: ${branchData.name} (${branchData.code})`,
+        {
+          userId: deletedBy || branchData.createdBy,
+          entityId: branchId,
+          organizationId: branchData.organizationId,
+          metadata: {
+            name: branchData.name,
+            code: branchData.code,
+          },
+        }
+      );
+    }
   } catch (error) {
     console.error('Error al eliminar sucursal:', error);
     throw error;

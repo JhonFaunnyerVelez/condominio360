@@ -182,6 +182,9 @@ export default function ProductQuotationsTable({
                   Creado Por
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  Editado Por
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                   Fecha
                 </th>
                 <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
@@ -246,6 +249,32 @@ export default function ProductQuotationsTable({
                         <span className="text-sm text-gray-900 dark:text-white">
                           {quotation.createdByName || 'Usuario'}
                         </span>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        {quotation.updatedBy ? (
+                          <>
+                            {quotation.createdByPhotoURL ? (
+                              <img
+                                src={quotation.createdByPhotoURL}
+                                alt={quotation.updatedByName || 'Usuario'}
+                                className="w-8 h-8 rounded-full object-cover"
+                              />
+                            ) : (
+                              <div className="w-8 h-8 rounded-full bg-orange-600 flex items-center justify-center text-white text-sm font-semibold">
+                                {quotation.updatedByName?.charAt(0).toUpperCase() || 'E'}
+                              </div>
+                            )}
+                            <span className="text-sm text-gray-900 dark:text-white">
+                              {quotation.updatedByName || 'Usuario'}
+                            </span>
+                          </>
+                        ) : (
+                          <span className="text-sm text-gray-400 dark:text-gray-500">
+                            No editado
+                          </span>
+                        )}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">

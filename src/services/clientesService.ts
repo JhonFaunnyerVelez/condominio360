@@ -14,6 +14,8 @@ import {
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import type { Cliente, CreateClienteInput, UpdateClienteInput } from '../types/cliente';
+import { logAction } from './logService';
+import { LogAction, LogEntity } from '../types/log';
 
 const CLIENTES_COLLECTION = 'clientes';
 
@@ -147,6 +149,23 @@ export async function crearCliente(
       id: clienteId,
     });
     
+    // Log de creación
+    await logAction(
+      LogAction.CREATE,
+      LogEntity.CLIENTE,
+      `Cliente creado: ${data.nombre} ${data.apellido}`,
+      {
+        userId: creadoPor,
+        entityId: clienteId,
+        organizationId,
+        metadata: {
+          nombre: `${data.nombre} ${data.apellido}`,
+          cedula: data.cedula,
+          celular: data.celular,
+        },
+      }
+    );
+    
     return clienteId;
   } catch (error) {
     console.error('Error al crear cliente:', error);
@@ -205,6 +224,23 @@ export async function actualizarCliente(
     if (data.estado !== undefined) updateData.estado = data.estado;
     
     await updateDoc(docRef, updateData);
+    
+    // Log de actualización
+    const clienteData = docSnap.data() as Cliente;
+    await logAction(
+      LogAction.UPDATE,
+      LogEntity.CLIENTE,
+      `Cliente actualizado: ${data.nombre || clienteData.nombre} ${data.apellido || clienteData.apellido}`,
+      {
+        userId: actualizadoPor,
+        entityId: clienteId,
+        organizationId: clienteData.organizationId,
+        metadata: {
+          nombre: `${data.nombre || clienteData.nombre} ${data.apellido || clienteData.apellido}`,
+          cedula: data.cedula || clienteData.cedula,
+        },
+      }
+    );
   } catch (error) {
     console.error('Error al actualizar cliente:', error);
     throw error;
@@ -214,10 +250,35 @@ export async function actualizarCliente(
 /**
  * Elimina un cliente permanentemente
  */
-export async function eliminarCliente(clienteId: string): Promise<void> {
+export async function eliminarCliente(clienteId: string, userId?: string): Promise<void> {
   try {
     const docRef = doc(db, CLIENTES_COLLECTION, clienteId);
+    const docSnap = await getDoc(docRef);
+    
+    let clienteData: Cliente | null = null;
+    if (docSnap.exists()) {
+      clienteData = docSnap.data() as Cliente;
+    }
+    
     await deleteDoc(docRef);
+    
+    // Log de eliminación
+    if (clienteData) {
+      await logAction(
+        LogAction.DELETE,
+        LogEntity.CLIENTE,
+        `Cliente eliminado: ${clienteData.nombre} ${clienteData.apellido}`,
+        {
+          userId: userId || clienteData.creadoPor,
+          entityId: clienteId,
+          organizationId: clienteData.organizationId,
+          metadata: {
+            nombre: `${clienteData.nombre} ${clienteData.apellido}`,
+            cedula: clienteData.cedula,
+          },
+        }
+      );
+    }
   } catch (error) {
     console.error('Error al eliminar cliente:', error);
     throw error;

@@ -8,12 +8,16 @@ import {
   query,
   where,
   orderBy,
+  limit,
+  startAfter,
   Timestamp,
   setDoc,
   onSnapshot
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import type { ProductQuotation, ProductQuotationFormData, ProductQuotationItem } from '../types/productQuotation';
+import { logAction } from './logService';
+import { LogAction, LogEntity } from '../types/log';
 
 const PRODUCT_QUOTATIONS_COLLECTION = 'productQuotations';
 
@@ -139,6 +143,29 @@ export const createProductQuotation = async (
     
     await setDoc(doc(db, PRODUCT_QUOTATIONS_COLLECTION, quotationId), quotation);
     
+    // Log de creación
+    if (organizationId) {
+      await logAction(
+        LogAction.CREATE,
+        LogEntity.COTIZACION_PRODUCTO,
+        `Cotización de productos creada: ${formData.clientName}`,
+        {
+          userId,
+          userEmail: userName,
+          entityId: quotationId,
+          organizationId,
+          metadata: {
+            quotationId: quotationId,
+            clientName: formData.clientName,
+            clientDocument: formData.clientDocument,
+            total,
+            status: formData.status,
+            itemsCount: formData.items.length,
+          },
+        }
+      );
+    }
+    
     return quotationId;
   } catch (error: any) {
     console.error('Error creating product quotation:', error);
@@ -149,10 +176,17 @@ export const createProductQuotation = async (
 export const updateProductQuotation = async (
   quotationId: string,
   formData: ProductQuotationFormData,
+  updatedBy: string,
   userName?: string,
   userPhotoURL?: string
 ): Promise<void> => {
   try {
+    console.log('🔧 updateProductQuotation llamado con:');
+    console.log('- quotationId:', quotationId);
+    console.log('- updatedBy:', updatedBy);
+    console.log('- userName:', userName);
+    console.log('- userPhotoURL:', userPhotoURL);
+    
     const quotationRef = doc(db, PRODUCT_QUOTATIONS_COLLECTION, quotationId);
     const quotationSnap = await getDoc(quotationRef);
     
@@ -194,37 +228,134 @@ export const updateProductQuotation = async (
       status: formData.status,
       notes: formData.notes || '',
       updatedAt: Timestamp.now(),
-      createdByName: userName || existingQuotation.createdByName || '',
+      updatedBy,
+      updatedByName: userName || existingQuotation.createdByName || existingQuotation.createdBy || '',
+      createdBy: existingQuotation.createdBy,
+      createdByName: existingQuotation.createdByName || existingQuotation.createdBy || '',
       createdByPhotoURL: userPhotoURL || existingQuotation.createdByPhotoURL || ''
     };
     
+    console.log('📝 Datos que se guardarán:');
+    console.log('- updatedBy:', updates.updatedBy);
+    console.log('- updatedByName:', updates.updatedByName);
+    console.log('- createdBy:', updates.createdBy);
+    console.log('- createdByName:', updates.createdByName);
+    
     await updateDoc(quotationRef, updates);
+    
+    // Log de actualización
+    if (existingQuotation.organizationId) {
+      await logAction(
+        LogAction.UPDATE,
+        LogEntity.COTIZACION_PRODUCTO,
+        `Cotización de productos actualizada: ${formData.clientName}`,
+        {
+          userId: existingQuotation.createdBy,
+          userEmail: userName,
+          entityId: quotationId,
+          organizationId: existingQuotation.organizationId,
+          metadata: {
+            quotationId: quotationId,
+            clientName: formData.clientName,
+            clientDocument: formData.clientDocument,
+            total,
+            status: formData.status,
+            itemsCount: formData.items.length,
+          },
+        }
+      );
+    }
   } catch (error) {
     console.error('Error updating product quotation:', error);
     throw new Error('Error al actualizar la cotización de productos');
   }
 };
 
-export const getProductQuotations = async (organizationId?: string): Promise<ProductQuotation[]> => {
+export const getProductQuotations = async (
+  organizationId: string,
+  options: {
+    page?: number;
+    limit?: number;
+    status?: string;
+    search?: string;
+    startDate?: Date;
+    endDate?: Date;
+  } = {}
+): Promise<{
+  quotations: ProductQuotation[];
+  total: number;
+  hasMore: boolean;
+}> => {
   try {
+    const { page = 1, limit = 20, status, search, startDate, endDate } = options;
+    
+    // Construir la consulta base
     let q = query(
       collection(db, PRODUCT_QUOTATIONS_COLLECTION),
+      where('organizationId', '==', organizationId),
       orderBy('createdAt', 'desc')
     );
-
-    if (organizationId) {
-      q = query(
-        collection(db, PRODUCT_QUOTATIONS_COLLECTION),
-        where('organizationId', '==', organizationId),
-        orderBy('createdAt', 'desc')
-      );
+    
+    // Agregar filtro de estado si se especifica
+    if (status && status !== 'todos') {
+      q = query(q, where('status', '==', status));
     }
-
+    
+    // Agregar filtro de búsqueda si se especifica
+    if (search) {
+      q = query(q, where('clientName', '>=', search));
+      q = query(q, where('clientName', '<=', search + '\uf8ff'));
+    }
+    
+    // Agregar filtro de fecha de inicio si se especifica
+    if (startDate) {
+      q = query(q, where('createdAt', '>=', Timestamp.fromDate(startDate)));
+    }
+    
+    // Agregar filtro de fecha de fin si se especifica
+    if (endDate) {
+      const endOfDay = new Date(endDate);
+      endOfDay.setHours(23, 59, 59, 999);
+      q = query(q, where('createdAt', '<=', Timestamp.fromDate(endOfDay)));
+    }
+    
+    // Primero obtener el total de documentos que coinciden
+    const countQuery = q;
+    const countSnapshot = await getDocs(countQuery);
+    const total = countSnapshot.docs.length;
+    
+    // Calcular offset para paginación
+    const offset = (page - 1) * limit;
+    
+    // Aplicar paginación (limit + startAfter para paginación real)
+    if (offset > 0) {
+      // Obtener el último documento de la página anterior para usar como referencia
+      const prevPageQuery = query(q, limit(offset));
+      const prevPageSnapshot = await getDocs(prevPageQuery);
+      if (prevPageSnapshot.docs.length > 0) {
+        const lastVisible = prevPageSnapshot.docs[prevPageSnapshot.docs.length - 1];
+        q = query(q, startAfter(lastVisible), limit(limit));
+      } else {
+        q = query(q, limit(limit));
+      }
+    } else {
+      q = query(q, limit(limit));
+    }
+    
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map(doc => ({
+    const quotations = querySnapshot.docs.map(doc => ({
       id: doc.id,
       ...doc.data()
     } as ProductQuotation));
+    
+    // Calcular si hay más páginas
+    const hasMore = (page * limit) < total;
+    
+    return {
+      quotations,
+      total,
+      hasMore
+    };
   } catch (error) {
     console.error('Error getting product quotations:', error);
     throw new Error('Error al obtener las cotizaciones de productos');
@@ -250,9 +381,43 @@ export const getProductQuotationById = async (id: string): Promise<ProductQuotat
   }
 };
 
-export const deleteProductQuotation = async (id: string): Promise<void> => {
+export const deleteProductQuotation = async (
+  id: string, 
+  userId?: string,
+  userName?: string
+): Promise<void> => {
   try {
-    await deleteDoc(doc(db, PRODUCT_QUOTATIONS_COLLECTION, id));
+    // Obtener la cotización antes de eliminarla para el log
+    const quotationRef = doc(db, PRODUCT_QUOTATIONS_COLLECTION, id);
+    const quotationSnap = await getDoc(quotationRef);
+    
+    let quotationData: ProductQuotation | null = null;
+    if (quotationSnap.exists()) {
+      quotationData = quotationSnap.data() as ProductQuotation;
+    }
+    
+    await deleteDoc(quotationRef);
+    
+    // Log de eliminación
+    if (quotationData && quotationData.organizationId) {
+      await logAction(
+        LogAction.DELETE,
+        LogEntity.COTIZACION_PRODUCTO,
+        `Cotización de productos eliminada: ${quotationData.clientName}`,
+        {
+          userId: userId || quotationData.createdBy,
+          userEmail: userName,
+          entityId: id,
+          organizationId: quotationData.organizationId,
+          metadata: {
+            quotationId: id,
+            clientName: quotationData.clientName,
+            ...(quotationData.clientDocument && { clientDocument: quotationData.clientDocument }),
+            total: quotationData.total,
+          },
+        }
+      );
+    }
   } catch (error) {
     console.error('Error deleting product quotation:', error);
     throw new Error('Error al eliminar la cotización de productos');

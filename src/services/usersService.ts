@@ -15,6 +15,8 @@ import {
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 import { db, storage } from '../lib/firebase';
 import type { User, CreateUserInput, UpdateUserInput } from '../types/user';
+import { logAction } from './logService';
+import { LogAction, LogEntity } from '../types/log';
 
 const USERS_COLLECTION = 'users';
 
@@ -200,6 +202,23 @@ export async function createUser(
       note: 'El usuario creará su contraseña en el primer login',
     });
     
+    // Log de creación
+    await logAction(
+      LogAction.CREATE,
+      LogEntity.USUARIO,
+      `Usuario creado: ${displayName} (${data.email})`,
+      {
+        userId: createdBy,
+        entityId: userId,
+        organizationId,
+        metadata: {
+          email: data.email,
+          displayName,
+          role: data.role,
+        },
+      }
+    );
+    
     return userId;
   } catch (error) {
     console.error('Error al crear usuario:', error);
@@ -257,6 +276,24 @@ export async function updateUser(
     }
     
     await updateDoc(docRef, updateData);
+    
+    // Log de actualización
+    const userData = docSnap.data() as User;
+    await logAction(
+      LogAction.UPDATE,
+      LogEntity.USUARIO,
+      `Usuario actualizado: ${updateData.displayName || userData.displayName}`,
+      {
+        userId: updatedBy,
+        entityId: userId,
+        organizationId: userData.organizationId,
+        metadata: {
+          email: userData.email,
+          displayName: updateData.displayName || userData.displayName,
+          role: data.role || userData.role,
+        },
+      }
+    );
   } catch (error) {
     console.error('Error al actualizar usuario:', error);
     throw error;
@@ -290,14 +327,15 @@ export async function activateUser(userId: string, updatedBy: string): Promise<v
 /**
  * Elimina un usuario permanentemente
  */
-export async function deleteUser(userId: string): Promise<void> {
+export async function deleteUser(userId: string, deletedBy?: string): Promise<void> {
   try {
-    // Get user data to check for photo
+    // Get user data to check for photo and for logging
     const docRef = doc(db, USERS_COLLECTION, userId);
     const docSnap = await getDoc(docRef);
     
+    let userData: User | null = null;
     if (docSnap.exists()) {
-      const userData = docSnap.data() as User;
+      userData = docSnap.data() as User;
       
       // Delete photo if exists
       if (userData.photoURL) {
@@ -307,6 +345,25 @@ export async function deleteUser(userId: string): Promise<void> {
     
     // Delete user document
     await deleteDoc(docRef);
+    
+    // Log de eliminación
+    if (userData) {
+      await logAction(
+        LogAction.DELETE,
+        LogEntity.USUARIO,
+        `Usuario eliminado: ${userData.displayName} (${userData.email})`,
+        {
+          userId: deletedBy || userId,
+          entityId: userId,
+          organizationId: userData.organizationId,
+          metadata: {
+            email: userData.email,
+            displayName: userData.displayName,
+            role: userData.role,
+          },
+        }
+      );
+    }
   } catch (error) {
     console.error('Error al eliminar usuario:', error);
     throw error;
@@ -319,10 +376,33 @@ export async function deleteUser(userId: string): Promise<void> {
 export async function updateLastLogin(userId: string): Promise<void> {
   try {
     const docRef = doc(db, USERS_COLLECTION, userId);
+    const docSnap = await getDoc(docRef);
+    
     await updateDoc(docRef, {
       lastLoginAt: Timestamp.now(),
       isFirstLogin: false,
     });
+    
+    // Log de LOGIN
+    if (docSnap.exists()) {
+      const userData = docSnap.data() as User;
+      await logAction(
+        LogAction.LOGIN,
+        LogEntity.AUTH,
+        `Usuario inició sesión: ${userData.displayName} (${userData.email})`,
+        {
+          userId,
+          userEmail: userData.email,
+          entityId: userId,
+          organizationId: userData.organizationId,
+          metadata: {
+            displayName: userData.displayName,
+            email: userData.email,
+            role: userData.role,
+          },
+        }
+      );
+    }
   } catch (error) {
     console.error('Error al actualizar último login:', error);
     throw error;

@@ -105,7 +105,7 @@ export default function BranchesSection() {
     }
 
     try {
-      await deleteBranch(branch.id);
+      await deleteBranch(branch.id, user?.uid);
       await loadBranches();
     } catch (error) {
       console.error('Error al eliminar sucursal:', error);

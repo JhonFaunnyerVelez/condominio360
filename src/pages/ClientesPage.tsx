@@ -147,7 +147,7 @@ export default function ClientesPage() {
     }
 
     try {
-      await eliminarCliente(cliente.id);
+      await eliminarCliente(cliente.id, currentUser?.uid);
       await loadClientes();
     } catch (error) {
       console.error('Error al eliminar cliente:', error);

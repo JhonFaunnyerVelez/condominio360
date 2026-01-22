@@ -7,6 +7,8 @@ import {
   deleteDoc,
   query,
   orderBy,
+  limit,
+  startAfter,
   Timestamp,
   onSnapshot,
   where,
@@ -14,6 +16,8 @@ import {
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import type { ManualQuotation, ManualQuotationFormData } from '../types/manualQuotation';
+import { logAction } from './logService';
+import { LogAction, LogEntity } from '../types/log';
 
 const MANUAL_QUOTATIONS_COLLECTION = 'manualQuotations';
 
@@ -87,6 +91,8 @@ export const createManualQuotation = async (
       total,
       status: formData.status,
       createdBy: userId,
+      createdByName: userName,
+      createdByPhotoURL: userPhotoURL,
       createdAt: Timestamp.now(),
       updatedAt: Timestamp.now(),
     };
@@ -172,6 +178,29 @@ export const createManualQuotation = async (
     
     await setDoc(doc(db, MANUAL_QUOTATIONS_COLLECTION, quotationId), quotation);
     
+    // Log de creación
+    if (organizationId) {
+      await logAction(
+        LogAction.CREATE,
+        LogEntity.COTIZACION_MANUAL,
+        `Cotización manual creada: ${formData.clientName} - ${formData.systemType}`,
+        {
+          userId,
+          userEmail: userName,
+          entityId: quotationId,
+          organizationId,
+          metadata: {
+            quotationId: quotationId,
+            clientName: formData.clientName,
+            clientDocument: formData.clientDocument,
+            systemType: formData.systemType,
+            total,
+            status: formData.status,
+          },
+        }
+      );
+    }
+    
     return quotationId;
   } catch (error) {
     console.error('Error creating manual quotation:', error);
@@ -205,6 +234,29 @@ export const approveManualQuotation = async (
       approvedAt: Timestamp.now(),
       updatedAt: Timestamp.now(),
     });
+    
+    // Log de aprobación
+    if (quotation.organizationId) {
+      await logAction(
+        LogAction.UPDATE,
+        LogEntity.COTIZACION_MANUAL,
+        `Cotización manual aprobada: ${quotation.clientName}`,
+        {
+          userId: approvedBy,
+          userEmail: approvedByName,
+          entityId: quotationId,
+          organizationId: quotation.organizationId,
+          metadata: {
+            quotationId: quotationId,
+            clientName: quotation.clientName,
+            ...(quotation.clientDocument && { clientDocument: quotation.clientDocument }),
+            systemType: quotation.systemType,
+            total: quotation.total,
+            action: 'approved',
+          },
+        }
+      );
+    }
   } catch (error) {
     console.error('Error approving manual quotation:', error);
     throw error;
@@ -212,7 +264,9 @@ export const approveManualQuotation = async (
 };
 
 export const terminateManualQuotation = async (
-  quotationId: string
+  quotationId: string,
+  userId?: string,
+  userName?: string
 ): Promise<void> => {
   try {
     const quotationRef = doc(db, MANUAL_QUOTATIONS_COLLECTION, quotationId);
@@ -236,6 +290,29 @@ export const terminateManualQuotation = async (
       approvedByName: null,
       approvedAt: null,
     });
+    
+    // Log de devolución a "sin terminar"
+    if (quotation.organizationId) {
+      await logAction(
+        LogAction.UPDATE,
+        LogEntity.COTIZACION_MANUAL,
+        `Cotización manual devuelta a sin terminar: ${quotation.clientName}`,
+        {
+          userId: userId || quotation.createdBy,
+          userEmail: userName,
+          entityId: quotationId,
+          organizationId: quotation.organizationId,
+          metadata: {
+            quotationId: quotationId,
+            clientName: quotation.clientName,
+            ...(quotation.clientDocument && { clientDocument: quotation.clientDocument }),
+            systemType: quotation.systemType,
+            total: quotation.total,
+            action: 'terminated',
+          },
+        }
+      );
+    }
   } catch (error) {
     console.error('Error terminating manual quotation:', error);
     throw error;
@@ -245,10 +322,17 @@ export const terminateManualQuotation = async (
 export const updateManualQuotation = async (
   quotationId: string,
   formData: ManualQuotationFormData,
+  updatedBy: string,
   userName?: string,
   userPhotoURL?: string
 ): Promise<void> => {
   try {
+    console.log('🔧 updateManualQuotation llamado con:');
+    console.log('- quotationId:', quotationId);
+    console.log('- updatedBy:', updatedBy);
+    console.log('- userName:', userName);
+    console.log('- userPhotoURL:', userPhotoURL);
+    
     const quotationRef = doc(db, MANUAL_QUOTATIONS_COLLECTION, quotationId);
     const quotationSnap = await getDoc(quotationRef);
     
@@ -391,9 +475,20 @@ export const updateManualQuotation = async (
     
     // Update or preserve creator info
     if (userName) {
-      updatedQuotation.createdByName = userName;
-    } else if (existingQuotation.createdByName) {
+      updatedQuotation.updatedByName = userName;
+    }
+    
+    // Add updatedBy field
+    updatedQuotation.updatedBy = updatedBy;
+    
+    // Preserve original creator info
+    if (existingQuotation.createdByName) {
       updatedQuotation.createdByName = existingQuotation.createdByName;
+    } else {
+      updatedQuotation.createdByName = existingQuotation.createdBy;
+    }
+    if (existingQuotation.createdBy) {
+      updatedQuotation.createdBy = existingQuotation.createdBy;
     }
     
     // Update or preserve photo URL (even if empty to maintain consistency)
@@ -407,14 +502,48 @@ export const updateManualQuotation = async (
       updatedQuotation.organizationId = existingQuotation.organizationId;
     }
     
+    console.log('📝 Datos que se guardarán (manual):');
+    console.log('- updatedBy:', updatedQuotation.updatedBy);
+    console.log('- updatedByName:', updatedQuotation.updatedByName);
+    console.log('- createdBy:', updatedQuotation.createdBy);
+    console.log('- createdByName:', updatedQuotation.createdByName);
+    
     await setDoc(quotationRef, updatedQuotation);
+    
+    // Log de actualización
+    if (existingQuotation.organizationId) {
+      await logAction(
+        LogAction.UPDATE,
+        LogEntity.COTIZACION_MANUAL,
+        `Cotización manual actualizada: ${formData.clientName} - ${formData.systemType}`,
+        {
+          userId: existingQuotation.createdBy,
+          userEmail: userName,
+          entityId: quotationId,
+          organizationId: existingQuotation.organizationId,
+          metadata: {
+            quotationId: quotationId,
+            clientName: formData.clientName,
+            clientDocument: formData.clientDocument,
+            systemType: formData.systemType,
+            total,
+            status: formData.status,
+          },
+        }
+      );
+    }
   } catch (error) {
     console.error('Error updating manual quotation:', error);
     throw new Error('Error al actualizar la cotización manual');
   }
 };
 
-export const deleteManualQuotation = async (quotationId: string, userId: string, userRole?: string): Promise<void> => {
+export const deleteManualQuotation = async (
+  quotationId: string, 
+  userId: string, 
+  userName?: string,
+  userRole?: string
+): Promise<void> => {
   try {
     const quotationRef = doc(db, MANUAL_QUOTATIONS_COLLECTION, quotationId);
     const quotationSnap = await getDoc(quotationRef);
@@ -434,6 +563,28 @@ export const deleteManualQuotation = async (quotationId: string, userId: string,
     }
     
     await deleteDoc(quotationRef);
+    
+    // Log de eliminación
+    if (quotation.organizationId) {
+      await logAction(
+        LogAction.DELETE,
+        LogEntity.COTIZACION_MANUAL,
+        `Cotización manual eliminada: ${quotation.clientName}`,
+        {
+          userId,
+          userEmail: userName,
+          entityId: quotationId,
+          organizationId: quotation.organizationId,
+          metadata: {
+            quotationId: quotationId,
+            clientName: quotation.clientName,
+            ...(quotation.clientDocument && { clientDocument: quotation.clientDocument }),
+            systemType: quotation.systemType,
+            deletedBy: isAdmin ? 'admin' : 'owner',
+          },
+        }
+      );
+    }
   } catch (error) {
     console.error('Error deleting manual quotation:', error);
     throw error;
@@ -456,13 +607,88 @@ export const getManualQuotation = async (quotationId: string): Promise<ManualQuo
   }
 };
 
-export const getManualQuotations = async (): Promise<ManualQuotation[]> => {
+export const getManualQuotations = async (
+  organizationId: string,
+  options: {
+    page?: number;
+    limit?: number;
+    status?: string;
+    search?: string;
+    startDate?: Date;
+    endDate?: Date;
+  } = {}
+): Promise<{
+  quotations: ManualQuotation[];
+  total: number;
+  hasMore: boolean;
+}> => {
   try {
-    const quotationsRef = collection(db, MANUAL_QUOTATIONS_COLLECTION);
-    const q = query(quotationsRef, orderBy('createdAt', 'desc'));
-    const querySnapshot = await getDocs(q);
+    const { page = 1, limit = 20, status, search, startDate, endDate } = options;
     
-    return querySnapshot.docs.map(doc => doc.data() as ManualQuotation);
+    // Construir la consulta base
+    let q = query(
+      collection(db, MANUAL_QUOTATIONS_COLLECTION),
+      where('organizationId', '==', organizationId),
+      orderBy('createdAt', 'desc')
+    );
+    
+    // Agregar filtro de estado si se especifica
+    if (status && status !== 'todos') {
+      q = query(q, where('status', '==', status));
+    }
+    
+    // Agregar filtro de búsqueda si se especifica
+    if (search) {
+      q = query(q, where('clientName', '>=', search));
+      q = query(q, where('clientName', '<=', search + '\uf8ff'));
+    }
+    
+    // Agregar filtro de fecha de inicio si se especifica
+    if (startDate) {
+      q = query(q, where('createdAt', '>=', Timestamp.fromDate(startDate)));
+    }
+    
+    // Agregar filtro de fecha de fin si se especifica
+    if (endDate) {
+      const endOfDay = new Date(endDate);
+      endOfDay.setHours(23, 59, 59, 999);
+      q = query(q, where('createdAt', '<=', Timestamp.fromDate(endOfDay)));
+    }
+    
+    // Primero obtener el total de documentos que coinciden
+    const countQuery = q;
+    const countSnapshot = await getDocs(countQuery);
+    const total = countSnapshot.docs.length;
+    
+    // Calcular offset para paginación
+    const offset = (page - 1) * limit;
+    
+    // Aplicar paginación (limit + startAfter para paginación real)
+    if (offset > 0) {
+      // Obtener el último documento de la página anterior para usar como referencia
+      const prevPageQuery = query(q, limit(offset));
+      const prevPageSnapshot = await getDocs(prevPageQuery);
+      if (prevPageSnapshot.docs.length > 0) {
+        const lastVisible = prevPageSnapshot.docs[prevPageSnapshot.docs.length - 1];
+        q = query(q, startAfter(lastVisible), limit(limit));
+      } else {
+        q = query(q, limit(limit));
+      }
+    } else {
+      q = query(q, limit(limit));
+    }
+    
+    const querySnapshot = await getDocs(q);
+    const quotations = querySnapshot.docs.map(doc => doc.data() as ManualQuotation);
+    
+    // Calcular si hay más páginas
+    const hasMore = (page * limit) < total;
+    
+    return {
+      quotations,
+      total,
+      hasMore
+    };
   } catch (error) {
     console.error('Error getting manual quotations:', error);
     throw new Error('Error al obtener las cotizaciones manuales');

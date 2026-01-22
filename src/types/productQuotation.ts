@@ -41,6 +41,8 @@ export interface ProductQuotation {
   createdByPhotoURL?: string;
   createdAt: Timestamp;
   updatedAt: Timestamp;
+  updatedBy?: string;
+  updatedByName?: string;
   organizationId?: string;
   approvedBy?: string;
   approvedByName?: string;
