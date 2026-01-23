@@ -4,9 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 
 /**
- * Página de inicio que redirige según el rol del usuario:
- * - Administrador -> Dashboard (/)
- * - Asesor -> Cotizaciones (/cotizaciones)
+ * Página de inicio que redirige todos los usuarios al Dashboard
+ * Todos los roles pueden acceder al Dashboard para ver su rendimiento
  */
 export default function HomePage() {
   const navigate = useNavigate();
@@ -14,15 +13,8 @@ export default function HomePage() {
 
   useEffect(() => {
     if (!loading && userProfile) {
-      // Redirigir según el rol del usuario
-      if (userProfile.role === 'administrador') {
-        navigate('/dashboard', { replace: true });
-      } else if (userProfile.role === 'asesor') {
-        navigate('/cotizaciones', { replace: true });
-      } else {
-        // Para otros roles, ir al dashboard por defecto
-        navigate('/dashboard', { replace: true });
-      }
+      // Todos los usuarios van al Dashboard
+      navigate('/dashboard', { replace: true });
     }
   }, [userProfile, loading, navigate]);
 
