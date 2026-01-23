@@ -1,5 +1,5 @@
 // src/services/logService.ts
-import { collection, addDoc, Timestamp, query, orderBy, limit, where, getDocs } from 'firebase/firestore';
+import { collection, addDoc, Timestamp, query, orderBy, limit, where, getDocs, deleteDoc, doc, writeBatch } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import type { CreateLogInput, SystemLog } from '../types/log';
 
@@ -75,12 +75,17 @@ export async function getRecentLogs(
   options: {
     limitCount?: number;
     userId?: string;
+    userEmail?: string;
+    action?: string;
     startDate?: Date;
     endDate?: Date;
   } = {}
 ): Promise<SystemLog[]> {
   try {
-    const { limitCount = 50, userId, startDate, endDate } = options;
+    const { limitCount = 50, userId, userEmail, action, startDate, endDate } = options;
+    
+    console.log('=== DEBUG LOG SERVICE ===');
+    console.log('1. Parámetros recibidos:', { limitCount, userId, userEmail, action, startDate, endDate });
     
     // Construir la consulta base
     let q = query(
@@ -91,7 +96,23 @@ export async function getRecentLogs(
     // Agregar filtro de usuario si se especifica
     if (userId && userId !== 'all') {
       q = query(q, where('userId', '==', userId));
+      console.log('2. Aplicando filtro userId:', userId);
     }
+    
+    // Agregar filtro de email si se especifica (prioridad sobre userId)
+    if (userEmail && userEmail !== 'all') {
+      q = query(q, where('userEmail', '==', userEmail));
+      console.log('2. Aplicando filtro userEmail:', userEmail);
+    }
+    
+    // Agregar filtro de acción si se especifica
+    if (action && action !== 'all') {
+      q = query(q, where('action', '==', action));
+      console.log('2. Aplicando filtro action:', action);
+    }
+    
+    console.log('3. Consulta Firestore construida');
+    console.log('========================');
     
     // Agregar filtro de fecha de inicio si se especifica
     if (startDate) {
@@ -118,5 +139,83 @@ export async function getRecentLogs(
   } catch (error) {
     console.error('❌ Error al obtener logs:', error);
     return [];
+  }
+}
+
+/**
+ * Elimina logs de una organización según los filtros aplicados
+ * @param organizationId - ID de la organización
+ * @param options - Opciones de filtrado para eliminar
+ * @returns Promise con el número de logs eliminados
+ */
+export async function deleteLogs(
+  organizationId: string,
+  options: {
+    userId?: string;
+    userEmail?: string;
+    action?: string;
+    startDate?: Date;
+    endDate?: Date;
+  } = {}
+): Promise<number> {
+  try {
+    const { userId, userEmail, action, startDate, endDate } = options;
+    
+    // Construir la consulta base para obtener los logs a eliminar
+    let q = query(
+      collection(db, LOGS_COLLECTION),
+      where('organizationId', '==', organizationId)
+    );
+    
+    // Agregar filtro de usuario si se especifica
+    if (userId && userId !== 'all') {
+      q = query(q, where('userId', '==', userId));
+    }
+    
+    // Agregar filtro de email si se especifica (prioridad sobre userId)
+    if (userEmail && userEmail !== 'all') {
+      q = query(q, where('userEmail', '==', userEmail));
+    }
+    
+    // Agregar filtro de acción si se especifica
+    if (action && action !== 'all') {
+      q = query(q, where('action', '==', action));
+    }
+    
+    // Agregar filtro de fecha de inicio si se especifica
+    if (startDate) {
+      q = query(q, where('timestamp', '>=', Timestamp.fromDate(startDate)));
+    }
+    
+    // Agregar filtro de fecha de fin si se especifica
+    if (endDate) {
+      const endOfDay = new Date(endDate);
+      endOfDay.setHours(23, 59, 59, 999);
+      q = query(q, where('timestamp', '<=', Timestamp.fromDate(endOfDay)));
+    }
+    
+    // Obtener los documentos a eliminar
+    const querySnapshot = await getDocs(q);
+    
+    if (querySnapshot.empty) {
+      return 0;
+    }
+    
+    // Crear un batch para eliminar múltiples documentos
+    const batch = writeBatch(db);
+    
+    querySnapshot.docs.forEach((doc) => {
+      batch.delete(doc.ref);
+    });
+    
+    // Ejecutar el batch
+    await batch.commit();
+    
+    console.log(`✅ ${querySnapshot.size} logs eliminados de la organización ${organizationId}`);
+    
+    return querySnapshot.size;
+  } catch (error) {
+    console.error('❌ Error al eliminar logs:', error);
+    throw error;
   }
 }

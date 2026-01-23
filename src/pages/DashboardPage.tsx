@@ -13,7 +13,7 @@ import { RecentActivity } from '../components/dashboard/RecentActivity';
 import { UserPerformance } from '../components/dashboard/UserPerformance';
 
 export default function DashboardPage() {
-  const { user } = useAuth();
+  const { user, userProfile } = useAuth();
   const [loading, setLoading] = useState(true);
   
   // Estados para cotizaciones
@@ -27,11 +27,10 @@ export default function DashboardPage() {
   // Estados para filtros de logs
   const [logDateFilter, setLogDateFilter] = useState<'24h' | '7d' | '30d' | 'all'>('24h');
   const [logUserFilter, setLogUserFilter] = useState<string>('all');
-  const [showLogFilters, setShowLogFilters] = useState(true);
-  
-  // Estados para rango de fechas personalizado
+  const [logActionFilter, setLogActionFilter] = useState<string>('all');
   const [logStartDate, setLogStartDate] = useState<string | null>(null);
   const [logEndDate, setLogEndDate] = useState<string | null>(null);
+  const [showLogFilters, setShowLogFilters] = useState(true);
 
   // Función para cargar logs con filtros desde la base de datos
   const loadFilteredLogs = useCallback(async () => {
@@ -43,9 +42,24 @@ export default function DashboardPage() {
       // Preparar opciones de filtro
       const options: any = {};
       
-      // Agregar filtro de usuario
+      // Agregar filtro de usuario (manejar authUid y email)
       if (logUserFilter && logUserFilter !== 'all') {
-        options.userId = logUserFilter;
+        if (logUserFilter.startsWith('email:')) {
+          // Filtro por email
+          const email = logUserFilter.replace('email:', '');
+          options.userEmail = email;
+          console.log('Debug - Filtrando por userEmail:', email);
+        } else {
+          // Filtro por userId (authUid)
+          options.userId = logUserFilter;
+          console.log('Debug - Filtrando por userId (authUid):', logUserFilter);
+        }
+      }
+      
+      // Agregar filtro de acciones
+      if (logActionFilter && logActionFilter !== 'all') {
+        options.action = logActionFilter;
+        console.log('Debug - Filtrando por acción:', logActionFilter);
       }
       
       // Agregar filtros de fecha
@@ -87,6 +101,22 @@ export default function DashboardPage() {
       
       // Cargar logs con filtros desde la base de datos
       const logs = await getRecentLogs(user.organizationId, options);
+      console.log('=== DEBUG FILTRO USUARIO ===');
+      console.log('1. Opciones enviadas:', JSON.stringify(options, null, 2));
+      console.log('2. Logs obtenidos:', logs.length, 'logs');
+      console.log('3. logUserFilter actual:', logUserFilter);
+      console.log('4. Mi user.email:', user.email);
+      console.log('5. Mi userProfile.id:', userProfile?.id);
+      console.log('6. Muestra de logs:');
+      logs.slice(0, 5).forEach((log, index) => {
+        console.log(`   Log ${index + 1}:`, {
+          id: log.id,
+          userId: log.userId,
+          userEmail: log.userEmail,
+          description: log.description
+        });
+      });
+      console.log('========================');
       setRecentLogs(logs);
       setFilteredLogs(logs); // Ya vienen filtrados de la BD
     } catch (error) {
@@ -94,7 +124,7 @@ export default function DashboardPage() {
     } finally {
       setLoading(false);
     }
-  }, [user?.organizationId, logUserFilter, logStartDate, logEndDate, logDateFilter]);
+  }, [user?.organizationId, logUserFilter, logStartDate, logEndDate, logDateFilter, logActionFilter]);
 
   // Cargar logs cuando cambien los filtros
   useEffect(() => {
@@ -634,15 +664,42 @@ export default function DashboardPage() {
                 </label>
                 <select
                   value={logUserFilter}
-                  onChange={(e) => setLogUserFilter(e.target.value)}
+                  onChange={(e) => {
+                    console.log('=== DEBUG SELECTOR ===');
+                    console.log('1. Valor seleccionado:', e.target.value);
+                    console.log('2. Tipo de valor:', typeof e.target.value);
+                    console.log('3. Es email?', e.target.value.includes('@'));
+                    console.log('========================');
+                    setLogUserFilter(e.target.value);
+                  }}
                   className="w-full px-3 py-1.5 text-sm bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
-                  <option value="all">Todos los usuarios</option>
-                  {allUsers.map(user => (
-                    <option key={user.id} value={user.id}>
-                      {user.displayName || user.email}
+                  <option value="all">🌐 Todos los usuarios</option>
+                  
+                  {/* Mi usuario */}
+                  {userProfile && (
+                    <option key="mi-usuario" value={userProfile.id}>
+                      👤 Yo: {userProfile.displayName || userProfile.email}
                     </option>
-                  ))}
+                  )}
+                  
+                  {/* Separador */}
+                  <option disabled>─────────────────</option>
+                  
+                  {/* Lista de usuarios */}
+                  {allUsers
+                    .filter(user => user.id !== userProfile?.id) // Excluir al usuario actual
+                    .sort((a, b) => (a.displayName || a.email).localeCompare(b.displayName || b.email)) // Ordenar alfabéticamente
+                    .map(user => (
+                      <option key={user.id} value={user.authUid || user.id}>
+                        👤 {user.displayName || user.email}
+                      </option>
+                    ))}
+                  
+                  {/* Si no hay otros usuarios */}
+                  {allUsers.filter(user => user.id !== userProfile?.id).length === 0 && (
+                    <option disabled>No hay otros usuarios</option>
+                  )}
                 </select>
               </div>
 
@@ -672,7 +729,18 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        <RecentActivity logs={filteredLogs} loading={loading} />
+        <RecentActivity 
+          logs={filteredLogs} 
+          loading={loading}
+          onDelete={loadFilteredLogs}
+          logDateFilter={logDateFilter}
+          logUserFilter={logUserFilter}
+          logStartDate={logStartDate}
+          logEndDate={logEndDate}
+          allUsers={allUsers}
+          logActionFilter={logActionFilter}
+          onActionFilterChange={setLogActionFilter}
+        />
       </div>
     </div>
   );
