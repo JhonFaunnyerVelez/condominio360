@@ -1,5 +1,5 @@
 // src/services/logService.ts
-import { collection, addDoc, Timestamp, query, orderBy, limit, where, getDocs, deleteDoc, doc, writeBatch } from 'firebase/firestore';
+import { collection, addDoc, Timestamp, query, orderBy, limit, where, getDocs, writeBatch } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import type { CreateLogInput, SystemLog } from '../types/log';
 

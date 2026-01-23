@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Clock, UserIcon as User, FileText, Settings, Trash2, Plus, Edit, LogIn, AlertTriangle, Filter } from 'lucide-react';
+import { ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Clock, UserIcon as User, FileText, Settings, Trash2, Plus, Edit, LogIn, Filter } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { deleteLogs, getRecentLogs } from '../../services/logService';
 import Swal from 'sweetalert2';

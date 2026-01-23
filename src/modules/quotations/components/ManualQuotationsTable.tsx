@@ -482,40 +482,40 @@ export default function ManualQuotationsTable({
           <table className="w-full">
             <thead className="bg-gray-50 dark:bg-gray-900">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                   Cliente
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                   Cédula
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                   ID Cotización
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                   Sistema
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                   Contacto
                 </th>
-                <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                   Items
                 </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                   Total
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider min-w-[200px]">
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider min-w-[180px]">
                   Creado Por
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider min-w-[200px]">
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider min-w-[180px]">
                   Editado Por
                 </th>
-                <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                   Estado
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider min-w-[180px]">
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider min-w-[180px]">
                   Fecha
                 </th>
-                <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                   Acciones
                 </th>
               </tr>
@@ -535,24 +535,24 @@ export default function ManualQuotationsTable({
                                          quotation.systemType === 'OFF_GRID' ? 'OFF GRID' : 'HÍBRIDO';
                   return (
                   <tr key={quotation.id} className="hover:bg-gray-50 dark:hover:bg-gray-750 transition-colors">
-                    <td className="px-6 py-4">
+                    <td className="px-4 py-3">
                       <div>
                           <div className="text-sm font-semibold text-gray-900 dark:text-white">
                             {quotation.clientName}
                           </div>
                         </div>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-4 py-3">
                       <span className="text-sm text-gray-900 dark:text-white">
                         {quotation.clientDocument || '-'}
                       </span>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-4 py-3">
                       <span className="text-sm font-mono text-gray-900 dark:text-white bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded">
                         #{quotation.id?.slice(-8).toUpperCase() || 'N/A'}
                       </span>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
                         <Zap className="w-4 h-4 text-yellow-500" />
                         <div>
@@ -567,7 +567,7 @@ export default function ManualQuotationsTable({
                         </div>
                       </div>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-4 py-3">
                       <div className="space-y-1">
                         <div className="flex items-center gap-1 text-xs text-gray-600 dark:text-gray-400">
                           <Mail className="w-3 h-3" />
@@ -579,26 +579,26 @@ export default function ManualQuotationsTable({
                         </div>
                       </div>
                     </td>
-                    <td className="px-6 py-4 text-center">
+                    <td className="px-4 py-3 text-center">
                       <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300">
                         {quotation.items.length} productos
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-right">
-                      <div className="text-sm font-bold text-gray-900 dark:text-white">
+                    <td className="px-4 py-3 text-right">
+                      <div className="text-sm font-bold text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-900/20 px-2 py-1 rounded">
                         {formatCurrency(quotation.total)}
                       </div>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
                         {quotation.createdByPhotoURL ? (
                           <img
                             src={quotation.createdByPhotoURL}
                             alt={quotation.createdByName || 'Usuario'}
-                            className="w-8 h-8 rounded-full object-cover"
+                            className="w-7 h-7 rounded-full object-cover"
                           />
                         ) : (
-                          <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center">
+                          <div className="w-7 h-7 rounded-full bg-blue-600 flex items-center justify-center">
                             <span className="text-white font-medium text-xs">
                               {(() => {
                                 const nameParts = (quotation.createdByName || 'Usuario Desconocido').split(' ');
@@ -609,12 +609,12 @@ export default function ManualQuotationsTable({
                             </span>
                           </div>
                         )}
-                        <div className="text-xs text-gray-600 dark:text-gray-400">
+                        <div className="text-sm text-gray-600 dark:text-gray-400">
                           {quotation.createdByName || quotation.createdBy || 'N/A'}
                         </div>
                       </div>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
                         {quotation.updatedBy ? (
                           <>
@@ -622,10 +622,10 @@ export default function ManualQuotationsTable({
                               <img
                                 src={quotation.createdByPhotoURL}
                                 alt={quotation.updatedByName || 'Usuario'}
-                                className="w-8 h-8 rounded-full object-cover"
+                                className="w-7 h-7 rounded-full object-cover"
                               />
                             ) : (
-                              <div className="w-8 h-8 rounded-full bg-orange-600 flex items-center justify-center">
+                              <div className="w-7 h-7 rounded-full bg-orange-600 flex items-center justify-center">
                                 <span className="text-white font-medium text-xs">
                                   {(() => {
                                     const nameParts = (quotation.updatedByName || 'Usuario Desconocido').split(' ');
@@ -636,27 +636,27 @@ export default function ManualQuotationsTable({
                                 </span>
                               </div>
                             )}
-                            <div className="text-xs text-gray-600 dark:text-gray-400">
+                            <div className="text-sm text-gray-600 dark:text-gray-400">
                               {quotation.updatedByName || quotation.updatedBy || 'N/A'}
                             </div>
                           </>
                         ) : (
-                          <span className="text-xs text-gray-400 dark:text-gray-500">
+                          <span className="text-sm text-gray-400 dark:text-gray-500">
                             No editado
                           </span>
                         )}
                       </div>
                     </td>
-                    <td className="px-6 py-4 text-center">
+                    <td className="px-4 py-3 text-center">
                       {getStatusBadge(quotation.status)}
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-4 py-3">
                       <div className="flex items-center gap-1 text-xs text-gray-600 dark:text-gray-400">
                         <Calendar className="w-3 h-3" />
                         {formatDate(quotation.createdAt)}
                       </div>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-4 py-3">
                       <div className="flex items-center justify-center gap-2">
                         <button
                           type="button"
