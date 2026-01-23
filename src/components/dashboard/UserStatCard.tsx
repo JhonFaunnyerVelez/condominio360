@@ -97,7 +97,7 @@ export function UserStatCard({
           {manualStats.total > 0 && (
             <div className="flex gap-2 text-xs mt-1">
               <span className="px-2 py-0.5 bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-300 rounded">
-                Sin terminar: {manualStats.sin_terminar}
+                Borrador: {manualStats.sin_terminar}
               </span>
               <span className="px-2 py-0.5 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded">
                 Finalizadas: {manualStats.finalizada}

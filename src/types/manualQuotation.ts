@@ -1,6 +1,6 @@
 import { Timestamp } from 'firebase/firestore';
 
-export type ManualQuotationStatus = 'sin_terminar' | 'finalizada' | 'aprobada';
+export type ManualQuotationStatus = 'sin_terminar' | 'finalizada' | 'aprobada' | 'vendido';
 export type SystemType = 'ON_GRID' | 'OFF_GRID' | 'HIBRIDO';
 
 export interface ManualQuotationItem {
@@ -38,6 +38,7 @@ export interface ManualQuotation {
   updatedAt: Timestamp;
   updatedBy?: string;
   updatedByName?: string;
+  updatedByPhotoURL?: string;
   organizationId?: string;
   // Cost breakdown
   tramite?: number;
@@ -58,6 +59,9 @@ export interface ManualQuotation {
   approvedBy?: string;
   approvedByName?: string;
   approvedAt?: Timestamp;
+  soldBy?: string;
+  soldByName?: string;
+  soldAt?: Timestamp;
 }
 
 export interface ManualQuotationFormData {
@@ -93,4 +97,7 @@ export interface ManualQuotationFormData {
   approvedBy?: string;
   approvedByName?: string;
   approvedAt?: Timestamp;
+  soldBy?: string;
+  soldByName?: string;
+  soldAt?: Timestamp;
 }

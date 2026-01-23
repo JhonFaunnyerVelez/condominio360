@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Eye, Edit, Trash2, Clock, CheckCircle, Mail, Phone, Calendar, Award, Zap, Download, RotateCcw, Search, Filter, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
+import { Eye, Edit, Trash2, Clock, CheckCircle, Mail, Phone, Calendar, Award, Zap, Download, RotateCcw, Search, Filter, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, DollarSign } from 'lucide-react';
 import type { ManualQuotation } from '../../../types/manualQuotation';
 import { generateQuotationPDF } from '../../../utils/pdfGenerator';
 import { useAuth } from '../../../contexts/AuthContext';
@@ -11,6 +11,8 @@ interface ManualQuotationsTableProps {
   onView: (quotation: ManualQuotation) => void;
   onEdit: (quotation: ManualQuotation) => void;
   onTerminate?: (quotationId: string) => void;
+  onMarkAsSold?: (quotationId: string) => void;
+  onRevertSold?: (quotationId: string) => void;
 }
 
 export default function ManualQuotationsTable({
@@ -19,6 +21,8 @@ export default function ManualQuotationsTable({
   onView,
   onEdit,
   onTerminate,
+  onMarkAsSold,
+  onRevertSold,
 }: ManualQuotationsTableProps) {
   const { user } = useAuth();
   const isAdmin = user?.role === 'administrador';
@@ -26,7 +30,7 @@ export default function ManualQuotationsTable({
   const [loading, setLoading] = useState<{ [key: string]: boolean }>({});
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [pdfLoading, setPdfLoading] = useState<{ [key: string]: boolean }>({});
-  const [filter, setFilter] = useState<'all' | 'sin_terminar' | 'finalizada' | 'aprobada'>('all');
+  const [filter, setFilter] = useState<'all' | 'sin_terminar' | 'finalizada' | 'aprobada' | 'vendido'>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
   const [filterTipoSistema, setFilterTipoSistema] = useState<string>('todos');
@@ -57,10 +61,76 @@ export default function ManualQuotationsTable({
     }));
   };
 
+  const handleMarkAsSold = async (quotationId: string, clientName: string) => {
+    const confirmed = await notifications.showConfirm(
+      '¿Marcar como Vendido?',
+      `¿Estás seguro de marcar la cotización de "${clientName}" como vendida? Esta acción indica que la cotización ha sido vendida exitosamente.`,
+      {
+        confirmButtonText: 'Sí, marcar como vendido',
+        confirmButtonColor: '#10b981',
+        reverseButtons: true,
+      }
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    setLoading(prev => ({ ...prev, [quotationId]: true }));
+    setMessage(null);
+
+    try {
+      await onMarkAsSold?.(quotationId);
+      setMessage({ type: 'success', text: `Cotización de "${clientName}" marcada como vendida exitosamente` });
+      
+      await notifications.showSuccess('¡Vendido!', `La cotización de "${clientName}" ha sido marcada como vendida`);
+    } catch (error: any) {
+      setMessage({ type: 'error', text: error.message || 'Error al marcar cotización como vendida' });
+      
+      await notifications.showError('Error', error.message || 'Error al marcar cotización como vendida');
+    } finally {
+      setLoading(prev => ({ ...prev, [quotationId]: false }));
+      setTimeout(() => setMessage(null), 3000);
+    }
+  };
+
+  const handleRevertSold = async (quotationId: string, clientName: string) => {
+    const confirmed = await notifications.showConfirm(
+      '¿Devolver a Borrador?',
+      `¿Estás seguro de devolver la cotización de "${clientName}" al estado "Borrador"? Esta acción revertirá el estado de vendido.`,
+      {
+        confirmButtonText: 'Sí, devolver',
+        confirmButtonColor: '#f59e0b',
+        reverseButtons: true,
+      }
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    setLoading(prev => ({ ...prev, [quotationId]: true }));
+    setMessage(null);
+
+    try {
+      await onRevertSold?.(quotationId);
+      setMessage({ type: 'success', text: `Cotización de "${clientName}" devuelta a borrador exitosamente` });
+      
+      await notifications.showSuccess('¡Revertido!', `La cotización de "${clientName}" ha sido devuelta a borrador`);
+    } catch (error: any) {
+      setMessage({ type: 'error', text: error.message || 'Error al devolver cotización' });
+      
+      await notifications.showError('Error', error.message || 'Error al devolver cotización');
+    } finally {
+      setLoading(prev => ({ ...prev, [quotationId]: false }));
+      setTimeout(() => setMessage(null), 3000);
+    }
+  };
+
   const handleTerminate = async (quotationId: string, clientName: string) => {
     const confirmed = await notifications.showConfirm(
-      '¿Devolver a "Sin Terminar"?',
-      `¿Estás seguro de devolver la cotización de "${clientName}" a estado "sin terminar"?<br><br><small>Esta acción eliminará la aprobación y permitirá editar la cotización nuevamente.</small>`,
+      '¿Devolver a "Borrador"?',
+      `¿Estás seguro de devolver la cotización de "${clientName}" a estado "borrador"?<br><br><small>Esta acción eliminará la aprobación y permitirá editar la cotización nuevamente.</small>`,
       {
         confirmButtonText: 'Sí, devolver',
         confirmButtonColor: '#f97316',
@@ -77,18 +147,15 @@ export default function ManualQuotationsTable({
 
     try {
       await onTerminate?.(quotationId);
-      setMessage({ type: 'success', text: `Cotización de "${clientName}" devuelta a "sin terminar" exitosamente` });
+      setMessage({ type: 'success', text: `Cotización de "${clientName}" devuelta a "borrador" exitosamente` });
       
-      // Show success notification
-      await notifications.showSuccess('¡Acción completada!', `La cotización de "${clientName}" ha sido devuelta a "sin terminar"`);
+      await notifications.showSuccess('¡Acción completada!', `La cotización de "${clientName}" ha sido devuelta a "borrador"`);
     } catch (error: any) {
-      setMessage({ type: 'error', text: error.message || 'Error al devolver cotización a "sin terminar"' });
+      setMessage({ type: 'error', text: error.message || 'Error al devolver cotización a "borrador"' });
       
-      // Show error notification
-      await notifications.showError('Error', error.message || 'Error al devolver cotización a "sin terminar"');
+      await notifications.showError('Error', error.message || 'Error al devolver cotización a "borrador"');
     } finally {
       setLoading(prev => ({ ...prev, [quotationId]: false }));
-      // Clear message after 3 seconds
       setTimeout(() => setMessage(null), 3000);
     }
   };
@@ -166,7 +233,7 @@ export default function ManualQuotationsTable({
       return (
         <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300">
           <Clock className="w-3 h-3" />
-          Sin Terminar
+          Borrador
         </span>
       );
     }
@@ -175,6 +242,14 @@ export default function ManualQuotationsTable({
         <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300">
           <CheckCircle className="w-3 h-3" />
           Finalizada
+        </span>
+      );
+    }
+    if (status === 'vendido') {
+      return (
+        <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300">
+          <DollarSign className="w-3 h-3" />
+          Vendido
         </span>
       );
     }
@@ -235,7 +310,7 @@ export default function ManualQuotationsTable({
   const endIndex = startIndex + itemsPerPage;
   const paginatedQuotations = filteredQuotations.slice(startIndex, endIndex);
 
-  const countByStatus = (status: 'sin_terminar' | 'finalizada' | 'aprobada') => {
+  const countByStatus = (status: 'sin_terminar' | 'finalizada' | 'aprobada' | 'vendido') => {
     return quotations.filter(q => q.status === status).length;
   };
 
@@ -266,7 +341,7 @@ export default function ManualQuotationsTable({
               : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
           }`}
         >
-          Sin Terminar ({countByStatus('sin_terminar')})
+          Borrador ({countByStatus('sin_terminar')})
           {filter === 'sin_terminar' && (
             <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-yellow-600 dark:bg-yellow-400"></div>
           )}
@@ -297,6 +372,20 @@ export default function ManualQuotationsTable({
           Aprobadas ({countByStatus('aprobada')})
           {filter === 'aprobada' && (
             <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 dark:bg-blue-400"></div>
+          )}
+        </button>
+        <button
+          type="button"
+          onClick={() => setFilter('vendido')}
+          className={`px-4 py-2 text-sm font-medium transition-colors relative ${
+            filter === 'vendido'
+              ? 'text-emerald-600 dark:text-emerald-400'
+              : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
+          }`}
+        >
+          Vendidas ({countByStatus('vendido')})
+          {filter === 'vendido' && (
+            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-emerald-600 dark:bg-emerald-400"></div>
           )}
         </button>
       </div>
@@ -679,7 +768,7 @@ export default function ManualQuotationsTable({
                             <Download className="w-4 h-4" />
                           )}
                         </button>
-                        {quotation.status !== 'aprobada' && (
+                        {quotation.status === 'sin_terminar' && (
                           <button
                             type="button"
                             onClick={() => onEdit(quotation)}
@@ -689,17 +778,50 @@ export default function ManualQuotationsTable({
                             <Edit className="w-4 h-4" />
                           </button>
                         )}
-                        {quotation.status === 'aprobada' && isAdmin ? (
+                        {quotation.status === 'aprobada' && isAdmin && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleMarkAsSold(quotation.id!, quotation.clientName)}
+                              disabled={loading[quotation.id!]}
+                              className="p-1.5 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                              title="Marcar como vendido"
+                            >
+                              <DollarSign className={`w-4 h-4 ${loading[quotation.id!] ? 'animate-pulse' : ''}`} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleTerminate(quotation.id!, quotation.clientName)}
+                              disabled={loading[quotation.id!]}
+                              className="p-1.5 text-orange-600 hover:bg-orange-50 dark:hover:bg-orange-900/20 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                              title="Sin terminar"
+                            >
+                              <RotateCcw className={`w-4 h-4 ${loading[quotation.id!] ? 'animate-spin' : ''}`} />
+                            </button>
+                          </>
+                        )}
+                        {quotation.status === 'finalizada' && isAdmin && (
                           <button
                             type="button"
-                            onClick={() => handleTerminate(quotation.id!, quotation.clientName)}
+                            onClick={() => handleRevertSold(quotation.id!, quotation.clientName)}
                             disabled={loading[quotation.id!]}
                             className="p-1.5 text-orange-600 hover:bg-orange-50 dark:hover:bg-orange-900/20 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                            title="Sin terminar"
+                            title="Devolver a borrador"
                           >
                             <RotateCcw className={`w-4 h-4 ${loading[quotation.id!] ? 'animate-spin' : ''}`} />
                           </button>
-                        ) : null}
+                        )}
+                        {quotation.status === 'vendido' && isAdmin && (
+                          <button
+                            type="button"
+                            onClick={() => handleRevertSold(quotation.id!, quotation.clientName)}
+                            disabled={loading[quotation.id!]}
+                            className="p-1.5 text-orange-600 hover:bg-orange-50 dark:hover:bg-orange-900/20 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                            title="Devolver a borrador"
+                          >
+                            <RotateCcw className={`w-4 h-4 ${loading[quotation.id!] ? 'animate-spin' : ''}`} />
+                          </button>
+                        )}
                         {shouldShowDeleteButton && (
                           <button
                             type="button"

@@ -235,7 +235,7 @@ export function UserStatsTable({ userStats }: UserStatsTableProps) {
                                 <span className="font-medium text-gray-900 dark:text-white">{user.products.total}</span>
                               </div>
                               <div className="flex justify-between text-xs">
-                                <span className="text-gray-600 dark:text-gray-400">Sin terminar:</span>
+                                <span className="text-gray-600 dark:text-gray-400">Borrador:</span>
                                 <span className="font-medium text-orange-600 dark:text-orange-400">{user.products.sin_terminar}</span>
                               </div>
                               <div className="flex justify-between text-xs">
@@ -252,7 +252,7 @@ export function UserStatsTable({ userStats }: UserStatsTableProps) {
                                 <span className="font-medium text-gray-900 dark:text-white">{user.manual.total}</span>
                               </div>
                               <div className="flex justify-between text-xs">
-                                <span className="text-gray-600 dark:text-gray-400">Sin terminar:</span>
+                                <span className="text-gray-600 dark:text-gray-400">Borrador:</span>
                                 <span className="font-medium text-orange-600 dark:text-orange-400">{user.manual.sin_terminar}</span>
                               </div>
                               <div className="flex justify-between text-xs">

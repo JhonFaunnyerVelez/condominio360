@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Pencil, Trash2, Eye } from 'lucide-react';
+import { Pencil, Trash2, Eye, DollarSign, RotateCcw } from 'lucide-react';
 import type { ProductQuotation } from '../../../types/productQuotation';
 import { useAuth } from '../../../contexts/AuthContext';
+import { notifications } from '../../../services/notifications.service';
 
 const formatCurrency = (value: number): string => {
   return new Intl.NumberFormat('es-CO', {
@@ -40,19 +41,24 @@ interface ProductQuotationsTableProps {
   onView: (quotation: ProductQuotation) => void;
   onDeleteRequest?: (quotationId: string, clientName: string) => void;
   onRefresh?: () => void;
+  onMarkAsSold?: (quotationId: string) => void;
+  onRevertSold?: (quotationId: string) => void;
 }
 
 export default function ProductQuotationsTable({
   quotations,
-  loading,
+  loading: loadingProp,
   onEdit,
   onView,
-  onDeleteRequest
+  onDeleteRequest,
+  onMarkAsSold,
+  onRevertSold
 }: ProductQuotationsTableProps) {
   const { user } = useAuth();
   const isAdmin = user?.role === 'administrador';
-  const [filter, setFilter] = useState<'all' | 'sin_terminar' | 'finalizada'>('all');
+  const [filter, setFilter] = useState<'all' | 'sin_terminar' | 'finalizada' | 'vendido'>('all');
   const [searchTerm, setSearchTerm] = useState('');
+  const [loading, setLoading] = useState<{ [key: string]: boolean }>({});
 
   const filteredQuotations = quotations.filter(quotation => {
     const matchesFilter = filter === 'all' || quotation.status === filter;
@@ -73,13 +79,15 @@ export default function ProductQuotationsTable({
     const styles = {
       sin_terminar: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300',
       finalizada: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300',
-      aprobada: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300'
+      aprobada: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300',
+      vendido: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300'
     };
 
     const labels = {
       sin_terminar: 'Borrador',
       finalizada: 'Finalizada',
-      aprobada: 'Aprobada'
+      aprobada: 'Aprobada',
+      vendido: 'Vendido'
     };
 
     return (
@@ -89,11 +97,39 @@ export default function ProductQuotationsTable({
     );
   };
 
-  const countByStatus = (status: 'sin_terminar' | 'finalizada' | 'aprobada') => {
+  const countByStatus = (status: 'sin_terminar' | 'finalizada' | 'aprobada' | 'vendido') => {
     return quotations.filter(q => q.status === status).length;
   };
 
-  if (loading) {
+  const handleMarkAsSold = async (quotationId: string, clientName: string) => {
+    const confirmed = await notifications.showConfirm(
+      '¿Marcar como Vendido?',
+      `¿Estás seguro de marcar la cotización de "${clientName}" como vendida? Esta acción indica que la cotización ha sido vendida exitosamente.`,
+      {
+        confirmButtonText: 'Sí, marcar como vendido',
+        confirmButtonColor: '#10b981',
+        reverseButtons: true,
+      }
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    setLoading(prev => ({ ...prev, [quotationId]: true }));
+
+    try {
+      await onMarkAsSold?.(quotationId);
+      await notifications.showSuccess('¡Vendido!', `La cotización de "${clientName}" ha sido marcada como vendida`);
+    } catch (error: any) {
+      console.error('Error al marcar cotización como vendida:', error);
+      await notifications.showError('Error', error.message || 'Error al marcar cotización como vendida');
+    } finally {
+      setLoading(prev => ({ ...prev, [quotationId]: false }));
+    }
+  };
+
+  if (loadingProp) {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
@@ -134,6 +170,16 @@ export default function ProductQuotationsTable({
           }`}
         >
           Finalizadas ({countByStatus('finalizada')})
+        </button>
+        <button
+          onClick={() => setFilter('vendido')}
+          className={`px-4 py-2 font-medium transition-colors ${
+            filter === 'vendido'
+              ? 'text-emerald-600 dark:text-emerald-400 border-b-2 border-emerald-600 dark:border-emerald-400'
+              : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
+          }`}
+        >
+          Vendidas ({countByStatus('vendido')})
         </button>
       </div>
 
@@ -289,13 +335,55 @@ export default function ProductQuotationsTable({
                         >
                           <Eye className="w-4 h-4" />
                         </button>
-                        <button
-                          onClick={() => onEdit(quotation)}
-                          className="text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300"
-                          title="Editar"
-                        >
-                          <Pencil className="w-4 h-4" />
-                        </button>
+                        {quotation.status === 'sin_terminar' && (
+                          <button
+                            onClick={() => onEdit(quotation)}
+                            className="text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300"
+                            title="Editar"
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </button>
+                        )}
+                        {quotation.status === 'finalizada' && isAdmin && (
+                          <button
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              handleMarkAsSold(quotation.id!, quotation.clientName);
+                            }}
+                            disabled={loading[quotation.id!]}
+                            className="text-emerald-600 hover:text-emerald-900 dark:text-emerald-400 dark:hover:text-emerald-300 disabled:opacity-50 disabled:cursor-not-allowed"
+                            title="Marcar como vendido"
+                          >
+                            <DollarSign className={`w-4 h-4 ${loading[quotation.id!] ? 'animate-pulse' : ''}`} />
+                          </button>
+                        )}
+                        {quotation.status === 'finalizada' && isAdmin && (
+                          <button
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              onRevertSold?.(quotation.id!);
+                            }}
+                            className="text-orange-600 hover:text-orange-900 dark:text-orange-400 dark:hover:text-orange-300"
+                            title="Devolver a borrador"
+                          >
+                            <RotateCcw className="w-4 h-4" />
+                          </button>
+                        )}
+                        {quotation.status === 'vendido' && isAdmin && (
+                          <button
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              onRevertSold?.(quotation.id!);
+                            }}
+                            className="text-orange-600 hover:text-orange-900 dark:text-orange-400 dark:hover:text-orange-300"
+                            title="Devolver a borrador"
+                          >
+                            <RotateCcw className="w-4 h-4" />
+                          </button>
+                        )}
                         {isAdmin && (
                           <button
                             onClick={(e) => {

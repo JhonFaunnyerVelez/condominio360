@@ -296,7 +296,7 @@ export const terminateManualQuotation = async (
       await logAction(
         LogAction.UPDATE,
         LogEntity.COTIZACION_MANUAL,
-        `Cotización manual devuelta a sin terminar: ${quotation.clientName}`,
+        `Cotización manual devuelta a borrador: ${quotation.clientName}`,
         {
           userId: userId || quotation.createdBy,
           userEmail: userName,
@@ -315,6 +315,117 @@ export const terminateManualQuotation = async (
     }
   } catch (error) {
     console.error('Error terminating manual quotation:', error);
+    throw error;
+  }
+};
+
+export const markManualQuotationAsSold = async (
+  quotationId: string,
+  soldBy: string,
+  soldByName?: string
+): Promise<void> => {
+  try {
+    const quotationRef = doc(db, MANUAL_QUOTATIONS_COLLECTION, quotationId);
+    const quotationSnap = await getDoc(quotationRef);
+    
+    if (!quotationSnap.exists()) {
+      throw new Error('La cotización no existe');
+    }
+
+    const quotation = quotationSnap.data() as ManualQuotation;
+    
+    if (quotation.status !== 'aprobada') {
+      throw new Error('Solo se pueden marcar como vendidas las cotizaciones con estado "aprobada"');
+    }
+
+    await updateDoc(quotationRef, {
+      status: 'vendido',
+      soldBy,
+      soldByName,
+      soldAt: Timestamp.now(),
+      updatedAt: Timestamp.now(),
+    });
+    
+    // Log de venta
+    if (quotation.organizationId) {
+      await logAction(
+        LogAction.UPDATE,
+        LogEntity.COTIZACION_MANUAL,
+        `Cotización manual marcada como vendida: ${quotation.clientName}`,
+        {
+          userId: soldBy,
+          userEmail: soldByName,
+          entityId: quotationId,
+          organizationId: quotation.organizationId,
+          metadata: {
+            quotationId: quotationId,
+            clientName: quotation.clientName,
+            ...(quotation.clientDocument && { clientDocument: quotation.clientDocument }),
+            systemType: quotation.systemType,
+            total: quotation.total,
+            action: 'sold',
+          },
+        }
+      );
+    }
+  } catch (error) {
+    console.error('Error marking manual quotation as sold:', error);
+    throw error;
+  }
+};
+
+export const revertSoldManualQuotation = async (
+  quotationId: string,
+  userId?: string,
+  userName?: string
+): Promise<void> => {
+  try {
+    const quotationRef = doc(db, MANUAL_QUOTATIONS_COLLECTION, quotationId);
+    const quotationSnap = await getDoc(quotationRef);
+    
+    if (!quotationSnap.exists()) {
+      throw new Error('La cotización no existe');
+    }
+
+    const quotation = quotationSnap.data() as ManualQuotation;
+    
+    if (quotation.status !== 'vendido' && quotation.status !== 'finalizada') {
+      throw new Error('Solo se pueden devolver cotizaciones con estado "vendido" o "finalizada"');
+    }
+
+    await updateDoc(quotationRef, {
+      status: 'sin_terminar',
+      updatedAt: Timestamp.now(),
+      // Clear sold fields when reverting
+      soldBy: null,
+      soldByName: null,
+      soldAt: null,
+    });
+    
+    // Log de devolución a "sin terminar"
+    if (quotation.organizationId) {
+      await logAction(
+        LogAction.UPDATE,
+        LogEntity.COTIZACION_MANUAL,
+        `Cotización manual devuelta a borrador desde vendido: ${quotation.clientName}`,
+        {
+          userId: userId || quotation.createdBy,
+          userEmail: userName,
+          entityId: quotationId,
+          organizationId: quotation.organizationId,
+          metadata: {
+            quotationId: quotationId,
+            clientName: quotation.clientName,
+            ...(quotation.clientDocument && { clientDocument: quotation.clientDocument }),
+            systemType: quotation.systemType,
+            total: quotation.total,
+            action: 'reverted_from_sold',
+          },
+        }
+      );
+    }
+  } catch (error) {
+    console.error('Error reverting sold manual quotation:', error);
     throw error;
   }
 };
@@ -473,28 +584,28 @@ export const updateManualQuotation = async (
     updatedQuotation.kwhMaxAlDia = formData.kwhMaxAlDia ?? kwhMaxAlDia;
     updatedQuotation.kwhMaxAlMes = formData.kwhMaxAlMes ?? kwhMaxAlMes;
     
-    // Update or preserve creator info
+    // Add updatedBy field
+    updatedQuotation.updatedBy = updatedBy;
+    
+    // Update or preserve updatedBy info
     if (userName) {
       updatedQuotation.updatedByName = userName;
     }
     
-    // Add updatedBy field
-    updatedQuotation.updatedBy = updatedBy;
+    // Add updatedBy photo
+    if (userPhotoURL !== undefined && userPhotoURL !== '') {
+      updatedQuotation.updatedByPhotoURL = userPhotoURL;
+    }
     
-    // Preserve original creator info
+    // Preserve original creator info (NEVER overwrite)
+    updatedQuotation.createdBy = existingQuotation.createdBy;
+    
     if (existingQuotation.createdByName) {
       updatedQuotation.createdByName = existingQuotation.createdByName;
-    } else {
-      updatedQuotation.createdByName = existingQuotation.createdBy;
-    }
-    if (existingQuotation.createdBy) {
-      updatedQuotation.createdBy = existingQuotation.createdBy;
     }
     
-    // Update or preserve photo URL (even if empty to maintain consistency)
-    if (userPhotoURL !== undefined) {
-      updatedQuotation.createdByPhotoURL = userPhotoURL;
-    } else if (existingQuotation.createdByPhotoURL) {
+    // Preserve original creator photo (NEVER overwrite)
+    if (existingQuotation.createdByPhotoURL) {
       updatedQuotation.createdByPhotoURL = existingQuotation.createdByPhotoURL;
     }
     

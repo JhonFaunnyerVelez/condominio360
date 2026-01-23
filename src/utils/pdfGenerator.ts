@@ -60,7 +60,7 @@ export const generateQuotationPDF = async (quotation: ManualQuotation) => {
   const getStatusLabel = () => {
     switch (quotation.status) {
       case 'sin_terminar':
-        return 'Sin Terminar';
+        return 'Borrador';
       case 'finalizada':
         return 'Finalizada';
       case 'aprobada':

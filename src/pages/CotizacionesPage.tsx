@@ -32,7 +32,9 @@ import {
   updateManualQuotation, 
   deleteManualQuotation,
   terminateManualQuotation,
-  getManualQuotations
+  getManualQuotations,
+  markManualQuotationAsSold,
+  revertSoldManualQuotation
 } from '../services/manualQuotations.api';
 import { useAuth } from '../contexts/AuthContext';
 import ManualQuotationsTable from '../modules/quotations/components/ManualQuotationsTable';
@@ -47,7 +49,9 @@ import {
   createProductQuotation, 
   updateProductQuotation, 
   deleteProductQuotation,
-  getProductQuotations
+  getProductQuotations,
+  markProductQuotationAsSold,
+  revertSoldProductQuotation
 } from '../services/productQuotations.api';
 import { notifications } from '../services/notifications.service';
 
@@ -85,7 +89,6 @@ export default function CotizacionesPage() {
   const [productItemsPerPage, setProductItemsPerPage] = useState(10);
   
   // Filter state for product quotations
-  const [productFilter, setProductFilter] = useState<'all' | 'sin_terminar' | 'finalizada'>('all');
   const [productSearchTerm, setProductSearchTerm] = useState('');
   const [productSelectedUsers, setProductSelectedUsers] = useState<string[]>([]);
   const [productFilterTipoSistema, setProductFilterTipoSistema] = useState<string>('todos');
@@ -148,6 +151,7 @@ export default function CotizacionesPage() {
 
     const userName = user.displayName || user.email || 'Usuario';
     const userPhotoURL = userProfile?.photoURL || '';
+    console.log('🔍 Debug - userPhotoURL:', userPhotoURL, 'userProfile:', userProfile);
     
     if (quotationId || editingQuotation?.id) {
       const idToUpdate = quotationId || editingQuotation!.id!;
@@ -186,6 +190,60 @@ export default function CotizacionesPage() {
       );
     } catch (error) {
       console.error('Error al devolver cotización a sin terminar:', error);
+    }
+  };
+
+  const handleMarkManualQuotationAsSold = async (quotationId: string) => {
+    try {
+      await markManualQuotationAsSold(
+        quotationId,
+        user?.uid || '',
+        userProfile?.displayName || user?.email || ''
+      );
+    } catch (error) {
+      console.error('Error al marcar cotización como vendida:', error);
+      throw error;
+    }
+  };
+
+  const handleMarkProductQuotationAsSold = async (quotationId: string) => {
+    try {
+      await markProductQuotationAsSold(
+        quotationId,
+        user?.uid || '',
+        userProfile?.displayName || user?.email || ''
+      );
+      await notifications.showSuccess('¡Vendido!', 'La cotización ha sido marcada como vendida');
+    } catch (error: any) {
+      console.error('Error al marcar cotización como vendida:', error);
+      await notifications.showError('Error', error.message || 'Error al marcar cotización como vendida');
+    }
+  };
+
+  const handleRevertSoldManualQuotation = async (quotationId: string) => {
+    try {
+      await revertSoldManualQuotation(
+        quotationId,
+        user?.uid,
+        userProfile?.displayName || user?.email || ''
+      );
+    } catch (error) {
+      console.error('Error al devolver cotización vendida:', error);
+      throw error;
+    }
+  };
+
+  const handleRevertSoldProductQuotation = async (quotationId: string) => {
+    try {
+      await revertSoldProductQuotation(
+        quotationId,
+        user?.uid,
+        userProfile?.displayName || user?.email || ''
+      );
+      await notifications.showSuccess('¡Revertido!', 'La cotización ha sido devuelta a borrador');
+    } catch (error: any) {
+      console.error('Error al devolver cotización vendida:', error);
+      await notifications.showError('Error', error.message || 'Error al devolver cotización');
     }
   };
 
@@ -510,9 +568,6 @@ export default function CotizacionesPage() {
     }));
   };
 
-  const countProductByStatus = (status: string) => {
-    return productQuotations.filter(q => q.status === status).length;
-  };
 
   const handleClearProductFilters = () => {
     setProductSearchTerm('');
@@ -525,11 +580,6 @@ export default function CotizacionesPage() {
   // Filtrar cotizaciones de productos
   const filteredProductQuotations = useMemo(() => {
     return productQuotations.filter((quotation) => {
-      // Filter by status
-      if (productFilter !== 'all' && quotation.status !== productFilter) {
-        return false;
-      }
-
       // Search filter
       if (productSearchTerm) {
         const search = productSearchTerm.toLowerCase();
@@ -566,7 +616,7 @@ export default function CotizacionesPage() {
 
       return true;
     });
-  }, [productQuotations, productFilter, productSearchTerm, productSelectedUsers, productFilterTipoSistema, productFilterFechaDesde, productFilterFechaHasta]);
+  }, [productQuotations, productSearchTerm, productSelectedUsers, productFilterTipoSistema, productFilterFechaDesde, productFilterFechaHasta]);
 
   // Paginación para cotizaciones de productos
   const productTotalItems = filteredProductQuotations.length;
@@ -578,7 +628,7 @@ export default function CotizacionesPage() {
   // Resetear página cuando cambian los filtros de productos
   useEffect(() => {
     setProductCurrentPage(1);
-  }, [productFilter, productSearchTerm, productSelectedUsers, productFilterTipoSistema, productFilterFechaDesde, productFilterFechaHasta]);
+  }, [productSearchTerm, productSelectedUsers, productFilterTipoSistema, productFilterFechaDesde, productFilterFechaHasta]);
 
   // Filtrar cotizaciones manuales (TODO: Implementar cuando se conecte la UI)
   /*
@@ -665,7 +715,6 @@ export default function CotizacionesPage() {
       const options = {
         page: productCurrentPage,
         limit: productItemsPerPage,
-        status: productFilter !== 'all' ? productFilter : undefined,
         search: productSearchTerm || undefined,
         startDate: productFilterFechaDesde ? new Date(productFilterFechaDesde) : undefined,
         endDate: productFilterFechaHasta ? new Date(productFilterFechaHasta) : undefined
@@ -680,7 +729,7 @@ export default function CotizacionesPage() {
     } finally {
       // setProductLoading(false); // TODO: Implementar cuando se conecte la UI
     }
-  }, [user?.organizationId, productCurrentPage, productItemsPerPage, productFilter, productSearchTerm, productFilterFechaDesde, productFilterFechaHasta]);
+  }, [user?.organizationId, productCurrentPage, productItemsPerPage, productSearchTerm, productFilterFechaDesde, productFilterFechaHasta]);
 
   // Paginación para cotizaciones manuales (variables no usadas eliminadas)
   // const manualTotalItems = filteredManualQuotations.length;
@@ -711,7 +760,7 @@ export default function CotizacionesPage() {
   // Resetear página cuando cambian los filtros de productos
   useEffect(() => {
     setProductCurrentPage(1);
-  }, [productFilter, productSearchTerm, productSelectedUsers, productFilterTipoSistema, productFilterFechaDesde, productFilterFechaHasta]);
+  }, [productSearchTerm, productSelectedUsers, productFilterTipoSistema, productFilterFechaDesde, productFilterFechaHasta]);
 
   const goToPage = (page: number) => {
     setCurrentPage(page);
@@ -851,54 +900,7 @@ export default function CotizacionesPage() {
             </button>
           </div>
 
-          {/* Status Tabs */}
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
-            <div className="flex">
-              <button
-                type="button"
-                onClick={() => setProductFilter('all')}
-                className={`flex-1 px-4 py-3 text-sm font-medium transition-colors relative border-0 outline-none focus:outline-none focus:ring-0 ${
-                  productFilter === 'all'
-                    ? 'text-violet-600 dark:text-violet-400 bg-violet-50 dark:bg-violet-900/20 border-b-2 border-violet-500 dark:border-violet-400'
-                    : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-gray-700'
-                }`}
-              >
-                Todas ({productQuotations.length})
-                {productFilter === 'all' && (
-                  <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-violet-600 dark:bg-violet-400"></div>
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() => setProductFilter('sin_terminar')}
-                className={`flex-1 px-4 py-3 text-sm font-medium transition-colors relative border-0 outline-none focus:outline-none focus:ring-0 ${
-                  productFilter === 'sin_terminar'
-                    ? 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border-b-2 border-amber-500 dark:border-amber-400'
-                    : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-gray-700'
-                }`}
-              >
-                Sin Terminar ({countProductByStatus('sin_terminar')})
-                {productFilter === 'sin_terminar' && (
-                  <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-amber-600 dark:bg-amber-400"></div>
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() => setProductFilter('finalizada')}
-                className={`flex-1 px-4 py-3 text-sm font-medium transition-colors relative border-0 outline-none focus:outline-none focus:ring-0 ${
-                  productFilter === 'finalizada'
-                    ? 'text-violet-600 dark:text-violet-400 bg-violet-50 dark:bg-violet-900/20 border-b-2 border-violet-500 dark:border-violet-400'
-                    : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-gray-700'
-                }`}
-              >
-                Finalizadas ({countProductByStatus('finalizada')})
-                {productFilter === 'finalizada' && (
-                  <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-violet-600 dark:bg-violet-400"></div>
-                )}
-              </button>
-            </div>
-          </div>
-
+          
           {/* Search and Filter Bar */}
           <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-4 space-y-4">
             {/* Search and Filter Row */}
@@ -1045,6 +1047,8 @@ export default function CotizacionesPage() {
             onEdit={handleEditProductQuotation}
             onView={handleViewProductQuotation}
             onDeleteRequest={handleDeleteProductQuotationRequest}
+            onMarkAsSold={handleMarkProductQuotationAsSold}
+            onRevertSold={handleRevertSoldProductQuotation}
           />
 
           {/* Pagination */}
@@ -1194,6 +1198,8 @@ export default function CotizacionesPage() {
             onDelete={handleDeleteManualQuotation}
             onView={handleViewManualQuotation}
             onTerminate={handleTerminateQuotation}
+            onMarkAsSold={handleMarkManualQuotationAsSold}
+            onRevertSold={handleRevertSoldManualQuotation}
           />
 
           {/* Manual Quotation Modal */}

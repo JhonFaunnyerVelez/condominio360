@@ -1,6 +1,6 @@
 import { Timestamp } from 'firebase/firestore';
 
-export type ProductQuotationStatus = 'sin_terminar' | 'finalizada' | 'aprobada';
+export type ProductQuotationStatus = 'sin_terminar' | 'finalizada' | 'aprobada' | 'vendido';
 export type IVARate = 0 | 16 | 19;
 
 export interface ProductQuotationItem {
@@ -43,10 +43,14 @@ export interface ProductQuotation {
   updatedAt: Timestamp;
   updatedBy?: string;
   updatedByName?: string;
+  updatedByPhotoURL?: string;
   organizationId?: string;
   approvedBy?: string;
   approvedByName?: string;
   approvedAt?: Timestamp;
+  soldBy?: string;
+  soldByName?: string;
+  soldAt?: Timestamp;
 }
 
 export interface ProductQuotationFormData {
@@ -64,4 +68,7 @@ export interface ProductQuotationFormData {
   approvedBy?: string;
   approvedByName?: string;
   approvedAt?: Timestamp;
+  soldBy?: string;
+  soldByName?: string;
+  soldAt?: Timestamp;
 }

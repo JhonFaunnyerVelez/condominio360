@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { ChevronDown, ChevronUp, Target, Users } from 'lucide-react';
+import { ChevronDown, ChevronUp, Target, Users, Award, HelpCircle } from 'lucide-react';
+import { calculateUserTotalPoints } from '../../utils/pointsCalculator';
+import { PointsInfoModal } from './PointsInfoModal';
 
 interface UserPerformanceProps {
   userStats: any[];
@@ -9,7 +11,18 @@ interface UserPerformanceProps {
 
 export function UserPerformance({ userStats, loading = false }: UserPerformanceProps) {
   const [expandedRows, setExpandedRows] = useState<Set<number>>(new Set());
+  const [showPointsInfo, setShowPointsInfo] = useState(false);
   const { userProfile } = useAuth();
+
+  // Escuchar evento personalizado para abrir modal de puntos
+  useEffect(() => {
+    const handleOpenPointsInfo = () => setShowPointsInfo(true);
+    window.addEventListener('openPointsInfo', handleOpenPointsInfo);
+    
+    return () => {
+      window.removeEventListener('openPointsInfo', handleOpenPointsInfo);
+    };
+  }, []);
 
   // Función para formatear la última conexión
   const formatLastLogin = (lastLoginAt: any) => {
@@ -73,6 +86,25 @@ export function UserPerformance({ userStats, loading = false }: UserPerformanceP
 
   return (
     <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
+            <Award className="w-6 h-6 text-purple-600" />
+            Rendimiento por Usuario - {new Date().toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}
+          </h2>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+            Sistema de puntos basado en cotizaciones del mes
+          </p>
+        </div>
+        <button
+          onClick={() => setShowPointsInfo(true)}
+          className="p-2 hover:bg-purple-100 dark:hover:bg-purple-900/30 rounded-lg transition-colors"
+          title="¿Cómo funcionan los puntos?"
+        >
+          <HelpCircle className="w-5 h-5 text-purple-600 dark:text-purple-400" />
+        </button>
+      </div>
+      
       {userStats.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-8 text-center">
           <div className="w-12 h-12 bg-gradient-to-br from-blue-100 to-blue-200 dark:from-blue-900/30 dark:to-blue-800/30 rounded-full flex items-center justify-center mb-3">
@@ -92,23 +124,33 @@ export function UserPerformance({ userStats, loading = false }: UserPerformanceP
                   <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider w-16">
                     #
                   </th>
-                  <th className="px-3 py-2 text-left text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider">
+                  <th className="px-3 py-2 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Usuario
                   </th>
-                  <th className="px-3 py-2 text-center text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider w-28">
-                    Última Conexión
+                  <th className="px-3 py-2 text-center text-xs font-bold text-purple-700 dark:text-purple-300 uppercase tracking-wider w-28">
+                    <div className="flex items-center justify-center gap-1">
+                      <Award className="w-4 h-4" />
+                      <span>Puntos</span>
+                      <button
+                        onClick={() => setShowPointsInfo(true)}
+                        className="ml-1 p-0.5 hover:bg-purple-200 dark:hover:bg-purple-800 rounded transition-colors"
+                        title="¿Cómo funcionan los puntos?"
+                      >
+                        <HelpCircle className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
+                      </button>
+                    </div>
                   </th>
-                  <th className="px-3 py-2 text-center text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider w-16">
+                  <th className="px-3 py-2 text-center text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider w-16">
                     Hoy
                   </th>
-                  <th className="px-3 py-2 text-center text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider w-20">
-                    Productos
+                  <th className="px-3 py-2 text-center text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider w-32">
+                    Cotizaciones
                   </th>
-                  <th className="px-3 py-2 text-center text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider w-20">
-                    Proyectos
+                  <th className="px-3 py-2 text-center text-xs font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider w-28">
+                    Vendidas
                   </th>
-                  <th className="px-3 py-2 text-center text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider w-16">
-                    Total
+                  <th className="px-3 py-2 text-center text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider w-28">
+                    Última Conexión
                   </th>
                   <th className="px-2 py-2 text-center text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider w-12">
                     
@@ -121,6 +163,10 @@ export function UserPerformance({ userStats, loading = false }: UserPerformanceP
                   const rankStyle = getRankBadge(rank);
                   const isExpanded = expandedRows.has(index);
                   const isTop3 = rank <= 3;
+
+                  // Calcular puntos del usuario
+                  const allQuotations = [...(user.quotations || [])];
+                  const pointsData = calculateUserTotalPoints(allQuotations);
 
                   return (
                     <>
@@ -175,6 +221,64 @@ export function UserPerformance({ userStats, loading = false }: UserPerformanceP
                           </div>
                         </td>
 
+                        {/* Puntos - LA COLUMNA MÁS IMPORTANTE */}
+                        <td className="px-3 py-2 text-center">
+                          <div className={`inline-flex items-center gap-1 px-3 py-2 rounded-lg font-bold text-base ${
+                            isTop3 
+                              ? 'bg-gradient-to-br from-purple-600 to-pink-600 text-white shadow-lg scale-110' 
+                              : 'bg-gradient-to-br from-purple-500 to-pink-500 text-white shadow-md'
+                          }`}>
+                            <Award className="w-5 h-5" />
+                            <span>{pointsData.totalPoints}</span>
+                          </div>
+                        </td>
+
+                        {/* Hoy */}
+                        <td className="px-3 py-2 text-center">
+                          <div className={`inline-flex items-center justify-center w-8 h-8 rounded-lg font-semibold text-sm ${
+                            user.today > 0 ? 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300' : 
+                            'bg-gray-50 dark:bg-gray-900 text-gray-400 dark:text-gray-500'
+                          }`}>
+                            {user.today}
+                          </div>
+                        </td>
+
+                        {/* Cotizaciones combinadas */}
+                        <td className="px-3 py-2 text-center">
+                          <div className="flex items-center justify-center gap-1">
+                            <div className={`inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium ${
+                              'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400'
+                            }`}>
+                              {user.products.total}
+                            </div>
+                            <span className="text-gray-400 dark:text-gray-600">+</span>
+                            <div className={`inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium ${
+                              'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400'
+                            }`}>
+                              {user.manual.total}
+                            </div>
+                            <span className="text-gray-400 dark:text-gray-600">=</span>
+                            <div className={`inline-flex items-center justify-center w-7 h-7 rounded font-bold text-sm ${
+                              isTop3 
+                                ? 'bg-gradient-to-br from-gray-700 to-gray-800 text-white'
+                                : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300'
+                            }`}>
+                              {user.total}
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* Vendidas */}
+                        <td className="px-3 py-2 text-center">
+                          <div className={`inline-flex items-center px-2 py-1 rounded-md text-xs font-medium ${
+                            (user.products.vendido + user.manual.vendido) > 0
+                              ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400'
+                              : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400'
+                          }`}>
+                            {(user.products.vendido || 0) + (user.manual.vendido || 0)}
+                          </div>
+                        </td>
+
                         {/* Última Conexión */}
                         <td className="px-3 py-2">
                           <div className="text-center">
@@ -184,58 +288,17 @@ export function UserPerformance({ userStats, loading = false }: UserPerformanceP
                           </div>
                         </td>
 
-                        {/* Hoy */}
-                        <td className="px-3 py-2 text-center">
-                          <div className={`inline-flex items-center justify-center w-8 h-8 rounded-lg font-semibold text-sm ${
-                            isTop3 ? 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400' : 
-                            user.today > 0 ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400' : 
-                            'bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-600'
-                          }`}>
-                            {user.today}
-                          </div>
-                        </td>
-
-                        {/* Productos */}
-                        <td className="px-3 py-2 text-center">
-                          <div className={`inline-flex items-center px-2 py-1 rounded-md text-xs font-medium ${
-                            isTop3 
-                              ? 'bg-white/70 backdrop-blur-sm text-purple-700'
-                              : 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300'
-                          }`}>
-                            {user.products.total}
-                          </div>
-                        </td>
-
-                        {/* Proyectos */}
-                        <td className="px-3 py-2 text-center">
-                          <div className={`inline-flex items-center px-2 py-1 rounded-md text-xs font-medium ${
-                            isTop3 
-                              ? 'bg-white/70 backdrop-blur-sm text-emerald-700'
-                              : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300'
-                          }`}>
-                            {user.manual.total}
-                          </div>
-                        </td>
-
-                        {/* Total */}
-                        <td className="px-3 py-2 text-center">
-                          <div className={`inline-flex items-center justify-center w-10 h-10 rounded-lg font-bold text-base ${
-                            isTop3 ? 'bg-gradient-to-br from-yellow-400 to-orange-500 text-white shadow-sm' : 'bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white'
-                          }`}>
-                            {user.total}
-                          </div>
-                        </td>
-
                         {/* Botón expandir */}
                         <td className="px-2 py-2 text-center">
                           <button
                             onClick={() => toggleRow(index)}
-                            className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors rounded hover:bg-gray-100 dark:hover:bg-gray-700"
+                            className="p-2 text-purple-600 dark:text-purple-400 hover:bg-purple-100 dark:hover:bg-purple-900/30 transition-all duration-200 rounded-lg hover:scale-110 shadow-sm hover:shadow-md"
+                            title={isExpanded ? "Ocultar detalles" : "Ver detalles de rendimiento"}
                           >
                             {isExpanded ? (
-                              <ChevronUp className="w-4 h-4" />
+                              <ChevronUp className="w-5 h-5" />
                             ) : (
-                              <ChevronDown className="w-4 h-4" />
+                              <ChevronDown className="w-5 h-5" />
                             )}
                           </button>
                         </td>
@@ -253,7 +316,7 @@ export function UserPerformance({ userStats, loading = false }: UserPerformanceP
                                       <span className="font-medium text-gray-900 dark:text-white">{user.products.total}</span>
                                     </div>
                                     <div className="flex justify-between text-sm">
-                                      <span className="text-gray-600 dark:text-gray-400">Sin terminar:</span>
+                                      <span className="text-gray-600 dark:text-gray-400">Borrador:</span>
                                       <span className="font-medium text-orange-600 dark:text-orange-400">{user.products.sin_terminar}</span>
                                     </div>
                                     <div className="flex justify-between text-sm">
@@ -270,7 +333,7 @@ export function UserPerformance({ userStats, loading = false }: UserPerformanceP
                                       <span className="font-medium text-gray-900 dark:text-white">{user.manual.total}</span>
                                     </div>
                                     <div className="flex justify-between text-sm">
-                                      <span className="text-gray-600 dark:text-gray-400">Sin terminar:</span>
+                                      <span className="text-gray-600 dark:text-gray-400">Borrador:</span>
                                       <span className="font-medium text-orange-600 dark:text-orange-400">{user.manual.sin_terminar}</span>
                                     </div>
                                     <div className="flex justify-between text-sm">
@@ -285,11 +348,79 @@ export function UserPerformance({ userStats, loading = false }: UserPerformanceP
                                 </div>
                               </div>
                               <div className="pt-3 border-t border-gray-200 dark:border-gray-700">
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-2 mb-3">
                                   <Target className="w-4 h-4 text-green-500" />
                                   <span className="text-sm text-green-600 dark:text-green-400 font-medium">
                                     Activo hoy • {user.today} cotización{user.today !== 1 ? 'es' : ''}
                                   </span>
+                                </div>
+                                
+                                {/* Desglose de Puntos */}
+                                <div className="bg-gradient-to-br from-purple-50 to-pink-50 dark:from-purple-900/20 dark:to-pink-900/20 rounded-lg p-4 border border-purple-200 dark:border-purple-800">
+                                  <div className="flex items-center gap-2 mb-3">
+                                    <Award className="w-5 h-5 text-purple-600 dark:text-purple-400" />
+                                    <h4 className="text-sm font-bold text-purple-900 dark:text-purple-300">Desglose de Puntos: {pointsData.totalPoints} pts</h4>
+                                  </div>
+                                  
+                                  <div className="grid grid-cols-2 gap-4">
+                                    {/* Puntos por Estado */}
+                                    <div>
+                                      <h5 className="text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2 uppercase tracking-wide">Por Estado</h5>
+                                      <div className="space-y-1.5">
+                                        {pointsData.byStatus.borrador.count > 0 && (
+                                          <div className="flex justify-between items-center text-xs bg-white dark:bg-gray-800 rounded px-2 py-1.5">
+                                            <span className="text-gray-600 dark:text-gray-400">
+                                              <span className="font-medium text-orange-600 dark:text-orange-400">{pointsData.byStatus.borrador.count}</span> Borrador
+                                            </span>
+                                            <span className="font-bold text-orange-600 dark:text-orange-400">{pointsData.byStatus.borrador.points} pts</span>
+                                          </div>
+                                        )}
+                                        {pointsData.byStatus.finalizada.count > 0 && (
+                                          <div className="flex justify-between items-center text-xs bg-white dark:bg-gray-800 rounded px-2 py-1.5">
+                                            <span className="text-gray-600 dark:text-gray-400">
+                                              <span className="font-medium text-green-600 dark:text-green-400">{pointsData.byStatus.finalizada.count}</span> Finalizada
+                                            </span>
+                                            <span className="font-bold text-green-600 dark:text-green-400">{pointsData.byStatus.finalizada.points} pts</span>
+                                          </div>
+                                        )}
+                                        {pointsData.byStatus.aprobada.count > 0 && (
+                                          <div className="flex justify-between items-center text-xs bg-white dark:bg-gray-800 rounded px-2 py-1.5">
+                                            <span className="text-gray-600 dark:text-gray-400">
+                                              <span className="font-medium text-blue-600 dark:text-blue-400">{pointsData.byStatus.aprobada.count}</span> Aprobada
+                                            </span>
+                                            <span className="font-bold text-blue-600 dark:text-blue-400">{pointsData.byStatus.aprobada.points} pts</span>
+                                          </div>
+                                        )}
+                                      </div>
+                                    </div>
+                                    
+                                    {/* Puntos por Ventas */}
+                                    <div>
+                                      <h5 className="text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2 uppercase tracking-wide">Por Ventas</h5>
+                                      <div className="space-y-1.5">
+                                        {pointsData.byStatus.vendido.count > 0 ? (
+                                          <>
+                                            <div className="flex justify-between items-center text-xs bg-gradient-to-r from-emerald-50 to-green-50 dark:from-emerald-900/30 dark:to-green-900/30 rounded px-2 py-1.5 border border-emerald-200 dark:border-emerald-800">
+                                              <span className="text-gray-700 dark:text-gray-300">
+                                                <span className="font-bold text-emerald-600 dark:text-emerald-400">{pointsData.byStatus.vendido.count}</span> Vendidas
+                                              </span>
+                                              <span className="font-bold text-emerald-600 dark:text-emerald-400">{pointsData.byStatus.vendido.points} pts</span>
+                                            </div>
+                                            {pointsData.salesBreakdown.map((sale) => (
+                                              <div key={sale.range} className="flex justify-between items-center text-xs bg-white dark:bg-gray-800 rounded px-2 py-1.5 ml-3">
+                                                <span className="text-gray-600 dark:text-gray-400">
+                                                  <span className="font-medium text-emerald-600 dark:text-emerald-400">{sale.count}x</span> {sale.range}
+                                                </span>
+                                                <span className="font-semibold text-emerald-600 dark:text-emerald-400">{sale.points} pts</span>
+                                              </div>
+                                            ))}
+                                          </>
+                                        ) : (
+                                          <div className="text-xs text-gray-400 dark:text-gray-500 italic py-2">Sin ventas aún</div>
+                                        )}
+                                      </div>
+                                    </div>
+                                  </div>
                                 </div>
                               </div>
                             </div>
@@ -304,6 +435,12 @@ export function UserPerformance({ userStats, loading = false }: UserPerformanceP
           </div>
         </div>
       )}
+      
+      {/* Modal de información de puntos */}
+      <PointsInfoModal 
+        isOpen={showPointsInfo} 
+        onClose={() => setShowPointsInfo(false)} 
+      />
     </div>
   );
 }

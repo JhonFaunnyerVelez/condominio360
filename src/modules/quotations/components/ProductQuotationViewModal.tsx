@@ -56,12 +56,16 @@ export default function ProductQuotationViewModal({
   const getStatusBadge = () => {
     const styles: Record<string, string> = {
       sin_terminar: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300',
-      finalizada: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300'
+      finalizada: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300',
+      aprobada: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300',
+      vendido: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300'
     };
 
     const labels: Record<string, string> = {
       sin_terminar: 'Borrador',
-      finalizada: 'Finalizada'
+      finalizada: 'Finalizada',
+      aprobada: 'Aprobada',
+      vendido: 'Vendido'
     };
 
     return (

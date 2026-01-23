@@ -229,10 +229,12 @@ export const updateProductQuotation = async (
       notes: formData.notes || '',
       updatedAt: Timestamp.now(),
       updatedBy,
-      updatedByName: userName || existingQuotation.createdByName || existingQuotation.createdBy || '',
+      updatedByName: userName || '',
+      updatedByPhotoURL: userPhotoURL || '',
+      // Preserve original creator info (NEVER overwrite)
       createdBy: existingQuotation.createdBy,
       createdByName: existingQuotation.createdByName || existingQuotation.createdBy || '',
-      createdByPhotoURL: userPhotoURL || existingQuotation.createdByPhotoURL || ''
+      createdByPhotoURL: existingQuotation.createdByPhotoURL || ''
     };
     
     console.log('📝 Datos que se guardarán:');
@@ -448,5 +450,114 @@ export const approveProductQuotation = async (
   } catch (error) {
     console.error('Error approving product quotation:', error);
     throw new Error('Error al aprobar la cotización de productos');
+  }
+};
+
+export const markProductQuotationAsSold = async (
+  quotationId: string,
+  soldBy: string,
+  soldByName?: string
+): Promise<void> => {
+  try {
+    const quotationRef = doc(db, PRODUCT_QUOTATIONS_COLLECTION, quotationId);
+    const quotationSnap = await getDoc(quotationRef);
+    
+    if (!quotationSnap.exists()) {
+      throw new Error('Cotización no encontrada');
+    }
+
+    const quotation = quotationSnap.data() as ProductQuotation;
+    
+    if (quotation.status !== 'finalizada') {
+      throw new Error('Solo se pueden marcar como vendidas las cotizaciones con estado "finalizada"');
+    }
+
+    await updateDoc(quotationRef, {
+      status: 'vendido',
+      soldBy,
+      soldByName,
+      soldAt: Timestamp.now(),
+      updatedAt: Timestamp.now()
+    });
+    
+    // Log de venta
+    if (quotation.organizationId) {
+      await logAction(
+        LogAction.UPDATE,
+        LogEntity.COTIZACION_PRODUCTO,
+        `Cotización de productos marcada como vendida: ${quotation.clientName}`,
+        {
+          userId: soldBy,
+          userEmail: soldByName,
+          entityId: quotationId,
+          organizationId: quotation.organizationId,
+          metadata: {
+            quotationId: quotationId,
+            clientName: quotation.clientName,
+            ...(quotation.clientDocument && { clientDocument: quotation.clientDocument }),
+            total: quotation.total,
+            action: 'sold',
+          },
+        }
+      );
+    }
+  } catch (error) {
+    console.error('Error marking product quotation as sold:', error);
+    throw new Error('Error al marcar la cotización de productos como vendida');
+  }
+};
+
+export const revertSoldProductQuotation = async (
+  quotationId: string,
+  userId?: string,
+  userName?: string
+): Promise<void> => {
+  try {
+    const quotationRef = doc(db, PRODUCT_QUOTATIONS_COLLECTION, quotationId);
+    const quotationSnap = await getDoc(quotationRef);
+    
+    if (!quotationSnap.exists()) {
+      throw new Error('Cotización no encontrada');
+    }
+
+    const quotation = quotationSnap.data() as ProductQuotation;
+    
+    if (quotation.status !== 'vendido' && quotation.status !== 'finalizada') {
+      throw new Error('Solo se pueden devolver cotizaciones con estado "vendido" o "finalizada"');
+    }
+
+    await updateDoc(quotationRef, {
+      status: 'sin_terminar',
+      updatedAt: Timestamp.now(),
+      // Clear sold fields when reverting
+      soldBy: null,
+      soldByName: null,
+      soldAt: null,
+    });
+    
+    // Log de devolución a "sin terminar"
+    if (quotation.organizationId) {
+      await logAction(
+        LogAction.UPDATE,
+        LogEntity.COTIZACION_PRODUCTO,
+        `Cotización de productos devuelta a borrador desde vendido: ${quotation.clientName}`,
+        {
+          userId: userId || quotation.createdBy,
+          userEmail: userName,
+          entityId: quotationId,
+          organizationId: quotation.organizationId,
+          metadata: {
+            quotationId: quotationId,
+            clientName: quotation.clientName,
+            ...(quotation.clientDocument && { clientDocument: quotation.clientDocument }),
+            total: quotation.total,
+            action: 'reverted_from_sold',
+          },
+        }
+      );
+    }
+  } catch (error) {
+    console.error('Error reverting sold product quotation:', error);
+    throw new Error('Error al devolver la cotización de productos a borrador');
   }
 };

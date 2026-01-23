@@ -102,7 +102,7 @@ export default function QuotationViewModal({ quotation, isOpen, onClose, onQuota
       case 'sin_terminar':
         return (
           <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300">
-            Sin Terminar
+            Borrador
           </span>
         );
       case 'finalizada':
@@ -115,6 +115,12 @@ export default function QuotationViewModal({ quotation, isOpen, onClose, onQuota
         return (
           <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300">
             Aprobada
+          </span>
+        );
+      case 'vendido':
+        return (
+          <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300">
+            Vendido
           </span>
         );
       default:
@@ -566,8 +572,24 @@ export default function QuotationViewModal({ quotation, isOpen, onClose, onQuota
               </div>
             )}
 
+            {/* Sold Info */}
+            {quotation.status === 'vendido' && (
+              <div className="bg-emerald-50 dark:bg-emerald-900/20 rounded-xl p-6 border border-emerald-200 dark:border-emerald-700">
+                <div className="flex items-center gap-2 mb-2">
+                  <CheckCircle className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                  <h3 className="text-sm font-semibold text-emerald-900 dark:text-emerald-300">
+                    Cotización Vendida
+                  </h3>
+                </div>
+                <div className="text-sm text-emerald-700 dark:text-emerald-400">
+                  <p>Vendido por: <span className="font-medium">{quotation.soldByName || quotation.soldBy}</span></p>
+                  <p>Fecha de venta: {formatDate(quotation.soldAt)}</p>
+                </div>
+              </div>
+            )}
+
             {/* Approval Info */}
-            {quotation.status === 'aprobada' && (
+            {(quotation.status === 'aprobada' || quotation.status === 'vendido') && quotation.approvedAt && (
               <div className="bg-green-50 dark:bg-green-900/20 rounded-xl p-6 border border-green-200 dark:border-green-700">
                 <div className="flex items-center gap-2 mb-2">
                   <CheckCircle className="w-5 h-5 text-green-600 dark:text-green-400" />

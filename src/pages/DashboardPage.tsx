@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { FileText, Clock, Calendar, UserCheck, Activity, Filter, X, Award, CheckCircle } from 'lucide-react';
+import { FileText, Clock, Calendar, Activity, Filter, X, Award, CheckCircle } from 'lucide-react';
 import { subscribeToManualQuotations } from '../services/manualQuotations.api';
 import { subscribeToProductQuotations } from '../services/productQuotations.api';
 import { getUsers } from '../services/usersService';
@@ -271,51 +271,35 @@ export default function DashboardPage() {
     
     console.log('📊 Calculando estadísticas...');
     console.log('Total usuarios:', allUsers.length);
-    console.log('Total cotizaciones manuales:', manualQuotations.length);
-    console.log('Total cotizaciones productos:', productQuotations.length);
-    console.log('Primer día del mes:', firstDayOfMonth);
     
-    // Inicializar mapa con TODOS los usuarios de la organización
-    const userMap = new Map<string, {
-      name: string;
-      photoURL?: string;
-      position?: string;
-      lastLoginAt?: any;
-      total: number;
-      today: number;
-      manual: {
-        total: number;
-        sin_terminar: number;
-        finalizada: number;
-        aprobada: number;
-      };
-      products: {
-        total: number;
-        sin_terminar: number;
-        finalizada: number;
-      };
-    }>();
+    const userMap = new Map<string, any>();
 
-    // Inicializar todos los usuarios con valores en 0
+    // Inicializar estadísticas para cada usuario
     allUsers.forEach(user => {
       userMap.set(user.id, {
-        name: user.displayName || user.email || 'Usuario',
+        id: user.id,
+        name: user.displayName || user.email,
+        email: user.email,
         photoURL: user.photoURL,
-        position: user.position,
+        position: user.position || 'Sin cargo',
         lastLoginAt: user.lastLoginAt,
-        total: 0,
         today: 0,
+        total: 0,
+        products: {
+          total: 0,
+          sin_terminar: 0,
+          finalizada: 0,
+          aprobada: 0,
+          vendido: 0
+        },
         manual: {
           total: 0,
           sin_terminar: 0,
           finalizada: 0,
-          aprobada: 0
+          aprobada: 0,
+          vendido: 0
         },
-        products: {
-          total: 0,
-          sin_terminar: 0,
-          finalizada: 0
-        }
+        quotations: []
       });
     });
 
@@ -344,10 +328,18 @@ export default function DashboardPage() {
       stats.total++;
       stats.manual.total++;
       
+      // Agregar cotización al array para cálculo de puntos
+      stats.quotations.push({
+        status: quotation.status,
+        total: quotation.total,
+        type: 'manual'
+      });
+      
       // Contar por estado
       if (quotation.status === 'sin_terminar') stats.manual.sin_terminar++;
       else if (quotation.status === 'finalizada') stats.manual.finalizada++;
       else if (quotation.status === 'aprobada') stats.manual.aprobada++;
+      else if (quotation.status === 'vendido') stats.manual.vendido++;
       
       if (quotationDate >= today) {
         stats.today++;
@@ -379,9 +371,18 @@ export default function DashboardPage() {
       stats.total++;
       stats.products.total++;
       
+      // Agregar cotización al array para cálculo de puntos
+      stats.quotations.push({
+        status: quotation.status,
+        total: quotation.total,
+        type: 'product'
+      });
+      
       // Contar por estado
       if (quotation.status === 'sin_terminar') stats.products.sin_terminar++;
       else if (quotation.status === 'finalizada') stats.products.finalizada++;
+      else if (quotation.status === 'aprobada') stats.products.aprobada++;
+      else if (quotation.status === 'vendido') stats.products.vendido++;
       
       if (quotationDate >= today) {
         stats.today++;
@@ -487,12 +488,12 @@ export default function DashboardPage() {
               <p className="text-lg font-bold text-gray-900 dark:text-white">{quotationStats.total}</p>
             </div>
 
-            {/* Sin Terminar */}
+            {/* Borrador */}
             <div className="text-center">
               <div className="p-3 bg-orange-50 dark:bg-orange-900/20 rounded-xl mx-auto w-fit">
                 <Clock className="w-5 h-5 text-orange-600 dark:text-orange-400" />
               </div>
-              <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider mt-2">Sin Terminar</p>
+              <p className="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider mt-2">Borrador</p>
               <p className="text-lg font-bold text-orange-600 dark:text-orange-400">{quotationStats.sinTerminar}</p>
             </div>
 
@@ -528,26 +529,6 @@ export default function DashboardPage() {
 
       {/* Estadísticas por Usuario */}
       <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800 overflow-hidden">
-        <div className="p-6 border-b border-gray-100 dark:border-gray-800">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                <UserCheck className="w-6 h-6 text-violet-600" />
-                Rendimiento por Usuario - {new Date().toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}
-              </h2>
-              <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                Cotizaciones realizadas este mes por cada miembro del equipo
-              </p>
-            </div>
-            <div className="text-right">
-              <div className="text-sm text-gray-500 dark:text-gray-400">Hoy</div>
-              <div className="text-lg font-semibold text-violet-600 dark:text-violet-400">
-                {userStats.reduce((sum, user) => sum + user.today, 0)}
-              </div>
-            </div>
-          </div>
-        </div>
-
         <div className="p-6">
           <UserPerformance userStats={userStats} loading={loading} />
         </div>
