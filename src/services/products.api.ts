@@ -51,6 +51,8 @@ export const createProduct = async (productData: ProductFormData): Promise<strin
       searchKeywords: productData.searchKeywords || [],
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
+      organizationId: productData.organizationId,
+      createdBy: productData.createdBy,
     };
 
     await setDoc(productRef, newProduct);
@@ -84,7 +86,8 @@ export const createProduct = async (productData: ProductFormData): Promise<strin
 export const updateProduct = async (
   productId: string,
   productData: ProductFormData,
-  currentProduct: Product
+  currentProduct: Product,
+  userId?: string
 ): Promise<void> => {
   try {
     console.log('=== updateProduct API ===');
@@ -175,6 +178,7 @@ export const updateProduct = async (
       technicalSheet,
       searchKeywords: productData.searchKeywords || [],
       updatedAt: serverTimestamp(),
+      updatedBy: userId,
     };
 
     await updateDoc(productRef, updatedProduct);
@@ -186,7 +190,7 @@ export const updateProduct = async (
         LogEntity.PRODUCTO,
         `Producto actualizado: ${productData.name}`,
         {
-          userId: currentProduct.createdBy || null,
+          userId: currentProduct.updatedBy || currentProduct.createdBy || null,
           entityId: productId,
           organizationId: currentProduct.organizationId,
           metadata: {
@@ -233,7 +237,7 @@ export const deleteProduct = async (productId: string, userId?: string): Promise
         LogEntity.PRODUCTO,
         `Producto eliminado: ${productData.name}`,
         {
-          userId: userId || productData.createdBy || null,
+          userId: userId || productData.updatedBy || productData.createdBy || null,
           entityId: productId,
           organizationId: productData.organizationId,
           metadata: {

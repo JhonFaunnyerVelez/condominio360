@@ -623,7 +623,7 @@ export const getManualQuotations = async (
   hasMore: boolean;
 }> => {
   try {
-    const { page = 1, limit = 20, status, search, startDate, endDate } = options;
+    const { page = 1, limit: limitCount = 20, status, search, startDate, endDate } = options;
     
     // Construir la consulta base
     let q = query(
@@ -661,28 +661,29 @@ export const getManualQuotations = async (
     const total = countSnapshot.docs.length;
     
     // Calcular offset para paginación
-    const offset = (page - 1) * limit;
+    // const offset = (page - 1) * limit; // No se usa, eliminado
     
     // Aplicar paginación (limit + startAfter para paginación real)
-    if (offset > 0) {
+    if (page > 1) {
       // Obtener el último documento de la página anterior para usar como referencia
+      const offset = (page - 1) * limitCount;
       const prevPageQuery = query(q, limit(offset));
       const prevPageSnapshot = await getDocs(prevPageQuery);
       if (prevPageSnapshot.docs.length > 0) {
         const lastVisible = prevPageSnapshot.docs[prevPageSnapshot.docs.length - 1];
-        q = query(q, startAfter(lastVisible), limit(limit));
+        q = query(q, startAfter(lastVisible), limit(limitCount));
       } else {
-        q = query(q, limit(limit));
+        q = query(q, limit(limitCount));
       }
     } else {
-      q = query(q, limit(limit));
+      q = query(q, limit(limitCount));
     }
     
     const querySnapshot = await getDocs(q);
     const quotations = querySnapshot.docs.map(doc => doc.data() as ManualQuotation);
     
     // Calcular si hay más páginas
-    const hasMore = (page * limit) < total;
+    const hasMore = (page * limitCount) < total;
     
     return {
       quotations,

@@ -22,6 +22,9 @@ export interface Product {
   createdAt: Timestamp;
   updatedAt: Timestamp;
   searchKeywords?: string[];
+  organizationId?: string;
+  createdBy?: string;
+  updatedBy?: string;
 }
 
 export interface ProductFormData {
@@ -35,6 +38,8 @@ export interface ProductFormData {
   technicalSheetFile?: File;
   deleteTechnicalSheet?: boolean;
   searchKeywords: string[];
+  organizationId?: string;
+  createdBy?: string;
 }
 
 export interface ProductFilters {

@@ -25,7 +25,7 @@ export default function ProductQuotationsPage() {
     try {
       setLoading(true);
       const data = await getProductQuotations(userProfile?.organizationId);
-      setQuotations(data);
+      setQuotations(data.quotations);
     } catch (error) {
       console.error('Error loading product quotations:', error);
     } finally {

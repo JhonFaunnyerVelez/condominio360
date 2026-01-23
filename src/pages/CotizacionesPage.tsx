@@ -22,10 +22,6 @@ import {
   Plus,
   ChevronsLeft,
   ChevronsRight,
-  Award,
-  CheckCircle,
-  AlertCircle,
-  Calendar,
 } from 'lucide-react';
 import { getCotizaciones, deleteCotizacion, subscribeCotizaciones } from '../services/cotizacionesService';
 import type { Cotizacion } from '../types/cotizacion';
@@ -82,17 +78,11 @@ export default function CotizacionesPage() {
   
   // Estados para paginación y filtros de cotizaciones manuales
   const [manualCurrentPage, setManualCurrentPage] = useState(1);
-  const [manualItemsPerPage, setManualItemsPerPage] = useState(10);
-  const [manualTotal, setManualTotal] = useState(0);
-  const [manualHasMore, setManualHasMore] = useState(false);
-  const [manualLoading, setManualLoading] = useState(false);
+  const [manualItemsPerPage] = useState(10);
   
   // Estados para paginación y filtros de cotizaciones de productos
   const [productCurrentPage, setProductCurrentPage] = useState(1);
   const [productItemsPerPage, setProductItemsPerPage] = useState(10);
-  const [productTotal, setProductTotal] = useState(0);
-  const [productHasMore, setProductHasMore] = useState(false);
-  const [productLoading, setProductLoading] = useState(false);
   
   // Filter state for product quotations
   const [productFilter, setProductFilter] = useState<'all' | 'sin_terminar' | 'finalizada'>('all');
@@ -105,14 +95,12 @@ export default function CotizacionesPage() {
   const [showProductUserDropdown, setShowProductUserDropdown] = useState(false);
   
   // Pagination state for manual quotations
-  const [manualFilter, setManualFilter] = useState<'all' | 'sin_terminar' | 'finalizada' | 'aprobada'>('all');
-  const [manualSearchTerm, setManualSearchTerm] = useState('');
-  const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
-  const [manualFilterTipoSistema, setManualFilterTipoSistema] = useState<string>('todos');
-  const [manualFilterFechaDesde, setManualFilterFechaDesde] = useState('');
-  const [manualFilterFechaHasta, setManualFilterFechaHasta] = useState('');
-  const [showManualFilters, setShowManualFilters] = useState(false);
-  const [showUserDropdown, setShowUserDropdown] = useState(false);
+  const [manualFilter] = useState<'all' | 'sin_terminar' | 'finalizada' | 'aprobada'>('all');
+  const [manualSearchTerm] = useState('');
+  const [selectedUsers] = useState<string[]>([]);
+  const [manualFilterTipoSistema] = useState<string>('todos');
+  const [manualFilterFechaDesde] = useState('');
+  const [manualFilterFechaHasta] = useState('');
   // Tabs for web quotations
   const [activeTab, setActiveTab] = useState<'todas' | 'pendiente' | 'en_revision' | 'terminado'>('todas');
   
@@ -184,7 +172,7 @@ export default function CotizacionesPage() {
     await deleteManualQuotation(
       quotationId, 
       user?.uid || '', 
-      userProfile?.displayName || user.email || '',
+      userProfile?.displayName || user?.email || '',
       user?.role
     );
   };
@@ -194,7 +182,7 @@ export default function CotizacionesPage() {
       await terminateManualQuotation(
         quotationId,
         user?.uid,
-        userProfile?.displayName || user.email || ''
+        userProfile?.displayName || user?.email || ''
       );
     } catch (error) {
       console.error('Error al devolver cotización a sin terminar:', error);
@@ -220,7 +208,7 @@ export default function CotizacionesPage() {
     } catch (err: any) {
       setError(err.message || 'Error al cargar cotizaciones');
     } finally {
-      setLoading(false);
+      // setProductLoading(false); // TODO: Implementar cuando se conecte la UI
     }
   };
 
@@ -293,7 +281,7 @@ export default function CotizacionesPage() {
           idToUpdate,
           formData,
           user.uid,
-          userProfile?.displayName || user.email || '',
+          userProfile?.displayName || user?.email || '',
           userProfile?.photoURL
         );
         await notifications.showSuccess('¡Cotización Actualizada!', `La cotización de "${formData.clientName}" ha sido actualizada exitosamente`);
@@ -303,7 +291,7 @@ export default function CotizacionesPage() {
         const newQuotationId = await createProductQuotation(
           formData,
           user.uid,
-          userProfile?.displayName || user.email || '',
+          userProfile?.displayName || user?.email || '',
           userProfile?.photoURL,
           userProfile?.organizationId
         );
@@ -335,7 +323,7 @@ export default function CotizacionesPage() {
         await deleteProductQuotation(
           quotationId, 
           user?.uid,
-          userProfile?.displayName || user.email || ''
+          userProfile?.displayName || user?.email || ''
         );
         await notifications.showSuccess('¡Eliminada!', 'Cotización eliminada correctamente');
       } catch (error: any) {
@@ -591,36 +579,9 @@ export default function CotizacionesPage() {
   useEffect(() => {
     setProductCurrentPage(1);
   }, [productFilter, productSearchTerm, productSelectedUsers, productFilterTipoSistema, productFilterFechaDesde, productFilterFechaHasta]);
-  const getUniqueUsers = () => {
-    const userMap = new Map<string, { name: string }>();
-    
-    manualQuotations.forEach(quotation => {
-      if (quotation.createdBy && !userMap.has(quotation.createdBy)) {
-        userMap.set(quotation.createdBy, {
-          name: quotation.createdByName || 'Usuario desconocido'
-        });
-      }
-    });
-    
-    return Array.from(userMap.entries()).map(([id, user]) => ({
-      id,
-      name: user.name
-    }));
-  };
 
-  const countByStatus = (status: string) => {
-    return manualQuotations.filter(q => q.status === status).length;
-  };
-
-  const handleClearManualFilters = () => {
-    setManualSearchTerm('');
-    setSelectedUsers([]);
-    setManualFilterTipoSistema('todos');
-    setManualFilterFechaDesde('');
-    setManualFilterFechaHasta('');
-  };
-
-  // Filtrar cotizaciones manuales
+  // Filtrar cotizaciones manuales (TODO: Implementar cuando se conecte la UI)
+  /*
   const filteredManualQuotations = useMemo(() => {
     return manualQuotations.filter((quotation) => {
       // Filter by status
@@ -664,14 +625,15 @@ export default function CotizacionesPage() {
 
       return true;
     });
-  });
+  }, [manualQuotations, manualFilter, manualSearchTerm, selectedUsers, manualFilterTipoSistema, manualFilterFechaDesde, manualFilterFechaHasta]);
+  */
 
   // Función para cargar cotizaciones manuales con filtros y paginación desde BD
   const loadManualQuotations = useCallback(async () => {
     if (!user?.organizationId) return;
     
     try {
-      setManualLoading(true);
+      // setManualLoading(true); // TODO: Implementar cuando se conecte la UI
       
       const options = {
         page: manualCurrentPage,
@@ -684,12 +646,12 @@ export default function CotizacionesPage() {
       
       const result = await getManualQuotations(user.organizationId, options);
       setManualQuotations(result.quotations);
-      setManualTotal(result.total);
-      setManualHasMore(result.hasMore);
+      // setManualTotal(result.total); // TODO: Implementar cuando se conecte la UI
+      // setManualHasMore(result.hasMore); // TODO: Implementar cuando se conecte la UI
     } catch (error) {
       console.error('Error al cargar cotizaciones manuales:', error);
     } finally {
-      setManualLoading(false);
+      // setManualLoading(false); // TODO: Implementar cuando se conecte la UI
     }
   }, [user?.organizationId, manualCurrentPage, manualItemsPerPage, manualFilter, manualSearchTerm, manualFilterFechaDesde, manualFilterFechaHasta]);
   
@@ -698,7 +660,7 @@ export default function CotizacionesPage() {
     if (!user?.organizationId) return;
     
     try {
-      setProductLoading(true);
+      // setProductLoading(true); // TODO: Implementar cuando se conecte la UI
       
       const options = {
         page: productCurrentPage,
@@ -711,21 +673,21 @@ export default function CotizacionesPage() {
       
       const result = await getProductQuotations(user.organizationId, options);
       setProductQuotations(result.quotations);
-      setProductTotal(result.total);
-      setProductHasMore(result.hasMore);
+      // setProductTotal(result.total); // TODO: Implementar cuando se conecte la UI
+      // setProductHasMore(result.hasMore); // TODO: Implementar cuando se conecte la UI
     } catch (error) {
       console.error('Error al cargar cotizaciones de productos:', error);
     } finally {
-      setProductLoading(false);
+      // setProductLoading(false); // TODO: Implementar cuando se conecte la UI
     }
   }, [user?.organizationId, productCurrentPage, productItemsPerPage, productFilter, productSearchTerm, productFilterFechaDesde, productFilterFechaHasta]);
 
-  // Paginación para cotizaciones manuales
-  const manualTotalItems = filteredManualQuotations.length;
-  const manualTotalPages = Math.ceil(manualTotalItems / manualItemsPerPage);
-  const manualStartIndex = (manualCurrentPage - 1) * manualItemsPerPage;
-  const manualEndIndex = manualStartIndex + manualItemsPerPage;
-  const currentManualQuotations = filteredManualQuotations.slice(manualStartIndex, manualEndIndex);
+  // Paginación para cotizaciones manuales (variables no usadas eliminadas)
+  // const manualTotalItems = filteredManualQuotations.length;
+  // const manualTotalPages = Math.ceil(manualTotalItems / manualItemsPerPage);
+  // const manualStartIndex = (manualCurrentPage - 1) * manualItemsPerPage;
+  // const manualEndIndex = manualStartIndex + manualItemsPerPage;
+  // const currentManualQuotations = filteredManualQuotations.slice(manualStartIndex, manualEndIndex);
 
   // Cargar cotizaciones manuales cuando cambian filtros o página
   useEffect(() => {
