@@ -24,18 +24,29 @@ const CLIENTES_COLLECTION = 'clientes';
  */
 export async function obtenerClientes(organizationId: string): Promise<Cliente[]> {
   try {
+    console.log('Obteniendo clientes para organizationId:', organizationId);
+    
     const q = query(
       collection(db, CLIENTES_COLLECTION),
       where('organizationId', '==', organizationId),
       orderBy('fechaCreacion', 'desc')
     );
     
+    console.log('Ejecutando query...');
     const querySnapshot = await getDocs(q);
+    console.log('Query ejecutado, docs encontrados:', querySnapshot.docs.length);
     
-    return querySnapshot.docs.map((doc) => ({
-      id: doc.id,
-      ...doc.data(),
-    })) as Cliente[];
+    const clientes = querySnapshot.docs.map((doc) => {
+      const data = doc.data();
+      console.log('Cliente encontrado:', { id: doc.id, ...data });
+      return {
+        id: doc.id,
+        ...data,
+      } as Cliente;
+    });
+    
+    console.log('Clientes procesados:', clientes.length);
+    return clientes;
   } catch (error) {
     console.error('Error al obtener clientes:', error);
     throw error;

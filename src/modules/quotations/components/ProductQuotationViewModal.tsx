@@ -1,4 +1,4 @@
-import { X, Download, FileText } from 'lucide-react';
+import { X, Download, FileText, MessageCircle } from 'lucide-react';
 import type { ProductQuotation } from '../../../types/productQuotation';
 import { downloadProductQuotationPDF } from '../../../utils/productQuotationPdfGenerator';
 import { useState } from 'react';
@@ -51,6 +51,20 @@ export default function ProductQuotationViewModal({
     } finally {
       setDownloading(false);
     }
+  };
+
+  const handleWhatsAppContact = () => {
+    if (!quotation.clientPhone) return;
+    
+    // Formatear el número de teléfono (eliminar espacios, guiones, etc.)
+    const phoneNumber = quotation.clientPhone.replace(/\s+/g, '').replace(/-/g, '').replace(/\(/g, '').replace(/\)/g, '');
+    
+    // Crear mensaje predeterminado
+    const message = encodeURIComponent(`Hola ${quotation.clientName}, te contacto desde COSOLAR sobre tu cotización #${quotation.id?.substring(0, 8).toUpperCase()}. ¿Podemos conversar sobre los detalles?`);
+    
+    // Abrir WhatsApp Web
+    const whatsappUrl = `https://wa.me/57${phoneNumber}?text=${message}`;
+    window.open(whatsappUrl, '_blank');
   };
 
   const getStatusBadge = () => {
@@ -141,7 +155,18 @@ export default function ProductQuotationViewModal({
               </div>
               <div>
                 <p className="text-sm text-gray-600 dark:text-gray-400">Teléfono</p>
-                <p className="font-semibold text-gray-900 dark:text-white">{quotation.clientPhone || '-'}</p>
+                <div className="flex items-center gap-2">
+                  <p className="font-semibold text-gray-900 dark:text-white">{quotation.clientPhone || '-'}</p>
+                  {quotation.clientPhone && (
+                    <button
+                      onClick={handleWhatsAppContact}
+                      className="flex items-center gap-1 px-2 py-1 bg-green-500 hover:bg-green-600 text-white rounded-lg transition-colors"
+                      title="Contactar por WhatsApp"
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
               </div>
               <div>
                 <p className="text-sm text-gray-600 dark:text-gray-400">Cédula</p>

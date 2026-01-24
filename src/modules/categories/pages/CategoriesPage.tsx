@@ -10,8 +10,18 @@ export const CategoriesPage = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
   const [deleteLoading, setDeleteLoading] = useState<string | null>(null);
+  
+  // Pagination states
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
   const { categories, loading } = useCategories();
+  
+  // Pagination calculations
+  const totalItems = categories.length;
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const currentCategories = categories.slice(startIndex, endIndex);
 
   const handleNewCategory = () => {
     setSelectedCategory(null);
@@ -77,9 +87,17 @@ export const CategoriesPage = () => {
           </div>
         ) : (
           <CategoryTable
-            categories={categories}
+            categories={currentCategories}
             onEdit={handleEditCategory}
             onDelete={handleDeleteCategory}
+            totalItems={totalItems}
+            itemsPerPage={itemsPerPage}
+            currentPage={currentPage}
+            onPageChange={setCurrentPage}
+            onItemsPerPageChange={(newItemsPerPage) => {
+              setItemsPerPage(newItemsPerPage);
+              setCurrentPage(1);
+            }}
           />
         )}
 

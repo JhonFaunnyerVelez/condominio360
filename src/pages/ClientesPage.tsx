@@ -1,6 +1,6 @@
 // src/pages/ClientesPage.tsx
 import { useState, useEffect } from 'react';
-import { UserPlus, Search, Users as UsersIcon } from 'lucide-react';
+import { UserPlus, Search, Users as UsersIcon, Filter } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import ClientesTable from '../components/clientes/ClientesTable';
 import ClienteModal from '../components/clientes/ClienteModal';
@@ -24,60 +24,96 @@ export default function ClientesPage() {
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [selectedCliente, setSelectedCliente] = useState<Cliente | null>(null);
   const [modalMode, setModalMode] = useState<'create' | 'edit'>('create');
+  
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+  
+  // Filter state
+  const [estadoFilter, setEstadoFilter] = useState<'todos' | 'activo' | 'inactivo'>('todos');
+  const [showFilters, setShowFilters] = useState(false);
 
   /**
    * Carga los clientes al montar el componente
    */
   useEffect(() => {
+    console.log('Componente ClientesPage montado, iniciando loadClientes...');
     loadClientes();
   }, []);
 
   /**
-   * Filtra los clientes cuando cambia el término de búsqueda
+   * Depurar cambios en el estado de clientes
+   */
+  useEffect(() => {
+    console.log('Estado de clientes actualizado:', { 
+      total: clientes.length, 
+      loading, 
+      filtered: filteredClientes.length 
+    });
+  }, [clientes, loading, filteredClientes]);
+
+  /**
+   * Filtra los clientes cuando cambia el término de búsqueda o filtros
    */
   useEffect(() => {
     filterClientes();
-  }, [searchTerm, clientes]);
+  }, [searchTerm, clientes, estadoFilter]);
+
+  /**
+   * Reset page when filters change
+   */
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [estadoFilter]);
 
   /**
    * Carga todos los clientes de la organización
    */
   const loadClientes = async () => {
     try {
+      console.log('Iniciando carga de clientes...');
       setLoading(true);
       const data = await obtenerClientes('cosolar');
+      console.log('Clientes cargados:', data);
       setClientes(data);
     } catch (error) {
       console.error('Error al cargar clientes:', error);
     } finally {
+      console.log('Finalizando carga de clientes, setLoading(false)');
       setLoading(false);
     }
   };
 
   /**
-   * Filtra los clientes según el término de búsqueda
+   * Filtra los clientes según búsqueda y estado
    */
   const filterClientes = () => {
-    if (!searchTerm.trim()) {
-      setFilteredClientes(clientes);
-      return;
+    let filtered = clientes;
+
+    // Filter by search term
+    if (searchTerm.trim()) {
+      const searchLower = searchTerm.toLowerCase();
+      filtered = filtered.filter((cliente) =>
+        cliente.nombre.toLowerCase().includes(searchLower) ||
+        cliente.apellido.toLowerCase().includes(searchLower) ||
+        cliente.cedula?.toLowerCase().includes(searchLower) ||
+        cliente.celular?.toLowerCase().includes(searchLower) ||
+        cliente.email?.toLowerCase().includes(searchLower) ||
+        cliente.ciudad?.toLowerCase().includes(searchLower)
+      );
     }
 
-    const term = searchTerm.toLowerCase();
-    const filtered = clientes.filter(
-      (cliente) =>
-        cliente.nombre.toLowerCase().includes(term) ||
-        cliente.apellido.toLowerCase().includes(term) ||
-        `${cliente.nombre} ${cliente.apellido}`.toLowerCase().includes(term) ||
-        cliente.cedula.toLowerCase().includes(term) ||
-        cliente.celular.toLowerCase().includes(term) ||
-        cliente.email?.toLowerCase().includes(term) ||
-        cliente.ciudad?.toLowerCase().includes(term) ||
-        cliente.barrio?.toLowerCase().includes(term) ||
-        cliente.apodo?.toLowerCase().includes(term)
-    );
+    // Filter by estado
+    if (estadoFilter !== 'todos') {
+      filtered = filtered.filter((cliente) => cliente.estado === estadoFilter);
+    }
+
     setFilteredClientes(filtered);
   };
+
+  // Pagination calculations
+  const totalItems = filteredClientes.length;
+  const currentClientes = filteredClientes.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   /**
    * Abre el modal para crear un nuevo cliente
@@ -167,68 +203,153 @@ export default function ClientesPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-            <UsersIcon className="w-8 h-8" />
-            Gestión de Clientes
-          </h1>
-          <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
-            Administra la información de tus clientes
-          </p>
+      <div className="bg-gradient-to-r from-emerald-400 to-emerald-500 dark:from-emerald-600 dark:to-emerald-700 rounded-lg shadow-sm border border-emerald-200 dark:border-emerald-600">
+        <div className="flex items-center justify-between px-6 py-4">
+          <div className="flex items-center gap-4">
+            <div className="p-2 rounded-lg bg-white/20 backdrop-blur-sm">
+              <UsersIcon className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold text-white">
+                Gestión de Clientes
+              </h1>
+              <p className="text-sm text-white/90 mt-1">
+                Administra la información de tus clientes ({clientes.length} clientes)
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={handleCreateCliente}
+            className="flex items-center gap-2 px-4 py-2 bg-white/20 hover:bg-white/30 text-white rounded-lg transition-colors backdrop-blur-sm font-medium"
+          >
+            <UserPlus className="w-4 h-4" />
+            Nuevo Cliente
+          </button>
         </div>
-        <button
-          onClick={handleCreateCliente}
-          className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-        >
-          <UserPlus className="w-5 h-5" />
-          Nuevo Cliente
-        </button>
       </div>
 
-      {/* Estadísticas */}
+      {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
-          <div className="text-sm text-gray-600 dark:text-gray-400">Total Clientes</div>
-          <div className="text-2xl font-bold text-gray-900 dark:text-white mt-1">
-            {stats.total}
+        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Total Clientes</p>
+              <p className="text-2xl font-bold text-gray-900 dark:text-white mt-1">{stats.total}</p>
+            </div>
+            <div className="p-3 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg">
+              <UsersIcon className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
+            </div>
           </div>
         </div>
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
-          <div className="text-sm text-gray-600 dark:text-gray-400">Activos</div>
-          <div className="text-2xl font-bold text-green-600 dark:text-green-400 mt-1">
-            {stats.activos}
+        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Activos</p>
+              <p className="text-2xl font-bold text-green-600 dark:text-green-400 mt-1">{stats.activos}</p>
+            </div>
+            <div className="p-3 bg-green-100 dark:bg-green-900/30 rounded-lg">
+              <div className="w-6 h-6 bg-green-500 rounded-full"></div>
+            </div>
           </div>
         </div>
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
-          <div className="text-sm text-gray-600 dark:text-gray-400">Inactivos</div>
-          <div className="text-2xl font-bold text-red-600 dark:text-red-400 mt-1">
-            {stats.inactivos}
+        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Inactivos</p>
+              <p className="text-2xl font-bold text-red-600 dark:text-red-400 mt-1">{stats.inactivos}</p>
+            </div>
+            <div className="p-3 bg-red-100 dark:bg-red-900/30 rounded-lg">
+              <div className="w-6 h-6 bg-red-500 rounded-full"></div>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Búsqueda */}
-      <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-          <input
-            type="text"
-            placeholder="Buscar por nombre, cédula, celular, email, ciudad..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
-          />
+      {/* Search and Filter Bar */}
+      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-md border border-gray-200 dark:border-gray-700 p-4 space-y-4">
+        {/* Search and Filter Row */}
+        <div className="flex flex-col md:flex-row gap-4">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <input
+              type="text"
+              placeholder="Buscar por nombre, cédula, celular, email, ciudad..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+            />
+          </div>
+          
+          {/* Filter Button */}
+          <button
+            onClick={() => setShowFilters(!showFilters)}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-lg border transition-colors ${
+              showFilters || estadoFilter !== 'todos'
+                ? 'bg-emerald-50 dark:bg-emerald-900/30 border-emerald-500 text-emerald-700 dark:text-emerald-300'
+                : 'bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600'
+            }`}
+          >
+            <Filter className="w-5 h-5" />
+            Filtros
+            {estadoFilter !== 'todos' && (
+              <span className="ml-1 px-2 py-0.5 bg-emerald-600 text-white text-xs rounded-full">
+                1
+              </span>
+            )}
+          </button>
+          
+          {/* Clear Filters */}
+          {(searchTerm || estadoFilter !== 'todos') && (
+            <button
+              onClick={() => {
+                setSearchTerm('');
+                setEstadoFilter('todos');
+              }}
+              className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
+            >
+              Limpiar todo
+            </button>
+          )}
         </div>
+        
+        {/* Advanced Filters */}
+        {showFilters && (
+          <div className="pt-4 border-t border-gray-200 dark:border-gray-700 space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Estado
+                </label>
+                <select
+                  value={estadoFilter}
+                  onChange={(e) => setEstadoFilter(e.target.value as 'todos' | 'activo' | 'inactivo')}
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                >
+                  <option value="todos">Todos</option>
+                  <option value="activo">Activos</option>
+                  <option value="inactivo">Inactivos</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Tabla de Clientes */}
       <ClientesTable
-        clientes={filteredClientes}
+        clientes={currentClientes}
         onEdit={handleEditCliente}
         onDelete={handleDeleteCliente}
         onView={handleViewCliente}
         loading={loading}
+        totalItems={totalItems}
+        itemsPerPage={itemsPerPage}
+        currentPage={currentPage}
+        onPageChange={setCurrentPage}
+        onItemsPerPageChange={(newItemsPerPage) => {
+          setItemsPerPage(newItemsPerPage);
+          setCurrentPage(1);
+        }}
       />
 
       {/* Modal de Cliente (Crear/Editar) */}

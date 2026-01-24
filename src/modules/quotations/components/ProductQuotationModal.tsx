@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { X, Trash2, Save } from 'lucide-react';
+import { X, Trash2, Save, MessageCircle } from 'lucide-react';
 import type { ProductQuotation, ProductQuotationFormData, ProductQuotationItem, IVARate } from '../../../types/productQuotation';
 import type { Product } from '../../../modules/products/types';
 import ProductSelector from './ProductSelector';
@@ -39,6 +39,20 @@ export default function ProductQuotationModal({
   const [logistica, setLogistica] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const handleWhatsAppContact = () => {
+    if (!clientPhone.trim()) return;
+    
+    // Formatear el número de teléfono (eliminar espacios, guiones, etc.)
+    const phoneNumber = clientPhone.replace(/\s+/g, '').replace(/-/g, '').replace(/\(/g, '').replace(/\)/g, '');
+    
+    // Crear mensaje predeterminado
+    const message = encodeURIComponent(`Hola, te contacto desde COSOLAR. Estoy interesado en obtener una cotización para productos. ¿Podrían proporcionarme más información?`);
+    
+    // Abrir WhatsApp Web
+    const whatsappUrl = `https://wa.me/57${phoneNumber}?text=${message}`;
+    window.open(whatsappUrl, '_blank');
+  };
 
   // Load editing quotation data
   useEffect(() => {
@@ -239,15 +253,26 @@ export default function ProductQuotationModal({
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Teléfono *
+                  Teléfono <span className="text-red-500">*</span>
                 </label>
-                <input
-                  type="tel"
-                  value={clientPhone}
-                  onChange={(e) => setClientPhone(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
-                  placeholder="3001234567"
-                />
+                <div className="relative">
+                  <input
+                    type="tel"
+                    value={clientPhone}
+                    onChange={(e) => setClientPhone(e.target.value)}
+                    className="w-full px-3 py-2 pr-20 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
+                    placeholder="3001234567"
+                  />
+                  {clientPhone.trim() && (
+                    <button
+                      onClick={handleWhatsAppContact}
+                      className="absolute right-3 top-1/2 transform -translate-y-1/2 p-1.5 bg-green-500 hover:bg-green-600 text-white rounded-lg transition-colors"
+                      title="Contactar por WhatsApp"
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">

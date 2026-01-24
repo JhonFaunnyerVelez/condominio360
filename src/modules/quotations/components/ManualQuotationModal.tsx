@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { X, Save, User, Mail, Phone, AlertCircle, CheckCircle, Home } from 'lucide-react';
+import { X, Save, User, Mail, Phone, AlertCircle, CheckCircle, Home, MessageCircle } from 'lucide-react';
 import type { ManualQuotation, ManualQuotationFormData, ManualQuotationItem } from '../../../types/manualQuotation';
 import type { Category } from '../../../modules/categories/types';
 import { getCategories } from '../../../services/categories.api';
@@ -48,6 +48,20 @@ export default function ManualQuotationModal({
       .map((id) => categories.find((cat) => cat.id === id)?.name)
       .filter(Boolean)
       .join(', ');
+  };
+
+  const handleWhatsAppContact = () => {
+    if (!clientPhone.trim()) return;
+    
+    // Formatear el número de teléfono (eliminar espacios, guiones, etc.)
+    const phoneNumber = clientPhone.replace(/\s+/g, '').replace(/-/g, '').replace(/\(/g, '').replace(/\)/g, '');
+    
+    // Crear mensaje predeterminado
+    const message = encodeURIComponent(`Hola, te contacto desde COSOLAR. Estoy interesado en obtener una cotización para un sistema solar. ¿Podrían proporcionarme más información?`);
+    
+    // Abrir WhatsApp Web
+    const whatsappUrl = `https://wa.me/57${phoneNumber}?text=${message}`;
+    window.open(whatsappUrl, '_blank');
   };
   
   // Debug: Log items state changes
@@ -483,7 +497,7 @@ export default function ManualQuotationModal({
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                    Teléfono <span className="text-gray-400 text-xs">(requerido para finalizar)</span>
+                    Teléfono <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
                     <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
@@ -491,14 +505,23 @@ export default function ManualQuotationModal({
                       type="tel"
                       value={clientPhone}
                       onChange={(e) => setClientPhone(e.target.value)}
-                      className="w-full pl-10 pr-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
+                      className="w-full pl-10 pr-20 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
                       placeholder="300 123 4567"
                     />
+                    {clientPhone.trim() && (
+                      <button
+                        onClick={handleWhatsAppContact}
+                        className="absolute right-3 top-1/2 transform -translate-y-1/2 p-1.5 bg-green-500 hover:bg-green-600 text-white rounded-lg transition-colors"
+                        title="Contactar por WhatsApp"
+                      >
+                        <MessageCircle className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                    Documento (Opcional)
+                    Documento <span className="text-gray-400 text-xs">(Opcional)</span>
                   </label>
                   <input
                     type="text"

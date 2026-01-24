@@ -1,28 +1,7 @@
 // src/pages/CotizacionesPage.tsx
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  FileText,
-  Eye,
-  Trash2,
-  ChevronLeft,
-  ChevronRight,
-  Zap,
-  Battery,
-  Sun,
-  TrendingUp,
-  Phone,
-  Mail,
-  Search,
-  Filter,
-  X,
-  RefreshCw,
-  Clock,
-  Edit,
-  Plus,
-  ChevronsLeft,
-  ChevronsRight,
-} from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, Search, Filter, Eye, Trash2, FileText, X, RefreshCw, Clock, Edit, Phone, Mail, Sun, Zap, TrendingUp, Battery } from 'lucide-react';
 import { getCotizaciones, deleteCotizacion, subscribeCotizaciones } from '../services/cotizacionesService';
 import type { Cotizacion } from '../types/cotizacion';
 import type { ManualQuotation, ManualQuotationFormData } from '../types/manualQuotation';
@@ -86,16 +65,14 @@ export default function CotizacionesPage() {
   
   // Estados para paginación y filtros de cotizaciones de productos
   const [productCurrentPage, setProductCurrentPage] = useState(1);
-  const [productItemsPerPage, setProductItemsPerPage] = useState(10);
+  const [productItemsPerPage] = useState(10);
   
   // Filter state for product quotations
-  const [productSearchTerm, setProductSearchTerm] = useState('');
-  const [productSelectedUsers, setProductSelectedUsers] = useState<string[]>([]);
-  const [productFilterTipoSistema, setProductFilterTipoSistema] = useState<string>('todos');
-  const [productFilterFechaDesde, setProductFilterFechaDesde] = useState('');
-  const [productFilterFechaHasta, setProductFilterFechaHasta] = useState('');
-  const [showProductFilters, setShowProductFilters] = useState(false);
-  const [showProductUserDropdown, setShowProductUserDropdown] = useState(false);
+  const [productSearchTerm] = useState('');
+  const [productSelectedUsers] = useState<string[]>([]);
+  const [productFilterTipoSistema] = useState<string>('todos');
+  const [productFilterFechaDesde] = useState('');
+  const [productFilterFechaHasta] = useState('');
   
   // Pagination state for manual quotations
   const [manualFilter] = useState<'all' | 'sin_terminar' | 'finalizada' | 'aprobada'>('all');
@@ -550,86 +527,10 @@ export default function CotizacionesPage() {
     return sortedCotizaciones.filter(cot => cot.estado === estado).length;
   };
 
-  // Funciones para filtros de productos
-  const getUniqueProductUsers = () => {
-    const userMap = new Map<string, { name: string }>();
-    
-    productQuotations.forEach(quotation => {
-      if (quotation.createdBy && !userMap.has(quotation.createdBy)) {
-        userMap.set(quotation.createdBy, {
-          name: quotation.createdByName || 'Usuario desconocido'
-        });
-      }
-    });
-    
-    return Array.from(userMap.entries()).map(([id, user]) => ({
-      id,
-      name: user.name
-    }));
-  };
-
-
-  const handleClearProductFilters = () => {
-    setProductSearchTerm('');
-    setProductSelectedUsers([]);
-    setProductFilterTipoSistema('todos');
-    setProductFilterFechaDesde('');
-    setProductFilterFechaHasta('');
-  };
-
-  // Filtrar cotizaciones de productos
-  const filteredProductQuotations = useMemo(() => {
-    return productQuotations.filter((quotation) => {
-      // Search filter
-      if (productSearchTerm) {
-        const search = productSearchTerm.toLowerCase();
-        const matchesSearch = 
-          quotation.clientName.toLowerCase().includes(search) ||
-          quotation.clientDocument?.toLowerCase().includes(search) ||
-          quotation.id?.toLowerCase().includes(search) || '';
-        if (!matchesSearch) return false;
-      }
-
-      // User filter
-      if (productSelectedUsers.length > 0 && !productSelectedUsers.includes(quotation.createdBy || '')) {
-        return false;
-      }
-
-      // System type filter (products don't have systemType, so we skip this filter)
-      // if (productFilterTipoSistema !== 'todos' && quotation.systemType !== productFilterTipoSistema) {
-      //   return false;
-      // }
-
-      // Date filters
-      if (productFilterFechaDesde) {
-        const quotationDate = quotation.createdAt.toDate();
-        const fromDate = new Date(productFilterFechaDesde);
-        if (quotationDate < fromDate) return false;
-      }
-
-      if (productFilterFechaHasta) {
-        const quotationDate = quotation.createdAt.toDate();
-        const toDate = new Date(productFilterFechaHasta);
-        toDate.setHours(23, 59, 59, 999);
-        if (quotationDate > toDate) return false;
-      }
-
-      return true;
-    });
-  }, [productQuotations, productSearchTerm, productSelectedUsers, productFilterTipoSistema, productFilterFechaDesde, productFilterFechaHasta]);
-
-  // Paginación para cotizaciones de productos
-  const productTotalItems = filteredProductQuotations.length;
-  const productTotalPages = Math.ceil(productTotalItems / productItemsPerPage);
-  const productStartIndex = (productCurrentPage - 1) * productItemsPerPage;
-  const productEndIndex = productStartIndex + productItemsPerPage;
-  const currentProductQuotations = filteredProductQuotations.slice(productStartIndex, productEndIndex);
-
   // Resetear página cuando cambian los filtros de productos
   useEffect(() => {
     setProductCurrentPage(1);
   }, [productSearchTerm, productSelectedUsers, productFilterTipoSistema, productFilterFechaDesde, productFilterFechaHasta]);
-
   // Filtrar cotizaciones manuales (TODO: Implementar cuando se conecte la UI)
   /*
   const filteredManualQuotations = useMemo(() => {
@@ -900,149 +801,9 @@ export default function CotizacionesPage() {
             </button>
           </div>
 
-          
-          {/* Search and Filter Bar */}
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-4 space-y-4">
-            {/* Search and Filter Row */}
-            <div className="flex flex-col md:flex-row gap-4">
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-                <input
-                  type="text"
-                  placeholder="Buscar por cédula, ID de cotización o nombre del cliente..."
-                  value={productSearchTerm}
-                  onChange={(e) => setProductSearchTerm(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-violet-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                />
-              </div>
-              
-              {/* User Filter */}
-              <div className="relative">
-                <div className="relative">
-                  <button
-                    onClick={() => setShowProductUserDropdown(!showProductUserDropdown)}
-                    className="px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-violet-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm min-w-[200px] text-left flex items-center justify-between"
-                  >
-                    <span>
-                      {productSelectedUsers.length === 0 
-                        ? 'Seleccionar usuarios' 
-                        : `${productSelectedUsers.length} usuario${productSelectedUsers.length === 1 ? '' : 's'} seleccionado${productSelectedUsers.length === 1 ? '' : 's'}`
-                      }
-                    </span>
-                    <Filter className="w-4 h-4 ml-2" />
-                  </button>
-                  
-                  {/* Dropdown */}
-                  {showProductUserDropdown && (
-                    <div className="absolute top-full left-0 mt-1 w-64 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg shadow-lg z-10 max-h-60 overflow-y-auto">
-                      <div className="p-3">
-                        <div className="mb-2 pb-2 border-b border-gray-200 dark:border-gray-700">
-                          <label className="flex items-center gap-2 cursor-pointer">
-                            <input
-                              type="checkbox"
-                              checked={productSelectedUsers.length === 0}
-                              onChange={(e) => {
-                                if (e.target.checked) {
-                                  setProductSelectedUsers([]);
-                                }
-                              }}
-                              className="rounded border-gray-300 text-violet-600 focus:ring-violet-500"
-                            />
-                            <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                              Todos los usuarios
-                            </span>
-                          </label>
-                        </div>
-                        
-                        {getUniqueProductUsers().map((user) => (
-                          <label key={user.id} className="flex items-center gap-2 cursor-pointer py-1 hover:bg-gray-50 dark:hover:bg-gray-700 px-1 rounded">
-                            <input
-                              type="checkbox"
-                              checked={productSelectedUsers.includes(user.id)}
-                              onChange={(e) => {
-                                if (e.target.checked) {
-                                  setProductSelectedUsers([...productSelectedUsers, user.id]);
-                                } else {
-                                  setProductSelectedUsers(productSelectedUsers.filter(id => id !== user.id));
-                                }
-                              }}
-                              className="rounded border-gray-300 text-violet-600 focus:ring-violet-500"
-                            />
-                            <span className="text-sm text-gray-700 dark:text-gray-300">
-                              {user.name}
-                            </span>
-                          </label>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-              
-              {/* Filters Button */}
-              <button
-                onClick={() => setShowProductFilters(!showProductFilters)}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-lg border transition-colors ${
-                  showProductFilters || (productFilterFechaDesde || productFilterFechaHasta)
-                    ? 'bg-violet-50 dark:bg-violet-900/30 border-violet-500 text-violet-700 dark:text-violet-300'
-                    : 'bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600'
-                }`}
-              >
-                <Filter className="w-5 h-5" />
-                Filtros
-                {(productFilterFechaDesde || productFilterFechaHasta) && (
-                  <span className="ml-1 px-2 py-0.5 bg-violet-600 text-white text-xs rounded-full">
-                    {[productFilterFechaDesde, productFilterFechaHasta].filter(Boolean).length}
-                  </span>
-                )}
-              </button>
-              
-              {/* Clear Filters */}
-              {(productSearchTerm || productSelectedUsers.length > 0 || productFilterFechaDesde || productFilterFechaHasta) && (
-                <button
-                  onClick={handleClearProductFilters}
-                  className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
-                >
-                  Limpiar todo
-                </button>
-              )}
-            </div>
-            
-            {/* Advanced Filters */}
-            {showProductFilters && (
-              <div className="pt-4 border-t border-gray-200 dark:border-gray-700 space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                      Fecha Desde
-                    </label>
-                    <input
-                      type="date"
-                      value={productFilterFechaDesde}
-                      onChange={(e) => setProductFilterFechaDesde(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-violet-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                      Fecha Hasta
-                    </label>
-                    <input
-                      type="date"
-                      value={productFilterFechaHasta}
-                      onChange={(e) => setProductFilterFechaHasta(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-violet-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-
           {/* Product Quotations Table */}
           <ProductQuotationsTable
-            quotations={currentProductQuotations}
+            quotations={productQuotations}
             loading={loadingProducts}
             onEdit={handleEditProductQuotation}
             onView={handleViewProductQuotation}
@@ -1050,112 +811,6 @@ export default function CotizacionesPage() {
             onMarkAsSold={handleMarkProductQuotationAsSold}
             onRevertSold={handleRevertSoldProductQuotation}
           />
-
-          {/* Pagination */}
-          {productTotalItems > 0 && (
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-4">
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-                {/* Items per page */}
-                <div className="flex items-center gap-2">
-                  <select
-                    value={productItemsPerPage}
-                    onChange={(e) => {
-                      setProductItemsPerPage(Number(e.target.value));
-                      setProductCurrentPage(1);
-                    }}
-                    className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-violet-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm"
-                  >
-                    <option value={5}>5</option>
-                    <option value={10}>10</option>
-                    <option value={25}>25</option>
-                    <option value={50}>50</option>
-                    <option value={100}>100</option>
-                  </select>
-                  <span className="text-sm text-gray-700 dark:text-gray-300">registros por página</span>
-                </div>
-                
-                {/* Page info */}
-                <div className="text-sm text-gray-700 dark:text-gray-300">
-                  Mostrando <span className="font-semibold">{productStartIndex + 1}</span> a{' '}
-                  <span className="font-semibold">{Math.min(productEndIndex, productTotalItems)}</span> de{' '}
-                  <span className="font-semibold">{productTotalItems}</span> registros totales
-                </div>
-                
-                {/* Page navigation */}
-                <div className="flex items-center gap-2">
-                  {/* First page */}
-                  <button
-                    onClick={() => setProductCurrentPage(1)}
-                    disabled={productCurrentPage === 1}
-                    className="p-2 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                    title="Primera página"
-                  >
-                    <ChevronsLeft className="w-4 h-4 text-gray-700 dark:text-gray-300" />
-                  </button>
-                  
-                  {/* Previous page */}
-                  <button
-                    onClick={() => setProductCurrentPage(productCurrentPage - 1)}
-                    disabled={productCurrentPage === 1}
-                    className="p-2 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                    title="Página anterior"
-                  >
-                    <ChevronLeft className="w-4 h-4 text-gray-700 dark:text-gray-300" />
-                  </button>
-                  
-                  {/* Page numbers */}
-                  <div className="flex items-center gap-1">
-                    {Array.from({ length: Math.min(5, productTotalPages) }, (_, i) => {
-                      let pageNum;
-                      if (productTotalPages <= 5) {
-                        pageNum = i + 1;
-                      } else if (productCurrentPage <= 3) {
-                        pageNum = i + 1;
-                      } else if (productCurrentPage >= productTotalPages - 2) {
-                        pageNum = productTotalPages - 4 + i;
-                      } else {
-                        pageNum = productCurrentPage - 2 + i;
-                      }
-                      
-                      return (
-                        <button
-                          key={pageNum}
-                          onClick={() => setProductCurrentPage(pageNum)}
-                          className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-                            productCurrentPage === pageNum
-                              ? 'bg-violet-600 text-white'
-                              : 'border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
-                          }`}
-                        >
-                          {pageNum}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  
-                  {/* Next page */}
-                  <button
-                    onClick={() => setProductCurrentPage(productCurrentPage + 1)}
-                    disabled={productCurrentPage === productTotalPages}
-                    className="p-2 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                    title="Página siguiente"
-                  >
-                    <ChevronRight className="w-4 h-4 text-gray-700 dark:text-gray-300" />
-                  </button>
-                  
-                  {/* Last page */}
-                  <button
-                    onClick={() => setProductCurrentPage(productTotalPages)}
-                    disabled={productCurrentPage === productTotalPages}
-                    className="p-2 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                    title="Última página"
-                  >
-                    <ChevronsRight className="w-4 h-4 text-gray-700 dark:text-gray-300" />
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
 
           {/* Product Quotation Modal */}
           <ProductQuotationModal

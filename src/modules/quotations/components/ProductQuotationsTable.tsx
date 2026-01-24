@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pencil, Trash2, Eye, DollarSign, RotateCcw } from 'lucide-react';
+import { Pencil, Trash2, Eye, DollarSign, RotateCcw, Search, Filter, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import type { ProductQuotation } from '../../../types/productQuotation';
 import { useAuth } from '../../../contexts/AuthContext';
 import { notifications } from '../../../services/notifications.service';
@@ -56,17 +56,82 @@ export default function ProductQuotationsTable({
 }: ProductQuotationsTableProps) {
   const { user } = useAuth();
   const isAdmin = user?.role === 'administrador';
-  const [filter, setFilter] = useState<'all' | 'sin_terminar' | 'finalizada' | 'vendido'>('all');
+  const [filter, setFilter] = useState<'all' | 'sin_terminar' | 'finalizada' | 'aprobada' | 'vendido'>('all');
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
+  const [filterFechaDesde, setFilterFechaDesde] = useState('');
+  const [filterFechaHasta, setFilterFechaHasta] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
+  const [showUserDropdown, setShowUserDropdown] = useState(false);
   const [loading, setLoading] = useState<{ [key: string]: boolean }>({});
+  
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
-  const filteredQuotations = quotations.filter(quotation => {
-    const matchesFilter = filter === 'all' || quotation.status === filter;
-    const matchesSearch = quotation.clientName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         quotation.clientDocument?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         quotation.id?.toLowerCase().includes(searchTerm.toLowerCase());
-    return matchesFilter && matchesSearch;
+  // Get unique users from quotations
+  const getUniqueUsers = () => {
+    const userMap = new Map<string, { name: string }>();
+    
+    quotations.forEach(quotation => {
+      if (quotation.createdBy && !userMap.has(quotation.createdBy)) {
+        userMap.set(quotation.createdBy, {
+          name: quotation.createdByName || 'Usuario desconocido'
+        });
+      }
+    });
+    
+    return Array.from(userMap.entries()).map(([id, user]) => ({
+      id,
+      name: user.name
+    }));
+  };
+
+  const filteredQuotations = quotations.filter(q => {
+    // Filter by status
+    if (filter !== 'all' && q.status !== filter) return false;
+    
+    // Filter by selected users
+    if (selectedUsers.length > 0 && q.createdBy && !selectedUsers.includes(q.createdBy)) return false;
+    
+    // Filter by date from
+    if (filterFechaDesde) {
+      const cotFecha = q.createdAt && typeof q.createdAt === 'object' && 'toDate' in q.createdAt 
+        ? q.createdAt.toDate() 
+        : new Date(q.createdAt);
+      const fechaDesde = new Date(filterFechaDesde);
+      if (cotFecha < fechaDesde) return false;
+    }
+    
+    // Filter by date to
+    if (filterFechaHasta) {
+      const cotFecha = q.createdAt && typeof q.createdAt === 'object' && 'toDate' in q.createdAt 
+        ? q.createdAt.toDate() 
+        : new Date(q.createdAt);
+      const fechaHasta = new Date(filterFechaHasta);
+      fechaHasta.setHours(23, 59, 59, 999);
+      if (cotFecha > fechaHasta) return false;
+    }
+    
+    // Filter by search term
+    if (searchTerm.trim()) {
+      const searchLower = searchTerm.toLowerCase();
+      const matchesId = q.id?.toLowerCase().includes(searchLower);
+      const matchesClientDocument = q.clientDocument?.toLowerCase().includes(searchLower);
+      const matchesClientName = q.clientName?.toLowerCase().includes(searchLower);
+      
+      return matchesId || matchesClientDocument || matchesClientName;
+    }
+    
+    return true;
   });
+
+  // Pagination calculations
+  const totalItems = filteredQuotations.length;
+  const totalPages = Math.ceil(totalItems / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const paginatedQuotations = filteredQuotations.slice(startIndex, endIndex);
 
   const handleDelete = (quotationId: string, clientName: string) => {
     // Just call the parent to handle SweetAlert
@@ -183,18 +248,151 @@ export default function ProductQuotationsTable({
         </button>
       </div>
 
-      {/* Search */}
-      <div>
-        <input
-          type="text"
-          placeholder="Buscar por cliente, cédula o ID..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
-        />
+      {/* Search and Filter Bar */}
+      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-md border border-gray-200 dark:border-gray-700 p-4 space-y-4">
+        {/* Search and Filter Row */}
+        <div className="flex flex-col md:flex-row gap-4">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <input
+              type="text"
+              placeholder="Buscar por cédula, ID de cotización o nombre del cliente..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+            />
+          </div>
+          
+          {/* User Filter */}
+          <div className="relative">
+            <div className="relative">
+              <button
+                onClick={() => setShowUserDropdown(!showUserDropdown)}
+                className="px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm min-w-[200px] text-left flex items-center justify-between"
+              >
+                <span>
+                  {selectedUsers.length === 0 
+                    ? 'Seleccionar usuarios' 
+                    : `${selectedUsers.length} usuario${selectedUsers.length === 1 ? '' : 's'} seleccionado${selectedUsers.length === 1 ? '' : 's'}`
+                  }
+                </span>
+                <Filter className="w-4 h-4 ml-2" />
+              </button>
+              
+              {/* Dropdown */}
+              {showUserDropdown && (
+                <div className="absolute top-full left-0 mt-1 w-64 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg shadow-lg z-10 max-h-60 overflow-y-auto">
+                  <div className="p-3">
+                    <div className="mb-2 pb-2 border-b border-gray-200 dark:border-gray-700">
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={selectedUsers.length === 0}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setSelectedUsers([]);
+                            }
+                          }}
+                          className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                        />
+                        <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                          Todos los usuarios
+                        </span>
+                      </label>
+                    </div>
+                    
+                    {getUniqueUsers().map((user) => (
+                      <label key={user.id} className="flex items-center gap-2 cursor-pointer py-1 hover:bg-gray-50 dark:hover:bg-gray-700 px-1 rounded">
+                        <input
+                          type="checkbox"
+                          checked={selectedUsers.includes(user.id)}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setSelectedUsers([...selectedUsers, user.id]);
+                            } else {
+                              setSelectedUsers(selectedUsers.filter(id => id !== user.id));
+                            }
+                          }}
+                          className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                        />
+                        <span className="text-sm text-gray-700 dark:text-gray-300">
+                          {user.name}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+          
+          {/* Filters Button */}
+          <button
+            onClick={() => setShowFilters(!showFilters)}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-lg border transition-colors ${
+              showFilters || (filterFechaDesde || filterFechaHasta)
+                ? 'bg-blue-50 dark:bg-blue-900/30 border-blue-500 text-blue-700 dark:text-blue-300'
+                : 'bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600'
+            }`}
+          >
+            <Filter className="w-5 h-5" />
+            Filtros
+            {(filterFechaDesde || filterFechaHasta) && (
+              <span className="ml-1 px-2 py-0.5 bg-blue-600 text-white text-xs rounded-full">
+                {[filterFechaDesde, filterFechaHasta].filter(Boolean).length}
+              </span>
+            )}
+          </button>
+          
+          {/* Clear Filters */}
+          {(searchTerm || selectedUsers.length > 0 || filterFechaDesde || filterFechaHasta) && (
+            <button
+              onClick={() => {
+                setSearchTerm('');
+                setSelectedUsers([]);
+                setFilterFechaDesde('');
+                setFilterFechaHasta('');
+              }}
+              className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
+            >
+              Limpiar todo
+            </button>
+          )}
+        </div>
+        
+        {/* Advanced Filters */}
+        {showFilters && (
+          <div className="pt-4 border-t border-gray-200 dark:border-gray-700 space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Fecha Desde
+                </label>
+                <input
+                  type="date"
+                  value={filterFechaDesde}
+                  onChange={(e) => setFilterFechaDesde(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Fecha Hasta
+                </label>
+                <input
+                  type="date"
+                  value={filterFechaHasta}
+                  onChange={(e) => setFilterFechaHasta(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                />
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Table */}
+      {/* Table with integrated Pagination */}
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full">
@@ -239,14 +437,14 @@ export default function ProductQuotationsTable({
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-              {filteredQuotations.length === 0 ? (
+              {paginatedQuotations.length === 0 ? (
                 <tr>
                   <td colSpan={11} className="px-6 py-12 text-center text-gray-500 dark:text-gray-400">
-                    {searchTerm ? 'No se encontraron cotizaciones' : 'No hay cotizaciones de productos'}
+                    {searchTerm || selectedUsers.length > 0 || filterFechaDesde || filterFechaHasta ? 'No se encontraron cotizaciones' : 'No hay cotizaciones de productos'}
                   </td>
                 </tr>
               ) : (
-                filteredQuotations.map((quotation) => (
+                paginatedQuotations.map((quotation) => (
                   <tr key={quotation.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
                     <td className="px-4 py-3 whitespace-nowrap">
                       <div className="text-sm font-medium text-gray-900 dark:text-white">
@@ -405,6 +603,112 @@ export default function ProductQuotationsTable({
             </tbody>
           </table>
         </div>
+        
+        {/* Integrated Pagination */}
+        {totalItems > 0 && (
+          <div className="border-t border-gray-200 dark:border-gray-700 px-4 py-3 bg-gray-50 dark:bg-gray-900">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+              {/* Items per page */}
+              <div className="flex items-center gap-2">
+                <select
+                  value={itemsPerPage}
+                  onChange={(e) => {
+                    setItemsPerPage(Number(e.target.value));
+                    setCurrentPage(1);
+                  }}
+                  className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm"
+                >
+                  <option value={5}>5</option>
+                  <option value={10}>10</option>
+                  <option value={25}>25</option>
+                  <option value={50}>50</option>
+                  <option value={100}>100</option>
+                </select>
+                <span className="text-sm text-gray-700 dark:text-gray-300">registros por página</span>
+              </div>
+              
+              {/* Page info */}
+              <div className="text-sm text-gray-700 dark:text-gray-300">
+                Mostrando <span className="font-semibold">{startIndex + 1}</span> a{' '}
+                <span className="font-semibold">{Math.min(endIndex, totalItems)}</span> de{' '}
+                <span className="font-semibold">{totalItems}</span> registros totales
+              </div>
+              
+              {/* Page navigation */}
+              <div className="flex items-center gap-2">
+                {/* First page */}
+                <button
+                  onClick={() => setCurrentPage(1)}
+                  disabled={currentPage === 1}
+                  className="p-2 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  title="Primera página"
+                >
+                  <ChevronsLeft className="w-4 h-4 text-gray-700 dark:text-gray-300" />
+                </button>
+                
+                {/* Previous page */}
+                <button
+                  onClick={() => setCurrentPage(currentPage - 1)}
+                  disabled={currentPage === 1}
+                  className="p-2 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  title="Página anterior"
+                >
+                  <ChevronLeft className="w-4 h-4 text-gray-700 dark:text-gray-300" />
+                </button>
+                
+                {/* Page numbers */}
+                <div className="flex items-center gap-1">
+                  {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                    let pageNum;
+                    if (totalPages <= 5) {
+                      pageNum = i + 1;
+                    } else if (currentPage <= 3) {
+                      pageNum = i + 1;
+                    } else if (currentPage >= totalPages - 2) {
+                      pageNum = totalPages - 4 + i;
+                    } else {
+                      pageNum = currentPage - 2 + i;
+                    }
+                    
+                    return (
+                      <button
+                        key={pageNum}
+                        onClick={() => setCurrentPage(pageNum)}
+                        className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                          currentPage === pageNum
+                            ? 'bg-blue-600 text-white'
+                            : 'border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
+                        }`}
+                      >
+                        {pageNum}
+                      </button>
+                    );
+                  })}
+                </div>
+                
+                {/* Next page */}
+                <button
+                  onClick={() => setCurrentPage(currentPage + 1)}
+                  disabled={currentPage === totalPages}
+                  className="p-2 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  title="Página siguiente"
+                >
+                  <ChevronRight className="w-4 h-4 text-gray-700 dark:text-gray-300" />
+                </button>
+                
+                {/* Last page */}
+                <button
+                  onClick={() => setCurrentPage(totalPages)}
+                  disabled={currentPage === totalPages}
+                  className="p-2 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  title="Última página"
+                >
+                  <ChevronsRight className="w-4 h-4 text-gray-700 dark:text-gray-300" />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

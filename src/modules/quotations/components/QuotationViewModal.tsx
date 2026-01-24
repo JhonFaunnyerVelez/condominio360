@@ -1,4 +1,4 @@
-import { X, User, Mail, Phone, FileText, Package, Zap, Battery, Calendar, Download, CheckCircle, FileImage, DollarSign } from 'lucide-react';
+import { X, User, Mail, Phone, FileText, Package, Zap, Battery, Calendar, Download, CheckCircle, FileImage, DollarSign, MessageCircle } from 'lucide-react';
 import type { ManualQuotation } from '../../../types/manualQuotation';
 import { generateQuotationPDF } from '../../../utils/pdfGenerator';
 import { approveManualQuotation } from '../../../services/manualQuotations.api';
@@ -51,6 +51,20 @@ export default function QuotationViewModal({ quotation, isOpen, onClose, onQuota
     } finally {
       setIsGeneratingPDF(false);
     }
+  };
+
+  const handleWhatsAppContact = () => {
+    if (!quotation.clientPhone) return;
+    
+    // Formatear el número de teléfono (eliminar espacios, guiones, etc.)
+    const phoneNumber = quotation.clientPhone.replace(/\s+/g, '').replace(/-/g, '').replace(/\(/g, '').replace(/\)/g, '');
+    
+    // Crear mensaje predeterminado
+    const message = encodeURIComponent(`Hola ${quotation.clientName}, te contacto desde COSOLAR sobre tu cotización #${quotation.id?.substring(0, 8).toUpperCase()}. ¿Podemos conversar sobre los detalles?`);
+    
+    // Abrir WhatsApp Web
+    const whatsappUrl = `https://wa.me/57${phoneNumber}?text=${message}`;
+    window.open(whatsappUrl, '_blank');
   };
 
   const formatCurrency = (value: number) => {
@@ -239,10 +253,21 @@ export default function QuotationViewModal({ quotation, isOpen, onClose, onQuota
                   <label className="block text-xs font-medium text-gray-500 dark:text-gray-400">
                     Teléfono
                   </label>
-                  <p className="text-sm text-gray-900 dark:text-white mt-1 flex items-center gap-2">
+                  <div className="flex items-center gap-2 mt-1">
                     <Phone className="w-4 h-4 text-gray-400" />
-                    {quotation.clientPhone || 'No especificado'}
-                  </p>
+                    <span className="text-sm text-gray-900 dark:text-white">
+                      {quotation.clientPhone || 'No especificado'}
+                    </span>
+                    {quotation.clientPhone && (
+                      <button
+                        onClick={handleWhatsAppContact}
+                        className="flex items-center gap-1 px-2 py-1 bg-green-500 hover:bg-green-600 text-white rounded-lg transition-colors"
+                        title="Contactar por WhatsApp"
+                      >
+                        <MessageCircle className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
                 </div>
                 {quotation.clientDocument && (
                   <div>

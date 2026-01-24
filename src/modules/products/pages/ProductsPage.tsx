@@ -19,9 +19,19 @@ export const ProductsPage = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [deleteLoading, setDeleteLoading] = useState<string | null>(null);
+  
+  // Pagination states
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
   const { products, loading } = useProducts(filters);
   const { categories } = useCategories();
+  
+  // Pagination calculations
+  const totalItems = products.length;
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const currentProducts = products.slice(startIndex, endIndex);
 
   const handleNewProduct = () => {
     setSelectedProduct(null);
@@ -113,11 +123,19 @@ export const ProductsPage = () => {
           </div>
         ) : (
           <ProductTable
-            products={products}
+            products={currentProducts}
             categories={categories}
             onEdit={handleEditProduct}
             onDelete={handleDeleteProduct}
             onViewCatalog={handleViewCatalog}
+            totalItems={totalItems}
+            itemsPerPage={itemsPerPage}
+            currentPage={currentPage}
+            onPageChange={setCurrentPage}
+            onItemsPerPageChange={(newItemsPerPage) => {
+              setItemsPerPage(newItemsPerPage);
+              setCurrentPage(1);
+            }}
           />
         )}
 
