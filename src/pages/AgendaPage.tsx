@@ -112,20 +112,25 @@ export default function AgendaPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="bg-gradient-to-r from-indigo-600 to-purple-600 dark:from-indigo-800 dark:to-purple-800 rounded-xl shadow-lg p-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-white flex items-center gap-3">
-              <Calendar className="w-9 h-9" />
-              Agenda
-            </h1>
-            <p className="mt-2 text-indigo-100">
-              Gestiona tus citas y eventos
-            </p>
+      <div className="bg-gradient-to-r from-white via-indigo-100 to-indigo-600 dark:from-gray-900 dark:via-indigo-900 dark:to-indigo-950 rounded-lg shadow-sm border border-indigo-300 dark:border-indigo-600">
+        <div className="flex items-center justify-between px-6 py-4">
+          <div className="flex items-center gap-4">
+            <div className="p-2 rounded-lg bg-white/20 backdrop-blur-sm">
+              <Calendar className="w-6 h-6 text-gray-800 dark:text-white" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold text-gray-800 dark:text-white">
+                Agenda
+              </h1>
+              <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">
+                Gestiona tus citas y eventos
+              </p>
+            </div>
           </div>
-          <button className="flex items-center gap-2 px-4 py-2 bg-white text-indigo-600 rounded-lg hover:bg-indigo-50 transition-colors font-medium">
-            <Plus className="w-5 h-5" />
-            Nueva Cita
+          <button className="group flex items-center gap-2 px-5 py-2.5 bg-white/90 backdrop-blur-sm text-gray-800 rounded-xl transition-all duration-300 font-semibold shadow-lg hover:shadow-2xl transform hover:scale-105 hover:-translate-y-1 border border-white/30 text-sm relative overflow-hidden hover:bg-gradient-to-r hover:from-indigo-50 hover:to-indigo-100 hover:border-indigo-300">
+            <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700 group-hover:via-indigo-30/40"></span>
+            <Plus className="w-4 h-4 transition-all duration-300 group-hover:rotate-90 group-hover:text-indigo-600" />
+            <span className="relative z-10 transition-colors duration-300 group-hover:text-indigo-700">Nueva Cita</span>
           </button>
         </div>
       </div>

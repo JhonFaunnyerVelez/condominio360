@@ -31,8 +31,6 @@ const db = getFirestore(app);
 
 async function addUserProfile() {
   try {
-    console.log('🔄 Autenticando usuario...');
-    console.log('📧 Email:', USER_CONFIG.email);
     
     // Autenticar para obtener el UID
     const userCredential = await signInWithEmailAndPassword(
@@ -42,13 +40,6 @@ async function addUserProfile() {
     );
     const user = userCredential.user;
     
-    console.log('✅ Usuario autenticado');
-    console.log('🆔 UID:', user.uid);
-
-    // Crear/actualizar documento en Firestore
-    console.log('');
-    console.log('🔄 Creando perfil en Firestore...');
-    console.log('📍 Ruta: users/' + user.uid);
     
     await setDoc(doc(db, 'users', user.uid), {
       email: USER_CONFIG.email,
@@ -59,18 +50,6 @@ async function addUserProfile() {
       updatedAt: new Date(),
     }, { merge: true });
 
-    console.log('✅ Perfil creado/actualizado en Firestore');
-    console.log('');
-    console.log('🎉 ¡ÉXITO! Perfil agregado correctamente');
-    console.log('');
-    console.log('📝 Detalles del perfil:');
-    console.log('   - Email:', USER_CONFIG.email);
-    console.log('   - UID:', user.uid);
-    console.log('   - Nombre:', USER_CONFIG.displayName);
-    console.log('   - Organización:', USER_CONFIG.organizationId);
-    console.log('   - Rol:', USER_CONFIG.role);
-    console.log('');
-    console.log('✅ Ya puedes iniciar sesión en la aplicación');
 
   } catch (error: any) {
     console.error('');

@@ -88,7 +88,6 @@ async function createProfile() {
     updatedAt: admin.firestore.FieldValue.serverTimestamp()
   });
   
-  console.log('✅ Perfil creado');
 }
 
 createProfile();

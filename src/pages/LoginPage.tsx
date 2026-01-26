@@ -5,12 +5,17 @@ import { APP_CONFIG } from '../config/branding';
 import { Lock, Mail, ArrowRight, AlertCircle } from 'lucide-react';
 import { collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from '../lib/firebase';
+import { sendPasswordResetEmail } from 'firebase/auth';
+import { getAuth } from 'firebase/auth';
 
 export default function LoginPage() {
   const [emailUsername, setEmailUsername] = useState(''); // Solo el username
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [resetLoading, setResetLoading] = useState(false);
+  const [resetSuccess, setResetSuccess] = useState(false);
+  const [resetError, setResetError] = useState('');
 
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -26,6 +31,27 @@ export default function LoginPage() {
     try {
       // Intentar login
       await login(cleanEmail, password);
+      
+      // Después del login exitoso, verificar el estado del usuario en Firestore
+      const usersRef = collection(db, 'users');
+      const q = query(usersRef, where('email', '==', cleanEmail));
+      const querySnapshot = await getDocs(q);
+      
+      if (!querySnapshot.empty) {
+        const userData = querySnapshot.docs[0].data();
+        
+        // Verificar si el usuario está inactivo
+        if (userData.status === 'inactive') {
+          // Cerrar la sesión que se acaba de iniciar
+          const auth = getAuth();
+          await auth.signOut();
+          
+          setError('Tu cuenta está inactiva. Contacta al administrador para reactivarla.');
+          return;
+        }
+      }
+      
+      // Si el usuario está activo o no se encontró en Firestore, permitir el acceso
       navigate('/', { replace: true });
     } catch (err: any) {
       // Si el usuario no existe en Auth, verificar si existe en Firestore
@@ -40,6 +66,12 @@ export default function LoginPage() {
             // Usuario existe en Firestore pero no en Auth
             const userDoc = querySnapshot.docs[0];
             const userData = userDoc.data();
+
+            // Verificar si el usuario está inactivo
+            if (userData.status === 'inactive') {
+              setError('Tu cuenta está inactiva. Contacta al administrador para reactivarla.');
+              return;
+            }
 
             if (!userData.passwordConfigured) {
               // Redirigir a crear contraseña
@@ -68,6 +100,39 @@ export default function LoginPage() {
       }
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handlePasswordReset = async () => {
+    if (!emailUsername.trim()) {
+      setResetError('Por favor ingresa tu nombre de usuario');
+      return;
+    }
+
+    const cleanEmail = `${emailUsername.trim().toLowerCase()}@cosolar.com.co`;
+    
+    try {
+      setResetLoading(true);
+      setResetError('');
+      setResetSuccess(false);
+
+      // Enviar email de restablecimiento
+      await sendPasswordResetEmail(getAuth(), cleanEmail);
+      
+      setResetSuccess(true);
+      // Limpiar el mensaje de éxito después de 5 segundos
+      setTimeout(() => setResetSuccess(false), 5000);
+    } catch (error: any) {
+      console.error('Error sending password reset email:', error);
+      if (error.code === 'auth/user-not-found') {
+        setResetError('No se encontró una cuenta con este nombre de usuario');
+      } else if (error.code === 'auth/invalid-email') {
+        setResetError('El formato del correo es inválido');
+      } else {
+        setResetError('Error al enviar el correo de restablecimiento. Intenta nuevamente.');
+      }
+    } finally {
+      setResetLoading(false);
     }
   };
 
@@ -203,9 +268,43 @@ export default function LoginPage() {
             </button>
           </form>
 
+          {/* Alertas de Restablecimiento */}
+          {resetSuccess && (
+            <div className="mx-8 mb-4 bg-green-50 dark:bg-green-900/20 border-l-4 border-green-500 rounded-lg p-4 flex items-start gap-3">
+              <div className="w-5 h-5 bg-green-500 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414l4 4a1 1 0 001.414 1.414l-4-4a1 1 0 00-1.414 1.414l4 4a1 1 0 001.414-1.414l-4-4a1 1 0 00-1.414 0z" clipRule="evenodd" />
+                </svg>
+              </div>
+              <div>
+                <p className="text-green-700 dark:text-green-300 text-sm font-medium">
+                  ¡Correo enviado exitosamente!
+                </p>
+                <p className="text-green-600 dark:text-green-400 text-xs mt-1">
+                  Revisa tu correo electrónico para restablecer tu contraseña.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {resetError && (
+            <div className="mx-8 mb-4 bg-red-50 dark:bg-red-900/20 border-l-4 border-red-500 rounded-lg p-4 flex items-start gap-3">
+              <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
+              <p className="text-red-700 dark:text-red-300 text-sm">{resetError}</p>
+            </div>
+          )}
+
           {/* Footer */}
           <div className="mt-6 text-center">
-            <p className="text-sm text-gray-600 dark:text-gray-400">
+            <button
+              type="button"
+              onClick={handlePasswordReset}
+              disabled={resetLoading}
+              className="text-primary hover:text-primary-light font-medium transition-colors text-sm underline"
+            >
+              {resetLoading ? 'Enviando...' : '¿Olvidaste tu contraseña?'}
+            </button>
+            <p className="text-sm text-gray-600 dark:text-gray-400 mt-2">
               ¿Problemas para acceder?{' '}
               <a
                 href={`mailto:${APP_CONFIG.supportEmail}`}
@@ -220,7 +319,7 @@ export default function LoginPage() {
         {/* Copyright */}
         <div className="text-center mt-8">
           <p className="text-sm text-gray-500 dark:text-gray-400">
-            © 2024 {APP_CONFIG.clientName}. Todos los derechos reservados.
+            © 2026 {APP_CONFIG.clientName}. Todos los derechos reservados.
           </p>
         </div>
       </div>

@@ -1,7 +1,7 @@
 // src/pages/CotizacionesPage.tsx
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Plus, Search, Filter, Eye, Trash2, FileText, X, RefreshCw, Clock, Edit, Phone, Mail, Sun, Zap, TrendingUp, Battery } from 'lucide-react';
+import { Plus, Search, Filter, Eye, Trash2, FileText, X, RefreshCw, Clock, Edit, Phone, Mail, Sun, Zap, TrendingUp, Battery } from 'lucide-react';
 import { getCotizaciones, deleteCotizacion, subscribeCotizaciones } from '../services/cotizacionesService';
 import type { Cotizacion } from '../types/cotizacion';
 import type { ManualQuotation, ManualQuotationFormData } from '../types/manualQuotation';
@@ -92,7 +92,7 @@ export default function CotizacionesPage() {
   const [showFilters, setShowFilters] = useState(false);
   // Paginación
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [itemsPerPage] = useState(10);
 
   useEffect(() => {
     setLoading(true);
@@ -128,16 +128,13 @@ export default function CotizacionesPage() {
 
     const userName = user.displayName || user.email || 'Usuario';
     const userPhotoURL = userProfile?.photoURL || '';
-    console.log('🔍 Debug - userPhotoURL:', userPhotoURL, 'userProfile:', userProfile);
     
     if (quotationId || editingQuotation?.id) {
       const idToUpdate = quotationId || editingQuotation!.id!;
-      console.log('🔍 Actualizando cotización con ID:', idToUpdate);
       await updateManualQuotation(idToUpdate, formData, user?.uid || '', userName, userPhotoURL);
       await notifications.showSuccess('¡Cotización Actualizada!', `La cotización manual de "${formData.clientName}" ha sido actualizada exitosamente`);
       return idToUpdate;
     } else {
-      console.log('🔍 Creando nueva cotización');
       const newQuotationId = await createManualQuotation(formData, user.uid, userName, 'cosolar', userPhotoURL);
       await notifications.showSuccess('¡Cotización Creada!', `La cotización manual de "${formData.clientName}" ha sido creada exitosamente`);
       return newQuotationId;
@@ -309,9 +306,6 @@ export default function CotizacionesPage() {
     try {
       if (quotationId || editingProductQuotation?.id) {
         const idToUpdate = quotationId || editingProductQuotation!.id!;
-        console.log('🔍 Actualizando cotización de productos con ID:', idToUpdate);
-        console.log('🔍 Actualizando cotización de productos con ID:', idToUpdate);
-        console.log('👤 Usuario que edita:', user.uid, userProfile?.displayName);
         await updateProductQuotation(
           idToUpdate,
           formData,
@@ -322,7 +316,6 @@ export default function CotizacionesPage() {
         await notifications.showSuccess('¡Cotización Actualizada!', `La cotización de "${formData.clientName}" ha sido actualizada exitosamente`);
         return idToUpdate;
       } else {
-        console.log('🔍 Creando nueva cotización de productos');
         const newQuotationId = await createProductQuotation(
           formData,
           user.uid,
@@ -517,7 +510,6 @@ export default function CotizacionesPage() {
   }, [sortedCotizaciones, activeTab, searchTerm, filterTipoSistema, filterFechaDesde, filterFechaHasta]);
 
   // Calcular paginación
-  const totalPages = Math.ceil(filteredCotizaciones.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const endIndex = startIndex + itemsPerPage;
   const currentCotizaciones = filteredCotizaciones.slice(startIndex, endIndex);
@@ -632,12 +624,10 @@ export default function CotizacionesPage() {
     }
   }, [user?.organizationId, productCurrentPage, productItemsPerPage, productSearchTerm, productFilterFechaDesde, productFilterFechaHasta]);
 
-  // Paginación para cotizaciones manuales (variables no usadas eliminadas)
-  // const manualTotalItems = filteredManualQuotations.length;
-  // const manualTotalPages = Math.ceil(manualTotalItems / manualItemsPerPage);
-  // const manualStartIndex = (manualCurrentPage - 1) * manualItemsPerPage;
-  // const manualEndIndex = manualStartIndex + manualItemsPerPage;
-  // const currentManualQuotations = filteredManualQuotations.slice(manualStartIndex, manualEndIndex);
+  // Paginación para cotizaciones manuales
+  const manualStartIndex = (manualCurrentPage - 1) * manualItemsPerPage;
+  const manualEndIndex = manualStartIndex + manualItemsPerPage;
+  const currentManualQuotations = manualQuotations.slice(manualStartIndex, manualEndIndex);
 
   // Cargar cotizaciones manuales cuando cambian filtros o página
   useEffect(() => {
@@ -663,11 +653,6 @@ export default function CotizacionesPage() {
     setProductCurrentPage(1);
   }, [productSearchTerm, productSelectedUsers, productFilterTipoSistema, productFilterFechaDesde, productFilterFechaHasta]);
 
-  const goToPage = (page: number) => {
-    setCurrentPage(page);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
   if (loading) {
     return (
       <div className="flex items-center justify-center h-96">
@@ -692,18 +677,18 @@ export default function CotizacionesPage() {
       {/* Header */}
       <div className={`rounded-lg shadow-sm border ${
         mainTab === 'web' 
-          ? 'bg-gradient-to-r from-sky-400 to-sky-500 dark:from-sky-600 dark:to-sky-700 border-sky-200 dark:border-sky-600'
+          ? 'bg-gradient-to-r from-white via-blue-100 to-blue-500 dark:from-gray-900 dark:via-blue-900 dark:to-blue-600 border-blue-300 dark:border-blue-600'
           : mainTab === 'manual'
-          ? 'bg-gradient-to-r from-emerald-400 to-emerald-500 dark:from-emerald-600 dark:to-emerald-700 border-emerald-200 dark:border-emerald-600'
-          : 'bg-gradient-to-r from-violet-400 to-violet-500 dark:from-violet-600 dark:to-violet-700 border-violet-200 dark:border-violet-600'
+          ? 'bg-gradient-to-r from-white via-emerald-100 to-emerald-500 dark:from-gray-900 dark:via-emerald-900 dark:to-emerald-600 border-emerald-300 dark:border-emerald-600'
+          : 'bg-gradient-to-r from-white via-purple-100 to-purple-500 dark:from-gray-900 dark:via-purple-900 dark:to-purple-600 border-purple-300 dark:border-purple-600'
       }`}>
         <div className="flex items-center justify-between px-6 py-4">
           <div className="flex items-center gap-4">
             <div className={`p-2 rounded-lg bg-white/20 backdrop-blur-sm`}>
-              <FileText className="w-6 h-6 text-white" />
+              <FileText className={`w-6 h-6 ${mainTab === 'web' || mainTab === 'manual' || mainTab === 'products' ? 'text-gray-800 dark:text-white' : 'text-white'}`} />
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-white">
+              <h1 className={`text-2xl font-bold ${mainTab === 'web' || mainTab === 'manual' || mainTab === 'products' ? 'text-gray-800 dark:text-white' : 'text-white'}`}>
                 {mainTab === 'web' 
                   ? 'Cotizaciones Web'
                   : mainTab === 'manual'
@@ -711,7 +696,7 @@ export default function CotizacionesPage() {
                   : 'Cotizar Productos'
                 }
               </h1>
-              <p className={`text-sm mt-1 opacity-90`}>
+              <p className={`text-sm mt-1 ${mainTab === 'web' || mainTab === 'manual' || mainTab === 'products' ? 'text-gray-600 dark:text-gray-300' : 'opacity-90 text-white'}`}>
                 {mainTab === 'web' 
                   ? `${filteredCotizaciones.length} de ${cotizaciones.length} cotizaciones`
                   : mainTab === 'manual'
@@ -721,15 +706,43 @@ export default function CotizacionesPage() {
               </p>
             </div>
           </div>
-          {mainTab === 'web' && (
-            <button
-              onClick={loadCotizaciones}
-              className="flex items-center gap-2 px-3 py-2 bg-white/20 hover:bg-white/30 text-white rounded-lg transition-colors backdrop-blur-sm text-sm"
-            >
-              <RefreshCw className="w-4 h-4" />
-              Actualizar
-            </button>
-          )}
+          <div className="flex items-center gap-3">
+            {mainTab !== 'web' && (
+              <button
+                onClick={mainTab === 'manual' ? handleNewManualQuotation : handleNewProductQuotation}
+                className={`group flex items-center gap-2 px-5 py-2.5 bg-white/90 backdrop-blur-sm text-gray-800 rounded-xl transition-all duration-300 font-semibold shadow-lg hover:shadow-2xl transform hover:scale-105 hover:-translate-y-1 border border-white/30 text-sm relative overflow-hidden ${
+                  mainTab === 'manual' 
+                    ? 'hover:bg-gradient-to-r hover:from-emerald-50 hover:to-emerald-100 hover:border-emerald-300' 
+                    : 'hover:bg-gradient-to-r hover:from-purple-50 hover:to-purple-100 hover:border-purple-300'
+                }`}
+              >
+                <span className={`absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700 ${
+                  mainTab === 'manual' 
+                    ? 'group-hover:via-emerald-30/40' 
+                    : 'group-hover:via-purple-30/40'
+                }`}></span>
+                <Plus className={`w-4 h-4 transition-all duration-300 group-hover:rotate-90 ${
+                  mainTab === 'manual' 
+                    ? 'group-hover:text-emerald-600' 
+                    : 'group-hover:text-purple-600'
+                }`} />
+                <span className={`relative z-10 transition-colors duration-300 ${
+                  mainTab === 'manual' 
+                    ? 'group-hover:text-emerald-700' 
+                    : 'group-hover:text-purple-700'
+                }`}>Nueva Cotización</span>
+              </button>
+            )}
+            {mainTab === 'web' && (
+              <button
+                onClick={loadCotizaciones}
+                className="flex items-center gap-2 px-3 py-2 bg-gray-800/20 hover:bg-gray-800/30 text-gray-800 rounded-lg transition-colors backdrop-blur-sm text-sm"
+              >
+                <RefreshCw className="w-4 h-4" />
+                Actualizar
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -790,17 +803,6 @@ export default function CotizacionesPage() {
       {/* Content based on main tab */}
       {mainTab === 'products' ? (
         <>
-          {/* New Product Quotation Button */}
-          <div className="flex justify-end mb-4">
-            <button
-              onClick={handleNewProductQuotation}
-              className="flex items-center gap-2 px-4 py-2 bg-violet-600 text-white rounded-lg hover:bg-violet-700 transition-colors font-medium shadow-sm text-sm"
-            >
-              <Plus className="w-4 h-4" />
-              Nueva Cotización
-            </button>
-          </div>
-
           {/* Product Quotations Table */}
           <ProductQuotationsTable
             quotations={productQuotations}
@@ -835,20 +837,9 @@ export default function CotizacionesPage() {
         </>
       ) : mainTab === 'manual' ? (
         <>
-          {/* New Quotation Button */}
-          <div className="flex justify-end mb-4">
-            <button
-              onClick={handleNewManualQuotation}
-              className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors font-medium shadow-sm text-sm"
-            >
-              <Plus className="w-4 h-4" />
-              Nueva Cotización
-            </button>
-          </div>
-
           {/* Manual Quotations Table */}
           <ManualQuotationsTable
-            quotations={manualQuotations}
+            quotations={currentManualQuotations}
             onEdit={handleEditManualQuotation}
             onDelete={handleDeleteManualQuotation}
             onView={handleViewManualQuotation}
@@ -1205,100 +1196,6 @@ export default function CotizacionesPage() {
           </div>
         ))}
       </div>
-
-      {/* Paginación mejorada */}
-      {filteredCotizaciones.length > 0 && (
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-md border border-gray-200 dark:border-gray-700 p-4">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-            {/* Info de paginación */}
-            <div className="flex items-center gap-4">
-              <div className="text-sm text-gray-600 dark:text-gray-400">
-                Mostrando <span className="font-semibold text-gray-900 dark:text-white">{startIndex + 1}</span> a{' '}
-                <span className="font-semibold text-gray-900 dark:text-white">{Math.min(endIndex, filteredCotizaciones.length)}</span> de{' '}
-                <span className="font-semibold text-gray-900 dark:text-white">{filteredCotizaciones.length}</span> cotizaciones
-              </div>
-              <select
-                value={itemsPerPage}
-                onChange={(e) => {
-                  setItemsPerPage(Number(e.target.value));
-                  setCurrentPage(1);
-                }}
-                className="px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-              >
-                <option value={5}>5 por página</option>
-                <option value={10}>10 por página</option>
-                <option value={20}>20 por página</option>
-                <option value={50}>50 por página</option>
-              </select>
-            </div>
-
-            {/* Controles de paginación */}
-            {totalPages > 1 && (
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => goToPage(1)}
-                  disabled={currentPage === 1}
-                  className="px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium text-gray-700 dark:text-gray-300"
-                >
-                  Primera
-                </button>
-                <button
-                  onClick={() => goToPage(currentPage - 1)}
-                  disabled={currentPage === 1}
-                  className="p-2 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                >
-                  <ChevronLeft className="w-5 h-5" />
-                </button>
-                
-                {/* Números de página */}
-                <div className="flex items-center gap-1">
-                  {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                    let pageNum;
-                    if (totalPages <= 5) {
-                      pageNum = i + 1;
-                    } else if (currentPage <= 3) {
-                      pageNum = i + 1;
-                    } else if (currentPage >= totalPages - 2) {
-                      pageNum = totalPages - 4 + i;
-                    } else {
-                      pageNum = currentPage - 2 + i;
-                    }
-                    
-                    return (
-                      <button
-                        key={pageNum}
-                        onClick={() => goToPage(pageNum)}
-                        className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                          currentPage === pageNum
-                            ? 'bg-blue-600 text-white'
-                            : 'border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
-                        }`}
-                      >
-                        {pageNum}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <button
-                  onClick={() => goToPage(currentPage + 1)}
-                  disabled={currentPage === totalPages}
-                  className="p-2 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                >
-                  <ChevronRight className="w-5 h-5" />
-                </button>
-                <button
-                  onClick={() => goToPage(totalPages)}
-                  disabled={currentPage === totalPages}
-                  className="px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium text-gray-700 dark:text-gray-300"
-                >
-                  Última
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
 
       {/* Empty state */}
       {cotizaciones.length === 0 && (

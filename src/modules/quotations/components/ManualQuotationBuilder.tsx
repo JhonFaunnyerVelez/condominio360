@@ -72,12 +72,6 @@ export default function ManualQuotationBuilder({
 
   // Sync local state when initial props change (when loading a saved quotation)
   useEffect(() => {
-    console.log('🔄 Syncing generation data from props:', {
-      initialPotenciaKWh,
-      initialVentaKWpBase,
-      initialKwpPerPanel,
-      initialHorasDia
-    });
     setCurrentPotenciaKWh(initialPotenciaKWh);
     setCurrentVentaKWpBase(initialVentaKWpBase);
   }, [initialPotenciaKWh, initialVentaKWpBase]);
@@ -104,19 +98,13 @@ export default function ManualQuotationBuilder({
       }
       // Always mark as loaded once products are ready, even for new quotations
       setItemsLoaded(true);
-      console.log('✅ Items loaded and ready');
     }
   }, [initialItems, products, itemsLoaded]);
 
   // Notify parent whenever items change
   useEffect(() => {
-    console.log('🔔 useEffect triggered - selectedItems changed:', selectedItems.length, 'items');
-    console.log('🔍 itemsLoaded:', itemsLoaded, 'onSave exists:', !!onSave);
     if (onSave && itemsLoaded) {
-      console.log('📤 ManualQuotationBuilder calling onSave with items:', selectedItems);
       onSave(selectedItems);
-    } else {
-      console.log('⚠️ Not calling onSave - itemsLoaded:', itemsLoaded, 'onSave:', !!onSave);
     }
   }, [selectedItems, itemsLoaded, onSave]);
 

@@ -438,12 +438,7 @@ export const updateManualQuotation = async (
   userPhotoURL?: string
 ): Promise<void> => {
   try {
-    console.log('🔧 updateManualQuotation llamado con:');
-    console.log('- quotationId:', quotationId);
-    console.log('- updatedBy:', updatedBy);
-    console.log('- userName:', userName);
-    console.log('- userPhotoURL:', userPhotoURL);
-    
+
     const quotationRef = doc(db, MANUAL_QUOTATIONS_COLLECTION, quotationId);
     const quotationSnap = await getDoc(quotationRef);
     
@@ -612,12 +607,6 @@ export const updateManualQuotation = async (
     if (existingQuotation.organizationId) {
       updatedQuotation.organizationId = existingQuotation.organizationId;
     }
-    
-    console.log('📝 Datos que se guardarán (manual):');
-    console.log('- updatedBy:', updatedQuotation.updatedBy);
-    console.log('- updatedByName:', updatedQuotation.updatedByName);
-    console.log('- createdBy:', updatedQuotation.createdBy);
-    console.log('- createdByName:', updatedQuotation.createdByName);
     
     await setDoc(quotationRef, updatedQuotation);
     

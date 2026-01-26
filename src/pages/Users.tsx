@@ -19,11 +19,14 @@ export default function Users() {
   const { user: currentUser } = useAuth();
   const [users, setUsers] = useState<User[]>([]);
   const [filteredUsers, setFilteredUsers] = useState<User[]>([]);
-  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [modalMode, setModalMode] = useState<'create' | 'edit'>('create');
+
+  // Pagination states
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(10);
 
   useEffect(() => {
     loadUsers();
@@ -35,13 +38,10 @@ export default function Users() {
 
   const loadUsers = async () => {
     try {
-      setLoading(true);
       const data = await getUsers('cosolar');
       setUsers(data);
     } catch (error) {
       console.error('Error al cargar usuarios:', error);
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -60,6 +60,17 @@ export default function Users() {
         user.branch?.toLowerCase().includes(term)
     );
     setFilteredUsers(filtered);
+  };
+
+  // Pagination logic
+  const totalPages = Math.ceil(filteredUsers.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const currentUsers = filteredUsers.slice(startIndex, endIndex);
+
+  const goToPage = (page: number) => {
+    setCurrentPage(page);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleCreateUser = () => {
@@ -179,49 +190,94 @@ export default function Users() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-            <UsersIcon className="w-8 h-8" />
-            Gestión de Usuarios
-          </h1>
-          <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
-            Administra los usuarios del sistema
-          </p>
+      <div className="bg-gradient-to-r from-white via-indigo-100 to-indigo-600 dark:from-gray-900 dark:via-indigo-900 dark:to-indigo-950 rounded-lg shadow-sm border border-indigo-300 dark:border-indigo-600">
+        <div className="flex items-center justify-between px-6 py-4">
+          <div className="flex items-center gap-4">
+            <div className="p-2 rounded-lg bg-white/20 backdrop-blur-sm">
+              <UsersIcon className="w-6 h-6 text-gray-800 dark:text-white" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold text-gray-800 dark:text-white">
+                Gestión de Usuarios
+              </h1>
+              <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">
+                Administra los usuarios del sistema
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={handleCreateUser}
+            className="group flex items-center gap-2 px-5 py-2.5 bg-white/90 backdrop-blur-sm text-gray-800 rounded-xl transition-all duration-300 font-semibold shadow-lg hover:shadow-2xl transform hover:scale-105 hover:-translate-y-1 border border-white/30 text-sm relative overflow-hidden hover:bg-gradient-to-r hover:from-indigo-50 hover:to-indigo-100 hover:border-indigo-300"
+          >
+            <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700 group-hover:via-indigo-30/40"></span>
+            <UserPlus className="w-4 h-4 transition-all duration-300 group-hover:rotate-90 group-hover:text-indigo-600" />
+            <span className="relative z-10 transition-colors duration-300 group-hover:text-indigo-700">Nuevo Usuario</span>
+          </button>
         </div>
-        <button
-          onClick={handleCreateUser}
-          className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-        >
-          <UserPlus className="w-5 h-5" />
-          Nuevo Usuario
-        </button>
       </div>
 
       {/* Stats */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
-          <div className="text-sm text-gray-600 dark:text-gray-400">Total Usuarios</div>
-          <div className="text-2xl font-bold text-gray-900 dark:text-white mt-1">
-            {stats.total}
+        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow border border-gray-200 dark:border-gray-700">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-gray-600 dark:text-gray-400">Total Usuarios</p>
+              <p className="text-2xl font-bold text-gray-900 dark:text-white mt-1">{stats.total}</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                {stats.total > 0 ? `100% del total` : 'Sin usuarios'}
+              </p>
+            </div>
+            <div className="p-3 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
+              <UsersIcon className="w-6 h-6 text-blue-600 dark:text-blue-400" />
+            </div>
           </div>
         </div>
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
-          <div className="text-sm text-gray-600 dark:text-gray-400">Activos</div>
-          <div className="text-2xl font-bold text-green-600 dark:text-green-400 mt-1">
-            {stats.active}
+        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow border border-gray-200 dark:border-gray-700">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-gray-600 dark:text-gray-400">Activos</p>
+              <p className="text-2xl font-bold text-green-600 dark:text-green-400 mt-1">{stats.active}</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                {stats.total > 0 ? `${Math.round((stats.active / stats.total) * 100)}% del total` : '0%'}
+              </p>
+            </div>
+            <div className="p-3 bg-green-100 dark:bg-green-900/30 rounded-lg">
+              <div className="w-6 h-6 bg-green-600 rounded-full flex items-center justify-center">
+                <div className="w-2 h-2 bg-white rounded-full"></div>
+              </div>
+            </div>
           </div>
         </div>
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
-          <div className="text-sm text-gray-600 dark:text-gray-400">Inactivos</div>
-          <div className="text-2xl font-bold text-red-600 dark:text-red-400 mt-1">
-            {stats.inactive}
+        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow border border-gray-200 dark:border-gray-700">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-gray-600 dark:text-gray-400">Inactivos</p>
+              <p className="text-2xl font-bold text-red-600 dark:text-red-400 mt-1">{stats.inactive}</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                {stats.total > 0 ? `${Math.round((stats.inactive / stats.total) * 100)}% del total` : '0%'}
+              </p>
+            </div>
+            <div className="p-3 bg-red-100 dark:bg-red-900/30 rounded-lg">
+              <div className="w-6 h-6 bg-red-600 rounded-full flex items-center justify-center">
+                <div className="w-2 h-2 bg-white rounded-full"></div>
+              </div>
+            </div>
           </div>
         </div>
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow">
-          <div className="text-sm text-gray-600 dark:text-gray-400">Pendientes</div>
-          <div className="text-2xl font-bold text-yellow-600 dark:text-yellow-400 mt-1">
-            {stats.pending}
+        <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow border border-gray-200 dark:border-gray-700">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-gray-600 dark:text-gray-400">Pendientes</p>
+              <p className="text-2xl font-bold text-yellow-600 dark:text-yellow-400 mt-1">{stats.pending}</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                {stats.total > 0 ? `${Math.round((stats.pending / stats.total) * 100)}% del total` : '0%'}
+              </p>
+            </div>
+            <div className="p-3 bg-yellow-100 dark:bg-yellow-900/30 rounded-lg">
+              <div className="w-6 h-6 bg-yellow-600 rounded-full flex items-center justify-center">
+                <div className="w-2 h-2 bg-white rounded-full"></div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -242,11 +298,17 @@ export default function Users() {
 
       {/* Table */}
       <UsersTable
-        users={filteredUsers}
+        users={currentUsers}
         onEdit={handleEditUser}
         onDelete={handleDeleteUser}
         onToggleStatus={handleToggleStatus}
-        loading={loading}
+        currentPage={currentPage}
+        totalPages={totalPages}
+        onPageChange={goToPage}
+        itemsPerPage={itemsPerPage}
+        startIndex={startIndex}
+        endIndex={endIndex}
+        totalItems={filteredUsers.length}
       />
 
       {/* Modal de Usuario */}

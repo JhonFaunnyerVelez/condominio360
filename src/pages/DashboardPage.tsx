@@ -101,13 +101,7 @@ export default function DashboardPage() {
       
       // Cargar logs con filtros desde la base de datos
       const logs = await getRecentLogs(user.organizationId, options);
-      console.log('=== DEBUG FILTRO USUARIO ===');
-      console.log('1. Opciones enviadas:', JSON.stringify(options, null, 2));
-      console.log('2. Logs obtenidos:', logs.length, 'logs');
-      console.log('3. logUserFilter actual:', logUserFilter);
-      console.log('4. Mi user.email:', user.email);
-      console.log('5. Mi userProfile.id:', userProfile?.id);
-      console.log('6. Muestra de logs:');
+
       logs.slice(0, 5).forEach((log, index) => {
         console.log(`   Log ${index + 1}:`, {
           id: log.id,
@@ -269,8 +263,6 @@ export default function DashboardPage() {
     const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
     firstDayOfMonth.setHours(0, 0, 0, 0);
     
-    console.log('📊 Calculando estadísticas...');
-    console.log('Total usuarios:', allUsers.length);
     
     const userMap = new Map<string, any>();
 
@@ -426,26 +418,33 @@ export default function DashboardPage() {
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-2">
-            Dashboard
-          </h1>
-          <p className="text-gray-500 dark:text-gray-400 flex items-center gap-2">
-            <Calendar className="w-4 h-4" />
-            {new Date().toLocaleDateString('es-ES', {
-              weekday: 'long',
-              year: 'numeric',
-              month: 'long',
-              day: 'numeric'
-            })}
-          </p>
-        </div>
-        <div className="text-right">
-          <p className="text-sm text-gray-500 dark:text-gray-400">Bienvenido</p>
-          <p className="text-lg font-semibold text-gray-900 dark:text-white">
-            {user?.displayName || user?.email?.split('@')[0]}
-          </p>
+      <div className="bg-gradient-to-r from-white via-blue-100 to-blue-800 dark:from-gray-900 dark:via-blue-900 dark:to-blue-950 rounded-lg shadow-sm border border-blue-300 dark:border-blue-600">
+        <div className="flex items-center justify-between px-6 py-4">
+          <div className="flex items-center gap-4">
+            <div className="p-2 rounded-lg bg-white/20 backdrop-blur-sm">
+              <Activity className="w-6 h-6 text-gray-800 dark:text-white" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold text-gray-800 dark:text-white">
+                Dashboard
+              </h1>
+              <p className="text-sm text-gray-600 dark:text-gray-300 mt-1 flex items-center gap-2">
+                <Calendar className="w-4 h-4" />
+                {new Date().toLocaleDateString('es-ES', {
+                  weekday: 'long',
+                  year: 'numeric',
+                  month: 'long',
+                  day: 'numeric'
+                })}
+              </p>
+            </div>
+          </div>
+          <div className="text-right">
+            <p className="text-sm text-white/90">Bienvenido</p>
+            <p className="text-lg font-semibold text-white">
+              {user?.displayName || user?.email?.split('@')[0]}
+            </p>
+          </div>
         </div>
       </div>
 
@@ -646,11 +645,6 @@ export default function DashboardPage() {
                 <select
                   value={logUserFilter}
                   onChange={(e) => {
-                    console.log('=== DEBUG SELECTOR ===');
-                    console.log('1. Valor seleccionado:', e.target.value);
-                    console.log('2. Tipo de valor:', typeof e.target.value);
-                    console.log('3. Es email?', e.target.value.includes('@'));
-                    console.log('========================');
                     setLogUserFilter(e.target.value);
                   }}
                   className="w-full px-3 py-1.5 text-sm bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"

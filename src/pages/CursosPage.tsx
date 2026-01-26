@@ -114,76 +114,78 @@ export default function CursosPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800 p-8">
+    <div className="space-y-6 p-6">
       {/* Header */}
-      <div className="mb-8">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="p-3 bg-gradient-to-br from-primary to-primary-light rounded-2xl shadow-lg">
-            <BookOpen className="w-8 h-8 text-white" />
-          </div>
-          <div>
-            <h1 className="text-4xl font-bold text-slate-800 dark:text-white">
-              Cursos de Energía Solar
-            </h1>
-            <p className="text-slate-600 dark:text-slate-400 mt-1">
-              Amplía tus conocimientos en energía solar fotovoltaica
-            </p>
+      <div className="bg-gradient-to-r from-white via-blue-100 to-blue-600 dark:from-gray-900 dark:via-blue-900 dark:to-blue-950 rounded-lg shadow-sm border border-blue-300 dark:border-blue-600">
+        <div className="flex items-center justify-between px-6 py-4">
+          <div className="flex items-center gap-4">
+            <div className="p-2 rounded-lg bg-white/20 backdrop-blur-sm">
+              <BookOpen className="w-6 h-6 text-gray-800 dark:text-white" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold text-gray-800 dark:text-white">
+                Cursos de Energía Solar
+              </h1>
+              <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">
+                Amplía tus conocimientos en energía solar fotovoltaica
+              </p>
+            </div>
           </div>
         </div>
+      </div>
 
-        {/* Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mt-6">
-          <div className="bg-white dark:bg-slate-800 rounded-xl p-4 shadow-md border border-slate-200 dark:border-slate-700">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
-                <BookOpen className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-slate-800 dark:text-white">{cursosData.length}</p>
-                <p className="text-sm text-slate-600 dark:text-slate-400">Cursos Disponibles</p>
-              </div>
+      {/* Stats */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="bg-white dark:bg-slate-800 rounded-xl p-4 shadow-md border border-slate-200 dark:border-slate-700">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
+              <BookOpen className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-slate-800 dark:text-white">{cursosData.length}</p>
+              <p className="text-sm text-slate-600 dark:text-slate-400">Cursos Disponibles</p>
             </div>
           </div>
-          
-          <div className="bg-white dark:bg-slate-800 rounded-xl p-4 shadow-md border border-slate-200 dark:border-slate-700">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-green-100 dark:bg-green-900/30 rounded-lg">
-                <Users className="w-5 h-5 text-green-600 dark:text-green-400" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-slate-800 dark:text-white">
-                  {cursosData.reduce((sum, curso) => sum + curso.estudiantes, 0)}
-                </p>
-                <p className="text-sm text-slate-600 dark:text-slate-400">Estudiantes</p>
-              </div>
+        </div>
+        
+        <div className="bg-white dark:bg-slate-800 rounded-xl p-4 shadow-md border border-slate-200 dark:border-slate-700">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-green-100 dark:bg-green-900/30 rounded-lg">
+              <Users className="w-5 h-5 text-green-600 dark:text-green-400" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-slate-800 dark:text-white">
+                {cursosData.reduce((sum, curso) => sum + curso.estudiantes, 0)}
+              </p>
+              <p className="text-sm text-slate-600 dark:text-slate-400">Estudiantes</p>
             </div>
           </div>
-
-          <div className="bg-white dark:bg-slate-800 rounded-xl p-4 shadow-md border border-slate-200 dark:border-slate-700">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
-                <Clock className="w-5 h-5 text-purple-600 dark:text-purple-400" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-slate-800 dark:text-white">
-                  {cursosData.reduce((sum, curso) => sum + parseInt(curso.duracion), 0)}h
-                </p>
-                <p className="text-sm text-slate-600 dark:text-slate-400">Total de Contenido</p>
-              </div>
+        </div>
+        
+        <div className="bg-white dark:bg-slate-800 rounded-xl p-4 shadow-md border border-slate-200 dark:border-slate-700">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-yellow-100 dark:bg-yellow-900/30 rounded-lg">
+              <Clock className="w-5 h-5 text-yellow-600 dark:text-yellow-400" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-slate-800 dark:text-white">
+                {cursosData.reduce((sum, curso) => sum + parseInt(curso.duracion), 0)}
+              </p>
+              <p className="text-sm text-slate-600 dark:text-slate-400">Horas Totales</p>
             </div>
           </div>
-
-          <div className="bg-white dark:bg-slate-800 rounded-xl p-4 shadow-md border border-slate-200 dark:border-slate-700">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-yellow-100 dark:bg-yellow-900/30 rounded-lg">
-                <Star className="w-5 h-5 text-yellow-600 dark:text-yellow-400" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-slate-800 dark:text-white">
-                  {(cursosData.reduce((sum, curso) => sum + curso.rating, 0) / cursosData.length).toFixed(1)}
-                </p>
-                <p className="text-sm text-slate-600 dark:text-slate-400">Rating Promedio</p>
-              </div>
+        </div>
+        
+        <div className="bg-white dark:bg-slate-800 rounded-xl p-4 shadow-md border border-slate-200 dark:border-slate-700">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
+              <Award className="w-5 h-5 text-purple-600 dark:text-purple-400" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-slate-800 dark:text-white">
+                {(cursosData.reduce((sum, curso) => sum + curso.rating, 0) / cursosData.length).toFixed(1)}
+              </p>
+              <p className="text-sm text-slate-600 dark:text-slate-400">Rating Promedio</p>
             </div>
           </div>
         </div>
@@ -197,8 +199,8 @@ export default function CursosPage() {
             onClick={() => setFiltroNivel(nivel)}
             className={`px-4 py-2 rounded-lg font-medium transition-all ${
               filtroNivel === nivel
-                ? 'bg-gradient-to-r from-primary to-primary-light text-white shadow-lg'
-                : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:shadow-md border border-slate-200 dark:border-slate-700'
+                ? 'bg-gradient-to-r from-blue-600 to-blue-700 text-white shadow-lg'
+                : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'
             }`}
           >
             {nivel}
@@ -209,63 +211,61 @@ export default function CursosPage() {
       {/* Cursos Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {cursosFiltrados.map((curso) => (
-          <div
-            key={curso.id}
-            className="bg-white dark:bg-slate-800 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden border border-slate-200 dark:border-slate-700 hover:scale-105 group"
-          >
-            {/* Imagen/Icon */}
-            <div className="h-40 bg-gradient-to-br from-primary/10 to-primary-light/10 flex items-center justify-center text-6xl group-hover:scale-110 transition-transform">
+          <div key={curso.id} className="bg-white dark:bg-slate-800 rounded-xl shadow-lg overflow-hidden border border-slate-200 dark:border-slate-700 hover:shadow-xl transition-shadow">
+            {/* Imagen */}
+            <div className="h-48 bg-gradient-to-br from-blue-100 to-purple-100 dark:from-blue-900/20 dark:to-purple-900/20 flex items-center justify-center text-6xl">
               {curso.imagen}
             </div>
 
+            {/* Contenido */}
             <div className="p-6">
-              {/* Nivel Badge */}
-              <span className={`inline-block px-3 py-1 rounded-full text-xs font-semibold mb-3 ${nivelColor(curso.nivel)}`}>
-                {curso.nivel}
-              </span>
+              <div className="flex items-center justify-between mb-2">
+                <span className={`px-2 py-1 rounded-full text-xs font-medium ${nivelColor(curso.nivel)}`}>
+                  {curso.nivel}
+                </span>
+                <div className="flex items-center gap-1">
+                  <Star className="w-4 h-4 text-yellow-500 fill-yellow-500" />
+                  <span className="text-sm font-medium text-slate-600 dark:text-slate-400">{curso.rating}</span>
+                </div>
+              </div>
 
-              {/* Título */}
-              <h3 className="text-xl font-bold text-slate-800 dark:text-white mb-2 group-hover:text-primary transition-colors">
+              <h3 className="text-xl font-bold text-slate-800 dark:text-white mb-2 line-clamp-2">
                 {curso.titulo}
               </h3>
 
-              {/* Descripción */}
-              <p className="text-slate-600 dark:text-slate-400 text-sm mb-4 line-clamp-2">
+              <p className="text-slate-600 dark:text-slate-400 text-sm mb-4 line-clamp-3">
                 {curso.descripcion}
               </p>
 
-              {/* Instructor */}
-              <p className="text-sm text-slate-700 dark:text-slate-300 mb-4 font-medium">
-                👨‍🏫 {curso.instructor}
-              </p>
-
-              {/* Stats */}
-              <div className="grid grid-cols-3 gap-2 mb-4 pb-4 border-b border-slate-200 dark:border-slate-700">
-                <div className="flex flex-col items-center">
-                  <Clock className="w-4 h-4 text-slate-500 dark:text-slate-400 mb-1" />
-                  <span className="text-xs text-slate-600 dark:text-slate-400">{curso.duracion}</span>
-                </div>
-                <div className="flex flex-col items-center">
-                  <Users className="w-4 h-4 text-slate-500 dark:text-slate-400 mb-1" />
-                  <span className="text-xs text-slate-600 dark:text-slate-400">{curso.estudiantes}</span>
-                </div>
-                <div className="flex flex-col items-center">
-                  <Award className="w-4 h-4 text-slate-500 dark:text-slate-400 mb-1" />
-                  <span className="text-xs text-slate-600 dark:text-slate-400">{curso.modulos} módulos</span>
-                </div>
-              </div>
-
-              {/* Rating y Precio */}
-              <div className="flex items-center justify-between mb-4">
+              {/* Metadatos */}
+              <div className="flex items-center justify-between text-sm text-slate-500 dark:text-slate-400 mb-4">
                 <div className="flex items-center gap-1">
-                  <Star className="w-4 h-4 text-yellow-500 fill-yellow-500" />
-                  <span className="font-semibold text-slate-800 dark:text-white">{curso.rating}</span>
+                  <Clock className="w-4 h-4" />
+                  {curso.duracion}
                 </div>
-                <span className="text-xl font-bold text-primary">{curso.precio}</span>
+                <div className="flex items-center gap-1">
+                  <Users className="w-4 h-4" />
+                  {curso.estudiantes}
+                </div>
+                <div className="flex items-center gap-1">
+                  <BookOpen className="w-4 h-4" />
+                  {curso.modulos} módulos
+                </div>
               </div>
 
-              {/* CTA Button */}
-              <button className="w-full bg-gradient-to-r from-primary to-primary-light text-white py-3 rounded-xl font-semibold hover:shadow-lg transition-all flex items-center justify-center gap-2 group-hover:gap-3">
+              {/* Instructor y Precio */}
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Instructor</p>
+                  <p className="text-sm font-medium text-slate-700 dark:text-slate-300">{curso.instructor}</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">{curso.precio}</p>
+                </div>
+              </div>
+
+              {/* Botón */}
+              <button className="w-full bg-gradient-to-r from-blue-600 to-blue-700 text-white py-3 rounded-xl font-semibold hover:shadow-lg transition-all flex items-center justify-center gap-2">
                 <Play className="w-4 h-4" />
                 Ver Curso
               </button>

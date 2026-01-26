@@ -196,11 +196,6 @@ export const ProductFormModal = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    console.log('=== SUBMIT DEBUG ===');
-    console.log('Product:', product);
-    console.log('Product ID:', product?.id);
-    console.log('Form Data:', formData);
-
     if (product) {
       if (!product.id) {
         console.error('ERROR: Product ID is undefined!');

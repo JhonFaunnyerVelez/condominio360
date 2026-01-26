@@ -203,27 +203,28 @@ export default function ClientesPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="bg-gradient-to-r from-emerald-400 to-emerald-500 dark:from-emerald-600 dark:to-emerald-700 rounded-lg shadow-sm border border-emerald-200 dark:border-emerald-600">
+      <div className="bg-gradient-to-r from-white via-emerald-100 to-emerald-500 dark:from-gray-900 dark:via-emerald-900 dark:to-emerald-600 rounded-lg shadow-sm border border-emerald-300 dark:border-emerald-600">
         <div className="flex items-center justify-between px-6 py-4">
           <div className="flex items-center gap-4">
             <div className="p-2 rounded-lg bg-white/20 backdrop-blur-sm">
-              <UsersIcon className="w-6 h-6 text-white" />
+              <UsersIcon className="w-6 h-6 text-gray-800 dark:text-white" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-white">
+              <h1 className="text-2xl font-bold text-gray-800 dark:text-white">
                 Gestión de Clientes
               </h1>
-              <p className="text-sm text-white/90 mt-1">
+              <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">
                 Administra la información de tus clientes ({clientes.length} clientes)
               </p>
             </div>
           </div>
           <button
             onClick={handleCreateCliente}
-            className="flex items-center gap-2 px-4 py-2 bg-white/20 hover:bg-white/30 text-white rounded-lg transition-colors backdrop-blur-sm font-medium"
+            className="group flex items-center gap-2 px-5 py-2.5 bg-white/90 backdrop-blur-sm text-gray-800 rounded-xl transition-all duration-300 font-semibold shadow-lg hover:shadow-2xl transform hover:scale-105 hover:-translate-y-1 border border-white/30 text-sm relative overflow-hidden hover:bg-gradient-to-r hover:from-emerald-50 hover:to-emerald-100 hover:border-emerald-300"
           >
-            <UserPlus className="w-4 h-4" />
-            Nuevo Cliente
+            <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700 group-hover:via-emerald-30/40"></span>
+            <UserPlus className="w-4 h-4 transition-all duration-300 group-hover:rotate-90 group-hover:text-emerald-600" />
+            <span className="relative z-10 transition-colors duration-300 group-hover:text-emerald-700">Nuevo Cliente</span>
           </button>
         </div>
       </div>

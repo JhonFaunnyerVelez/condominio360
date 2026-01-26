@@ -51,8 +51,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser) {
         try {
-          console.log('🔑 Usuario autenticado - UID:', firebaseUser.uid);
-          console.log('📧 Email:', firebaseUser.email);
           
           // 📥 Sincronizar perfil del usuario (crea si no existe)
           const fullProfile = await syncUserProfile(
@@ -78,7 +76,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
               photoURL: fullProfile.photoURL || firebaseUser.photoURL || undefined,
             };
             
-            console.log('✅ Perfil cargado:', userContext);
             setUser(userContext);
             setNeedsPasswordSetup(false);
             

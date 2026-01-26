@@ -111,9 +111,6 @@ export async function getRecentLogs(
       console.log('2. Aplicando filtro action:', action);
     }
     
-    console.log('3. Consulta Firestore construida');
-    console.log('========================');
-    
     // Agregar filtro de fecha de inicio si se especifica
     if (startDate) {
       q = query(q, where('timestamp', '>=', Timestamp.fromDate(startDate)));

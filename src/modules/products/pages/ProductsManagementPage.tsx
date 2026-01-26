@@ -178,23 +178,23 @@ export const ProductsManagementPage = () => {
       {/* Header */}
       <div className={`rounded-lg shadow-sm border ${
         activeTab === 'products' 
-          ? 'bg-gradient-to-r from-blue-400 to-blue-500 dark:from-blue-600 dark:to-blue-700 border-blue-200 dark:border-blue-600'
-          : 'bg-gradient-to-r from-purple-400 to-purple-500 dark:from-purple-600 dark:to-purple-700 border-purple-200 dark:border-purple-600'
+          ? 'bg-gradient-to-r from-white via-blue-100 to-blue-500 dark:from-gray-900 dark:via-blue-900 dark:to-blue-600 border-blue-300 dark:border-blue-600'
+          : 'bg-gradient-to-r from-white via-purple-100 to-purple-500 dark:from-gray-900 dark:via-purple-900 dark:to-purple-600 border-purple-300 dark:border-purple-600'
       }`}>
         <div className="flex items-center justify-between px-6 py-4">
           <div className="flex items-center gap-4">
             <div className={`p-2 rounded-lg bg-white/20 backdrop-blur-sm`}>
               {activeTab === 'products' ? (
-                <ShoppingCart className="w-6 h-6 text-white" />
+                <ShoppingCart className="w-6 h-6 text-gray-800 dark:text-white" />
               ) : (
-                <Tag className="w-6 h-6 text-white" />
+                <Tag className="w-6 h-6 text-gray-800 dark:text-white" />
               )}
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-white">
+              <h1 className={`text-2xl font-bold ${activeTab === 'products' || activeTab === 'categories' ? 'text-gray-800 dark:text-white' : 'text-white'}`}>
                 {activeTab === 'products' ? 'Gestión de Productos' : 'Gestión de Categorías'}
               </h1>
-              <p className={`text-sm mt-1 opacity-90`}>
+              <p className={`text-sm mt-1 ${activeTab === 'products' || activeTab === 'categories' ? 'text-gray-600 dark:text-gray-300' : 'opacity-90 text-white'}`}>
                 {activeTab === 'products' 
                   ? `Administra el catálogo de productos (${products.length} productos)`
                   : `Administra las categorías del catálogo (${categories.length} categorías)`
@@ -205,19 +205,21 @@ export const ProductsManagementPage = () => {
           {activeTab === 'products' && (
             <button
               onClick={handleNewProduct}
-              className="flex items-center gap-2 px-4 py-2 bg-white/20 hover:bg-white/30 text-white rounded-lg transition-colors backdrop-blur-sm font-medium"
+              className="group flex items-center gap-2 px-5 py-2.5 bg-white/90 backdrop-blur-sm text-gray-800 rounded-xl transition-all duration-300 font-semibold shadow-lg hover:shadow-2xl transform hover:scale-105 hover:-translate-y-1 border border-white/30 text-sm relative overflow-hidden hover:bg-gradient-to-r hover:from-blue-50 hover:to-blue-100 hover:border-blue-300"
             >
-              <Plus className="w-4 h-4" />
-              Nuevo Producto
+              <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700 group-hover:via-blue-30/40"></span>
+              <Plus className="w-4 h-4 transition-all duration-300 group-hover:rotate-90 group-hover:text-blue-600" />
+              <span className="relative z-10 transition-colors duration-300 group-hover:text-blue-700">Nuevo Producto</span>
             </button>
           )}
           {activeTab === 'categories' && (
             <button
               onClick={handleNewCategory}
-              className="flex items-center gap-2 px-4 py-2 bg-white/20 hover:bg-white/30 text-white rounded-lg transition-colors backdrop-blur-sm font-medium"
+              className="group flex items-center gap-2 px-5 py-2.5 bg-white/90 backdrop-blur-sm text-gray-800 rounded-xl transition-all duration-300 font-semibold shadow-lg hover:shadow-2xl transform hover:scale-105 hover:-translate-y-1 border border-white/30 text-sm relative overflow-hidden hover:bg-gradient-to-r hover:from-purple-50 hover:to-purple-100 hover:border-purple-300"
             >
-              <Plus className="w-4 h-4" />
-              Nueva Categoría
+              <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700 group-hover:via-purple-30/40"></span>
+              <Plus className="w-4 h-4 transition-all duration-300 group-hover:rotate-90 group-hover:text-purple-600" />
+              <span className="relative z-10 transition-colors duration-300 group-hover:text-purple-700">Nueva Categoría</span>
             </button>
           )}
         </div>

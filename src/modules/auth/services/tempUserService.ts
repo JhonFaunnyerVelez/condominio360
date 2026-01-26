@@ -137,7 +137,6 @@ export async function copyTempUser(tempUser: TempUser, uid: string): Promise<voi
       updatedBy: uid,
     }));
 
-    console.log('✅ Usuario copiado a UID real:', uid);
   } catch (error: any) {
     console.error('❌ Error al copiar usuario:', error);
     throw new Error('Error al copiar datos del usuario');

@@ -1,5 +1,5 @@
 // src/components/users/UsersTable.tsx
-import { Edit2, Trash2, Power, PowerOff } from 'lucide-react';
+import { Edit2, Trash2, Power, PowerOff, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import type { User } from '../../types/user';
 
 interface UsersTableProps {
@@ -8,9 +8,29 @@ interface UsersTableProps {
   onDelete: (user: User) => void;
   onToggleStatus: (user: User) => void;
   loading?: boolean;
+  currentPage?: number;
+  totalPages?: number;
+  onPageChange?: (page: number) => void;
+  itemsPerPage?: number;
+  startIndex?: number;
+  endIndex?: number;
+  totalItems?: number;
 }
 
-export default function UsersTable({ users, onEdit, onDelete, onToggleStatus, loading }: UsersTableProps) {
+export default function UsersTable({ 
+  users, 
+  onEdit, 
+  onDelete, 
+  onToggleStatus, 
+  loading,
+  currentPage = 1,
+  totalPages = 1,
+  onPageChange,
+  itemsPerPage = 10,
+  startIndex = 0,
+  endIndex = 10,
+  totalItems = 0
+}: UsersTableProps) {
   const getRoleBadge = (role: string) => {
     const styles = {
       administrador: 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200',
@@ -216,6 +236,114 @@ export default function UsersTable({ users, onEdit, onDelete, onToggleStatus, lo
           </tbody>
         </table>
       </div>
+      
+      {/* Pagination Controls - EXACTAMENTE COMO EN COTIZACIONES */}
+      {totalItems > 0 && (
+        <div className="px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+            {/* Items per page selector */}
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-gray-700 dark:text-gray-300">Mostrar:</span>
+              <select
+                value={itemsPerPage}
+                onChange={(_e) => {
+                  if (onPageChange) {
+                    onPageChange(1); // Reset to first page when changing items per page
+                  }
+                }}
+                className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm"
+              >
+                <option value={5}>5</option>
+                <option value={10}>10</option>
+                <option value={25}>25</option>
+                <option value={50}>50</option>
+                <option value={100}>100</option>
+              </select>
+              <span className="text-sm text-gray-700 dark:text-gray-300">registros por página</span>
+            </div>
+            
+            {/* Page info */}
+            <div className="text-sm text-gray-700 dark:text-gray-300">
+              Mostrando <span className="font-semibold">{startIndex + 1}</span> a{' '}
+              <span className="font-semibold">{Math.min(endIndex, totalItems)}</span> de{' '}
+              <span className="font-semibold">{totalItems}</span> registros totales
+            </div>
+            
+            {/* Page navigation */}
+            <div className="flex items-center gap-2">
+              {/* First page */}
+              <button
+                onClick={() => onPageChange && onPageChange(1)}
+                disabled={currentPage === 1}
+                className="p-2 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                title="Primera página"
+              >
+                <ChevronsLeft className="w-4 h-4 text-gray-700 dark:text-gray-300" />
+              </button>
+              
+              {/* Previous page */}
+              <button
+                onClick={() => onPageChange && onPageChange(currentPage - 1)}
+                disabled={currentPage === 1}
+                className="p-2 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                title="Página anterior"
+              >
+                <ChevronLeft className="w-4 h-4 text-gray-700 dark:text-gray-300" />
+              </button>
+              
+              {/* Page numbers */}
+              <div className="flex items-center gap-1">
+                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                  let pageNum;
+                  if (totalPages <= 5) {
+                    pageNum = i + 1;
+                  } else if (currentPage <= 3) {
+                    pageNum = i + 1;
+                  } else if (currentPage >= totalPages - 2) {
+                    pageNum = totalPages - 4 + i;
+                  } else {
+                    pageNum = currentPage - 2 + i;
+                  }
+                  
+                  return (
+                    <button
+                      key={pageNum}
+                      onClick={() => onPageChange && onPageChange(pageNum)}
+                      className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                        currentPage === pageNum
+                          ? 'bg-blue-600 text-white'
+                          : 'border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
+                      }`}
+                    >
+                      {pageNum}
+                    </button>
+                  );
+                })}
+              </div>
+              
+              {/* Next page */}
+              <button
+                onClick={() => onPageChange && onPageChange(currentPage + 1)}
+                disabled={currentPage === totalPages}
+                className="p-2 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                title="Página siguiente"
+              >
+                <ChevronRight className="w-4 h-4 text-gray-700 dark:text-gray-300" />
+              </button>
+              
+              {/* Last page */}
+              <button
+                onClick={() => onPageChange && onPageChange(totalPages)}
+                disabled={currentPage === totalPages}
+                className="p-2 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                title="Última página"
+              >
+                <ChevronsRight className="w-4 h-4 text-gray-700 dark:text-gray-300" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

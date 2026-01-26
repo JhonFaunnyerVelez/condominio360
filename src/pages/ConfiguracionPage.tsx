@@ -84,14 +84,22 @@ export default function ConfiguracionPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-          <Settings className="w-8 h-8" />
-          Configuración
-        </h1>
-        <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
-          Personaliza y configura tu portal COSOLAR
-        </p>
+      <div className="bg-gradient-to-r from-white via-gray-100 to-gray-600 dark:from-gray-900 dark:via-gray-800 dark:to-gray-950 rounded-lg shadow-sm border border-gray-300 dark:border-gray-600">
+        <div className="flex items-center justify-between px-6 py-4">
+          <div className="flex items-center gap-4">
+            <div className="p-2 rounded-lg bg-white/20 backdrop-blur-sm">
+              <Settings className="w-6 h-6 text-gray-800 dark:text-white" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold text-gray-800 dark:text-white">
+                Configuración
+              </h1>
+              <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">
+                Personaliza y configura tu portal COSOLAR
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Tabs */}

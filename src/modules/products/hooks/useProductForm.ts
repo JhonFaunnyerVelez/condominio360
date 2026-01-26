@@ -32,10 +32,6 @@ export const useProductForm = () => {
     setLoading(true);
     setError(null);
 
-    console.log('=== useProductForm.handleUpdate ===');
-    console.log('productId:', productId);
-    console.log('formData:', formData);
-    console.log('currentProduct:', currentProduct);
 
     try {
       await updateProduct(productId, formData, currentProduct);

@@ -53,10 +53,6 @@ async function createAdminUser() {
 
   try {
     await setDoc(doc(db, 'users', userId), userData);
-    console.log('✅ Usuario administrador creado exitosamente');
-    console.log('📧 Email:', userData.email);
-    console.log('👤 Nombre:', userData.displayName);
-    console.log('🔑 UID:', userId);
   } catch (error) {
     console.error('❌ Error al crear usuario:', error);
   }

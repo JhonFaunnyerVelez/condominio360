@@ -181,12 +181,7 @@ export const updateProductQuotation = async (
   userPhotoURL?: string
 ): Promise<void> => {
   try {
-    console.log('🔧 updateProductQuotation llamado con:');
-    console.log('- quotationId:', quotationId);
-    console.log('- updatedBy:', updatedBy);
-    console.log('- userName:', userName);
-    console.log('- userPhotoURL:', userPhotoURL);
-    
+
     const quotationRef = doc(db, PRODUCT_QUOTATIONS_COLLECTION, quotationId);
     const quotationSnap = await getDoc(quotationRef);
     
@@ -236,12 +231,6 @@ export const updateProductQuotation = async (
       createdByName: existingQuotation.createdByName || existingQuotation.createdBy || '',
       createdByPhotoURL: existingQuotation.createdByPhotoURL || ''
     };
-    
-    console.log('📝 Datos que se guardarán:');
-    console.log('- updatedBy:', updates.updatedBy);
-    console.log('- updatedByName:', updates.updatedByName);
-    console.log('- createdBy:', updates.createdBy);
-    console.log('- createdByName:', updates.createdByName);
     
     await updateDoc(quotationRef, updates);
     

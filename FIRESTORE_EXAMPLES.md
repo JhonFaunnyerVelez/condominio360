@@ -176,8 +176,6 @@ async function createUserAndProfile() {
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
 
-    console.log('Organización creada');
-    console.log('✅ Inicialización completa');
     
   } catch (error) {
     console.error('Error:', error);

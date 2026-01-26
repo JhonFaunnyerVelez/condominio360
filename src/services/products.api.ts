@@ -90,12 +90,7 @@ export const updateProduct = async (
   userId?: string
 ): Promise<void> => {
   try {
-    console.log('=== updateProduct API ===');
-    console.log('productId:', productId);
-    console.log('productId type:', typeof productId);
-    console.log('productData:', productData);
-    console.log('currentProduct:', currentProduct);
-    
+
     if (!productId || typeof productId !== 'string') {
       throw new Error(`Invalid productId: ${productId}`);
     }
