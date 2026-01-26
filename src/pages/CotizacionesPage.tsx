@@ -59,28 +59,6 @@ export default function CotizacionesPage() {
   const [viewingProductQuotation, setViewingProductQuotation] = useState<ProductQuotation | null>(null);
   const [isProductViewModalOpen, setIsProductViewModalOpen] = useState(false);
   
-  // Estados para paginación y filtros de cotizaciones manuales
-  const [manualCurrentPage, setManualCurrentPage] = useState(1);
-  const [manualItemsPerPage] = useState(10);
-  
-  // Estados para paginación y filtros de cotizaciones de productos
-  const [productCurrentPage, setProductCurrentPage] = useState(1);
-  const [productItemsPerPage] = useState(10);
-  
-  // Filter state for product quotations
-  const [productSearchTerm] = useState('');
-  const [productSelectedUsers] = useState<string[]>([]);
-  const [productFilterTipoSistema] = useState<string>('todos');
-  const [productFilterFechaDesde] = useState('');
-  const [productFilterFechaHasta] = useState('');
-  
-  // Pagination state for manual quotations
-  const [manualFilter] = useState<'all' | 'sin_terminar' | 'finalizada' | 'aprobada'>('all');
-  const [manualSearchTerm] = useState('');
-  const [selectedUsers] = useState<string[]>([]);
-  const [manualFilterTipoSistema] = useState<string>('todos');
-  const [manualFilterFechaDesde] = useState('');
-  const [manualFilterFechaHasta] = useState('');
   // Tabs for web quotations
   const [activeTab, setActiveTab] = useState<'todas' | 'pendiente' | 'en_revision' | 'terminado'>('todas');
   
@@ -519,10 +497,6 @@ export default function CotizacionesPage() {
     return sortedCotizaciones.filter(cot => cot.estado === estado).length;
   };
 
-  // Resetear página cuando cambian los filtros de productos
-  useEffect(() => {
-    setProductCurrentPage(1);
-  }, [productSearchTerm, productSelectedUsers, productFilterTipoSistema, productFilterFechaDesde, productFilterFechaHasta]);
   // Filtrar cotizaciones manuales (TODO: Implementar cuando se conecte la UI)
   /*
   const filteredManualQuotations = useMemo(() => {
@@ -576,58 +550,34 @@ export default function CotizacionesPage() {
     if (!user?.organizationId) return;
     
     try {
-      // setManualLoading(true); // TODO: Implementar cuando se conecte la UI
-      
       const options = {
-        page: manualCurrentPage,
-        limit: manualItemsPerPage,
-        status: manualFilter !== 'all' ? manualFilter : undefined,
-        search: manualSearchTerm || undefined,
-        startDate: manualFilterFechaDesde ? new Date(manualFilterFechaDesde) : undefined,
-        endDate: manualFilterFechaHasta ? new Date(manualFilterFechaHasta) : undefined
+        page: 1,
+        limit: 1000, // Cargar todas las cotizaciones
       };
       
       const result = await getManualQuotations(user.organizationId, options);
       setManualQuotations(result.quotations);
-      // setManualTotal(result.total); // TODO: Implementar cuando se conecte la UI
-      // setManualHasMore(result.hasMore); // TODO: Implementar cuando se conecte la UI
     } catch (error) {
       console.error('Error al cargar cotizaciones manuales:', error);
-    } finally {
-      // setManualLoading(false); // TODO: Implementar cuando se conecte la UI
     }
-  }, [user?.organizationId, manualCurrentPage, manualItemsPerPage, manualFilter, manualSearchTerm, manualFilterFechaDesde, manualFilterFechaHasta]);
+  }, [user?.organizationId]);
   
-  // Función para cargar cotizaciones de productos con filtros y paginación desde BD
+  // Función para cargar cotizaciones de productos
   const loadProductQuotations = useCallback(async () => {
     if (!user?.organizationId) return;
     
     try {
-      // setProductLoading(true); // TODO: Implementar cuando se conecte la UI
-      
       const options = {
-        page: productCurrentPage,
-        limit: productItemsPerPage,
-        search: productSearchTerm || undefined,
-        startDate: productFilterFechaDesde ? new Date(productFilterFechaDesde) : undefined,
-        endDate: productFilterFechaHasta ? new Date(productFilterFechaHasta) : undefined
+        page: 1,
+        limit: 1000, // Cargar todas las cotizaciones
       };
       
       const result = await getProductQuotations(user.organizationId, options);
       setProductQuotations(result.quotations);
-      // setProductTotal(result.total); // TODO: Implementar cuando se conecte la UI
-      // setProductHasMore(result.hasMore); // TODO: Implementar cuando se conecte la UI
     } catch (error) {
       console.error('Error al cargar cotizaciones de productos:', error);
-    } finally {
-      // setProductLoading(false); // TODO: Implementar cuando se conecte la UI
     }
-  }, [user?.organizationId, productCurrentPage, productItemsPerPage, productSearchTerm, productFilterFechaDesde, productFilterFechaHasta]);
-
-  // Paginación para cotizaciones manuales
-  const manualStartIndex = (manualCurrentPage - 1) * manualItemsPerPage;
-  const manualEndIndex = manualStartIndex + manualItemsPerPage;
-  const currentManualQuotations = manualQuotations.slice(manualStartIndex, manualEndIndex);
+  }, [user?.organizationId]);
 
   // Cargar cotizaciones manuales cuando cambian filtros o página
   useEffect(() => {
@@ -642,16 +592,6 @@ export default function CotizacionesPage() {
       loadProductQuotations();
     }
   }, [loadProductQuotations, mainTab]);
-  
-  // Resetear página cuando cambian los filtros manuales
-  useEffect(() => {
-    setManualCurrentPage(1);
-  }, [manualFilter, manualSearchTerm, selectedUsers, manualFilterTipoSistema, manualFilterFechaDesde, manualFilterFechaHasta]);
-  
-  // Resetear página cuando cambian los filtros de productos
-  useEffect(() => {
-    setProductCurrentPage(1);
-  }, [productSearchTerm, productSelectedUsers, productFilterTipoSistema, productFilterFechaDesde, productFilterFechaHasta]);
 
   if (loading) {
     return (
@@ -839,7 +779,7 @@ export default function CotizacionesPage() {
         <>
           {/* Manual Quotations Table */}
           <ManualQuotationsTable
-            quotations={currentManualQuotations}
+            quotations={manualQuotations}
             onEdit={handleEditManualQuotation}
             onDelete={handleDeleteManualQuotation}
             onView={handleViewManualQuotation}
