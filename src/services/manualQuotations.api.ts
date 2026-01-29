@@ -815,6 +815,7 @@ export const subscribeToManualQuotations = (
       q,
       (snapshot) => {
         const quotations = snapshot.docs.map(doc => doc.data() as ManualQuotation);
+        console.log('📋 Suscripción a cotizaciones manuales - Total documentos:', snapshot.docs.length);
         callback(quotations);
       },
       (error) => {

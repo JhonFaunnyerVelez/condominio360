@@ -1,8 +1,8 @@
 // src/pages/CotizacionesPage.tsx
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Search, Filter, Eye, Trash2, FileText, X, RefreshCw, Clock, Edit, Phone, Mail, Sun, Zap, TrendingUp, Battery } from 'lucide-react';
-import { getCotizaciones, deleteCotizacion, subscribeCotizaciones } from '../services/cotizacionesService';
+import { Plus, Search, Filter, Eye, Trash2, FileText, X, Clock, Edit, Phone, Mail, Sun, Zap, TrendingUp, Battery } from 'lucide-react';
+import { deleteCotizacion, subscribeCotizaciones } from '../services/cotizacionesService';
 import type { Cotizacion } from '../types/cotizacion';
 import type { ManualQuotation, ManualQuotationFormData } from '../types/manualQuotation';
 import { 
@@ -11,7 +11,6 @@ import {
   updateManualQuotation, 
   deleteManualQuotation,
   terminateManualQuotation,
-  getManualQuotations,
   markManualQuotationAsSold,
   revertSoldManualQuotation
 } from '../services/manualQuotations.api';
@@ -68,9 +67,6 @@ export default function CotizacionesPage() {
   const [filterFechaDesde, setFilterFechaDesde] = useState('');
   const [filterFechaHasta, setFilterFechaHasta] = useState('');
   const [showFilters, setShowFilters] = useState(false);
-  // Paginación
-  const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage] = useState(10);
 
   useEffect(() => {
     setLoading(true);
@@ -89,6 +85,7 @@ export default function CotizacionesPage() {
 
     const unsubscribeManual = subscribeToManualQuotations(
       (items: ManualQuotation[]) => {
+        console.log('📊 Cotizaciones manuales cargadas por suscripción:', items.length);
         setManualQuotations(items);
       }
     );
@@ -209,19 +206,6 @@ export default function CotizacionesPage() {
     setIsViewModalOpen(true);
   };
 
-  const loadCotizaciones = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const data = await getCotizaciones();
-      setCotizaciones(data);
-    } catch (err: any) {
-      setError(err.message || 'Error al cargar cotizaciones');
-    } finally {
-      // setProductLoading(false); // TODO: Implementar cuando se conecte la UI
-    }
-  };
-
   const handleDelete = async (id: string, clienteNombre: string) => {
     const confirmed = await notifications.showDeleteConfirmation(
       'Cotización Web',
@@ -244,7 +228,6 @@ export default function CotizacionesPage() {
     setFilterTipoSistema('todos');
     setFilterFechaDesde('');
     setFilterFechaHasta('');
-    setCurrentPage(1);
   };
 
   // Product quotations real-time subscription
@@ -487,10 +470,6 @@ export default function CotizacionesPage() {
     });
   }, [sortedCotizaciones, activeTab, searchTerm, filterTipoSistema, filterFechaDesde, filterFechaHasta]);
 
-  // Calcular paginación
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const endIndex = startIndex + itemsPerPage;
-  const currentCotizaciones = filteredCotizaciones.slice(startIndex, endIndex);
 
   // Contar cotizaciones por estado
   const contarPorEstado = (estado: string) => {
@@ -545,23 +524,6 @@ export default function CotizacionesPage() {
   }, [manualQuotations, manualFilter, manualSearchTerm, selectedUsers, manualFilterTipoSistema, manualFilterFechaDesde, manualFilterFechaHasta]);
   */
 
-  // Función para cargar cotizaciones manuales con filtros y paginación desde BD
-  const loadManualQuotations = useCallback(async () => {
-    if (!user?.organizationId) return;
-    
-    try {
-      const options = {
-        page: 1,
-        limit: 1000, // Cargar todas las cotizaciones
-      };
-      
-      const result = await getManualQuotations(user.organizationId, options);
-      setManualQuotations(result.quotations);
-    } catch (error) {
-      console.error('Error al cargar cotizaciones manuales:', error);
-    }
-  }, [user?.organizationId]);
-  
   // Función para cargar cotizaciones de productos
   const loadProductQuotations = useCallback(async () => {
     if (!user?.organizationId) return;
@@ -577,21 +539,14 @@ export default function CotizacionesPage() {
     } catch (error) {
       console.error('Error al cargar cotizaciones de productos:', error);
     }
-  }, [user?.organizationId]);
+  }, []);
 
-  // Cargar cotizaciones manuales cuando cambian filtros o página
+  // Cargar cotizaciones de productos cuando cambia el tab
   useEffect(() => {
-    if (mainTab === 'manual') {
-      loadManualQuotations();
-    }
-  }, [loadManualQuotations, mainTab]);
-  
-  // Cargar cotizaciones de productos cuando cambian filtros o página
-  useEffect(() => {
-    if (mainTab === 'products') {
+    if (mainTab === 'products' && user?.organizationId) {
       loadProductQuotations();
     }
-  }, [loadProductQuotations, mainTab]);
+  }, [mainTab, user?.organizationId, loadProductQuotations]);
 
   if (loading) {
     return (
@@ -671,15 +626,6 @@ export default function CotizacionesPage() {
                     ? 'group-hover:text-emerald-700' 
                     : 'group-hover:text-purple-700'
                 }`}>Nueva Cotización</span>
-              </button>
-            )}
-            {mainTab === 'web' && (
-              <button
-                onClick={loadCotizaciones}
-                className="flex items-center gap-2 px-3 py-2 bg-gray-800/20 hover:bg-gray-800/30 text-gray-800 rounded-lg transition-colors backdrop-blur-sm text-sm"
-              >
-                <RefreshCw className="w-4 h-4" />
-                Actualizar
               </button>
             )}
           </div>
@@ -979,7 +925,7 @@ export default function CotizacionesPage() {
 
       {/* Lista de Cotizaciones */}
       <div className="space-y-4">
-        {currentCotizaciones.map((cotizacion) => (
+        {filteredCotizaciones.map((cotizacion) => (
           <div
             key={cotizacion.id}
             className="bg-white dark:bg-gray-800 rounded-lg shadow-md border border-gray-200 dark:border-gray-700 overflow-hidden hover:shadow-lg transition-shadow"
