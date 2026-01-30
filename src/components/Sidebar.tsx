@@ -2,6 +2,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { APP_CONFIG } from '../config/branding';
 import { useAuth } from '../contexts/AuthContext';
 import DarkModeToggle from './DarkModeToggle';
+import DevelopmentIndicator from './DevelopmentIndicator';
 import {
   LayoutDashboard,
   Users,
@@ -146,6 +147,7 @@ export default function Sidebar({ isCollapsed, onToggle }: SidebarProps) {
               <p className="text-xs font-medium text-blue-600 dark:text-blue-400 mt-0.5">
                 {user?.role === 'administrador' ? 'Administrador' : 'Asesor'}
               </p>
+              <DevelopmentIndicator className="mt-2" showText={true} />
             </div>
           </div>
         ) : (

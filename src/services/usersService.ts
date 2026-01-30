@@ -389,10 +389,10 @@ export async function updateLastLogin(userId: string): Promise<void> {
       await logAction(
         LogAction.LOGIN,
         LogEntity.AUTH,
-        `Usuario inició sesión: ${userData.displayName} (${userData.email})`,
+        `Usuario inició sesión: ${userData.displayName} (${userData.email || 'sin email'})`,
         {
           userId,
-          userEmail: userData.email,
+          userEmail: userData.email || null,
           entityId: userId,
           organizationId: userData.organizationId,
           metadata: {

@@ -51,8 +51,8 @@ export const createProduct = async (productData: ProductFormData): Promise<strin
       searchKeywords: productData.searchKeywords || [],
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
-      organizationId: productData.organizationId,
-      createdBy: productData.createdBy,
+      organizationId: productData.organizationId || null,
+      createdBy: productData.createdBy || null,
     };
 
     await setDoc(productRef, newProduct);
@@ -173,7 +173,7 @@ export const updateProduct = async (
       technicalSheet,
       searchKeywords: productData.searchKeywords || [],
       updatedAt: serverTimestamp(),
-      updatedBy: userId,
+      updatedBy: userId || null,
     };
 
     await updateDoc(productRef, updatedProduct);

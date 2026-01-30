@@ -31,7 +31,7 @@ export const createCategory = async (
       name: formData.name,
       description: formData.description,
       active: formData.active,
-      order: formData.order,
+      order: formData.order || 0,
       color: formData.color,
       createdAt: Timestamp.now(),
       updatedAt: Timestamp.now(),
@@ -65,7 +65,7 @@ export const updateCategory = async (
       name: formData.name,
       description: formData.description,
       active: formData.active,
-      order: formData.order,
+      order: formData.order || 0,
       color: formData.color,
       updatedAt: Timestamp.now(),
     };

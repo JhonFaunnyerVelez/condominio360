@@ -15,7 +15,7 @@ export async function createLog(input: CreateLogInput): Promise<string> {
     const logData: Omit<SystemLog, 'id'> = {
       timestamp: Timestamp.now(),
       userId: input.userId,
-      userEmail: input.userEmail,
+      userEmail: input.userEmail || null,
       action: input.action,
       entity: input.entity,
       entityId: input.entityId,
@@ -46,7 +46,7 @@ export async function logAction(
   description: string,
   options: {
     userId?: string | null;
-    userEmail?: string;
+    userEmail?: string | null;
     entityId?: string | null;
     organizationId: string;
     metadata?: Record<string, any>;
@@ -57,7 +57,7 @@ export async function logAction(
     entity,
     description,
     userId: options.userId || null,
-    userEmail: options.userEmail,
+    userEmail: options.userEmail || null,
     entityId: options.entityId || null,
     organizationId: options.organizationId,
     metadata: options.metadata,

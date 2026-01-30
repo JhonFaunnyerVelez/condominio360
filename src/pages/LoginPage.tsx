@@ -7,6 +7,7 @@ import { collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { sendPasswordResetEmail } from 'firebase/auth';
 import { getAuth } from 'firebase/auth';
+import DevelopmentIndicator from '../components/DevelopmentIndicator';
 
 export default function LoginPage() {
   const [emailUsername, setEmailUsername] = useState(''); // Solo el username
@@ -151,9 +152,10 @@ export default function LoginPage() {
             <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
               Bienvenido
             </h1>
-            <p className="text-sm text-gray-500 dark:text-gray-400">
+            <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">
               Ingresa tus credenciales para continuar
             </p>
+            <DevelopmentIndicator className="justify-center" />
           </div>
 
           {/* Formulario */}

@@ -33,8 +33,8 @@ export const CategoryFormModal = ({
     name: '',
     description: '',
     active: true,
-    order: undefined,
-    color: undefined,
+    order: 0,
+    color: '#3B82F6',
   });
 
   useEffect(() => {
@@ -51,14 +51,30 @@ export const CategoryFormModal = ({
         name: '',
         description: '',
         active: true,
-        order: undefined,
-        color: undefined,
+        order: 0,
+        color: '#3B82F6',
       });
     }
   }, [category, isOpen]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // Validación de campos obligatorios
+    if (!formData.name.trim()) {
+      alert('El nombre de la categoría es obligatorio');
+      return;
+    }
+
+    if (formData.order === undefined || formData.order === null) {
+      alert('El orden de la categoría es obligatorio');
+      return;
+    }
+
+    if (!formData.color) {
+      alert('El color de la categoría es obligatorio');
+      return;
+    }
 
     if (category) {
       const success = await handleUpdate(category.id, formData);
@@ -139,26 +155,27 @@ export const CategoryFormModal = ({
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Orden
+                    Orden *
                   </label>
                   <input
                     type="number"
                     min="0"
-                    value={formData.order || ''}
+                    required
+                    value={formData.order || 0}
                     onChange={(e) =>
                       setFormData({
                         ...formData,
-                        order: e.target.value ? Number(e.target.value) : undefined,
+                        order: e.target.value ? Number(e.target.value) : 0,
                       })
                     }
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    placeholder="Opcional"
+                    placeholder="0"
                   />
                 </div>
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Color
+                    Color *
                   </label>
                   <div className="flex flex-wrap gap-2 mb-2">
                     {PRESET_COLORS.map((color) => (
@@ -178,21 +195,13 @@ export const CategoryFormModal = ({
                   </div>
                   <input
                     type="color"
+                    required
                     value={formData.color || '#3B82F6'}
                     onChange={(e) =>
                       setFormData({ ...formData, color: e.target.value })
                     }
                     className="w-full h-10 border border-gray-300 rounded-lg cursor-pointer"
                   />
-                  {formData.color && (
-                    <button
-                      type="button"
-                      onClick={() => setFormData({ ...formData, color: undefined })}
-                      className="mt-2 text-sm text-gray-600 hover:text-gray-900"
-                    >
-                      Quitar color
-                    </button>
-                  )}
                 </div>
 
                 <div className="flex items-center">

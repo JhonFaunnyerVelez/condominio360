@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { X, Save, User, Mail, Phone, AlertCircle, CheckCircle, Home, MessageCircle } from 'lucide-react';
+import { X, Save, User, Mail, Phone, AlertCircle, CheckCircle, Home, MessageCircle, Search } from 'lucide-react';
 import type { ManualQuotation, ManualQuotationFormData, ManualQuotationItem } from '../../../types/manualQuotation';
 import type { Category } from '../../../modules/categories/types';
 import { getCategories } from '../../../services/categories.api';
@@ -71,6 +71,87 @@ export default function ManualQuotationModal({
   }, [items]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [searching, setSearching] = useState(false);
+
+  const handleSearchClient = async () => {
+    if (!clientDocument.trim()) {
+      setError('Ingresa un número de cédula para buscar');
+      return;
+    }
+
+    try {
+      setSearching(true);
+      setError(null);
+      
+      // Buscar en ambas tablas de cotizaciones sin filtro de organizationId por ahora
+      // para encontrar todos los registros con ese documento
+      const [productResult, manualResult] = await Promise.all([
+        // Buscar directamente en la colección sin filtro de org
+        fetchAllProductQuotations(),
+        fetchAllManualQuotations()
+      ]);
+      
+      // Combinar resultados de ambas tablas y ordenar por fecha (más reciente primero)
+      const allQuotations = [...productResult, ...manualResult]
+        .filter((q: any) => q.clientDocument === clientDocument.trim())
+        .sort((a: any, b: any) => {
+          // Ordenar por createdAt (más reciente primero)
+          const dateA = a.createdAt?.toMillis?.() || a.createdAt?.seconds || 0;
+          const dateB = b.createdAt?.toMillis?.() || b.createdAt?.seconds || 0;
+          return dateB - dateA;
+        });
+      
+      const existingQuotation = allQuotations[0]; // Tomar el más reciente
+      
+      if (existingQuotation) {
+        // Cargar datos del cliente de la cotización más reciente encontrada
+        setClientName(existingQuotation.clientName);
+        setClientEmail(existingQuotation.clientEmail || '');
+        setClientPhone(existingQuotation.clientPhone || '');
+        setClientAddress(existingQuotation.clientAddress || '');
+        
+        // Mostrar mensaje de éxito verde
+        setError(`✅ Cliente encontrado: ${existingQuotation.clientName}`);
+        setTimeout(() => setError(null), 3000);
+        
+        // Log para debugging
+        console.log('🎯 Cliente encontrado:', existingQuotation.clientName, 'de cotización más reciente');
+      } else {
+        setError('❌ No se encontró un cliente con ese número de cédula');
+        setTimeout(() => setError(null), 3000);
+      }
+    } catch (err: any) {
+      console.error('Error en búsqueda:', err);
+      setError('❌ Error al buscar cliente: ' + (err.message || 'Intente nuevamente'));
+      setTimeout(() => setError(null), 3000);
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  // Función auxiliar para obtener todas las cotizaciones de productos sin filtro
+  const fetchAllProductQuotations = async () => {
+    const { collection, getDocs, query, orderBy } = await import('firebase/firestore');
+    const { db } = await import('../../../lib/firebase');
+    const q = query(
+      collection(db, 'productQuotations'),
+      orderBy('createdAt', 'desc')
+    );
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => doc.data() as any);
+  };
+
+  // Función auxiliar para obtener todas las cotizaciones manuales sin filtro
+  const fetchAllManualQuotations = async () => {
+    const { collection, getDocs, query, orderBy } = await import('firebase/firestore');
+    const { db } = await import('../../../lib/firebase');
+    const q = query(
+      collection(db, 'manualQuotations'),
+      orderBy('createdAt', 'desc')
+    );
+    const querySnapshot = await getDocs(q);
+    return querySnapshot.docs.map(doc => doc.data() as any);
+  };
   // Cost breakdown
   const [tramite, setTramite] = useState(0);
   const [logistica, setLogistica] = useState(0);
@@ -455,9 +536,29 @@ export default function ManualQuotationModal({
             </div>
 
             {error && (
-              <div className="mb-4 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg flex items-start gap-2">
-                <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5" />
-                <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+              <div className={`mb-4 p-4 border rounded-lg flex items-start gap-2 ${
+                error.includes('✅') 
+                  ? 'bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800' 
+                  : 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800'
+              }`}>
+                <div className={`w-5 h-5 flex-shrink-0 mt-0.5 ${
+                  error.includes('✅') 
+                    ? 'bg-green-500 rounded-full flex items-center justify-center' 
+                    : ''
+                }`}>
+                  {error.includes('✅') ? (
+                    <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414l4 4a1 1 0 001.414 1.414l-4-4a1 1 0 00-1.414 0z" clipRule="evenodd" />
+                    </svg>
+                  ) : (
+                    <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400" />
+                  )}
+                </div>
+                <p className={`text-sm ${
+                  error.includes('✅') 
+                    ? 'text-green-600 dark:text-green-300' 
+                    : 'text-red-600 dark:text-red-400'
+                }`}>{error}</p>
               </div>
             )}
 
@@ -468,6 +569,28 @@ export default function ManualQuotationModal({
                 Información del Cliente
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Documento <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <input
+                      type="text"
+                      value={clientDocument}
+                      onChange={(e) => setClientDocument(e.target.value)}
+                      className="w-full px-3 py-1.5 pr-20 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
+                      placeholder="CC o NIT"
+                    />
+                    <button
+                      onClick={handleSearchClient}
+                      disabled={searching || !clientDocument.trim()}
+                      className="absolute right-3 top-1/2 transform -translate-y-1/2 p-1.5 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      title="Buscar cliente por cédula"
+                    >
+                      <Search className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Nombre Completo <span className="text-red-500">*</span>
@@ -518,18 +641,6 @@ export default function ManualQuotationModal({
                       </button>
                     )}
                   </div>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                    Documento <span className="text-gray-400 text-xs">(Opcional)</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={clientDocument}
-                    onChange={(e) => setClientDocument(e.target.value)}
-                    className="w-full px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
-                    placeholder="CC o NIT"
-                  />
                 </div>
                 <div className="md:col-span-2">
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">

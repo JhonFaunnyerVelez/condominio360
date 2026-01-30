@@ -48,7 +48,7 @@ export interface SystemLog {
   id: string;
   timestamp: Timestamp;
   userId: string | null;
-  userEmail?: string;
+  userEmail: string | null;
   action: LogAction;
   entity: LogEntity;
   entityId: string | null;
@@ -62,7 +62,7 @@ export interface SystemLog {
  */
 export interface CreateLogInput {
   userId: string | null;
-  userEmail?: string;
+  userEmail: string | null;
   action: LogAction;
   entity: LogEntity;
   entityId: string | null;
