@@ -184,7 +184,19 @@ export default function Sidebar({ isCollapsed, onToggle }: SidebarProps) {
       <nav className="flex-1 overflow-y-auto py-6 px-3">
         <ul className="space-y-1">
           {filteredMenuItems.map((item) => {
-            const isActive = location.pathname === item.path;
+            const isActive = item.path === '/' 
+              ? location.pathname === '/' || location.pathname === '' || location.pathname.startsWith('/dashboard')
+              : location.pathname === item.path;
+            
+            // Debug para verificar la detección
+            if (item.id === 'dashboard') {
+              console.log('🔍 Dashboard Debug:', {
+                pathname: location.pathname,
+                itemPath: item.path,
+                isActive,
+                startsWith: location.pathname.startsWith('/dashboard')
+              });
+            }
             const Icon = item.icon;
             return (
               <li key={item.id}>
@@ -195,7 +207,7 @@ export default function Sidebar({ isCollapsed, onToggle }: SidebarProps) {
                     transition-all duration-200 font-medium relative
                     ${isActive
                       ? 'bg-gradient-to-r from-primary to-primary-light text-white shadow-lg shadow-primary/30'
-                      : 'text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 hover:shadow-md'
+                      : 'text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 hover:shadow-md bg-transparent dark:bg-transparent border border-gray-200/80 dark:border-gray-600/80 hover:border-gray-300 dark:hover:border-gray-500'
                     }
                     ${isCollapsed ? 'justify-center' : ''}
                   `}
@@ -243,6 +255,8 @@ export default function Sidebar({ isCollapsed, onToggle }: SidebarProps) {
             w-full flex items-center gap-3 px-4 py-3 rounded-xl
             text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20
             transition-all duration-200 group font-medium
+            border border-red-200/80 dark:border-red-800/80 hover:border-red-300 dark:hover:border-red-700
+            bg-transparent dark:bg-transparent
             ${isCollapsed ? 'justify-center' : ''}
           `}
           title={isCollapsed ? 'Cerrar Sesión' : ''}
