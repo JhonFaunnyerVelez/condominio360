@@ -41,7 +41,7 @@ export default function AdminCreateUserForm({
 
   // Datos del formulario
   const [formData, setFormData] = useState({
-    emailUsername: '', // Solo el username, sin @cosolar.com.co
+    emailUsername: '', // Solo el username, sin @condominio360.com.co
     firstName: '',
     lastName: '',
     role: 'asesor' as UserRole,
@@ -62,8 +62,8 @@ export default function AdminCreateUserForm({
   const loadSelectOptions = async () => {
     try {
       const [sucursalesData, cargosData] = await Promise.all([
-        getSucursales('cosolar'),
-        getCargos('cosolar'),
+        getSucursales('condominio360'),
+        getCargos('condominio360'),
       ]);
       setSucursales(sucursalesData.filter((s: any) => s.isActive !== false));
       setCargos(cargosData.filter((c: any) => c.isActive !== false));
@@ -89,7 +89,7 @@ export default function AdminCreateUserForm({
       return false;
     }
 
-    const fullEmail = `${formData.emailUsername.trim()}@cosolar.com.co`;
+    const fullEmail = `${formData.emailUsername.trim()}@condominio360.com.co`;
     if (!isValidEmail(fullEmail)) {
       setError('El email no es válido');
       return false;
@@ -125,8 +125,8 @@ export default function AdminCreateUserForm({
     setLoading(true);
 
     try {
-      // Construir el email completo con @cosolar.com.co
-      const fullEmail = `${formData.emailUsername.trim().toLowerCase()}@cosolar.com.co`;
+      // Construir el email completo con @condominio360.com.co
+      const fullEmail = `${formData.emailUsername.trim().toLowerCase()}@condominio360.com.co`;
 
       const userData: CreateUserInput = {
         email: fullEmail,
@@ -137,7 +137,7 @@ export default function AdminCreateUserForm({
         phone: formData.phone.trim(),
         branch: formData.branch,
         area: formData.area,
-        organizationId: 'cosolar',
+        organizationId: 'condominio360',
         createdBy: currentUser.uid,
       };
 
@@ -230,7 +230,7 @@ export default function AdminCreateUserForm({
             />
             <div className="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none">
               <span className="text-gray-500 dark:text-gray-400 font-medium text-sm">
-                @cosolar.com.co
+                @condominio360.com.co
               </span>
             </div>
           </div>

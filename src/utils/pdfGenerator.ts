@@ -86,14 +86,14 @@ export const generateQuotationPDF = async (quotation: ManualQuotation) => {
   // Company Logo
   try {
     const logoImg = new Image();
-    logoImg.src = '/images/cosolar-logo.png';
+    logoImg.src = '/images/condominio360-logo.png';
     doc.addImage(logoImg, 'PNG', margin, 6, 80, 35); // 80x35, moved up slightly
   } catch (error) {
     // Fallback to text if logo fails to load
     doc.setTextColor(0, 0, 0); // Black text for white background
     doc.setFontSize(28);
     doc.setFont('helvetica', 'bold');
-    doc.text('COSOLAR', margin, 22);
+    doc.text('condominio360', margin, 22);
   }
 
   // Quotation Info Box (right side)
@@ -803,7 +803,7 @@ export const generateQuotationPDF = async (quotation: ManualQuotation) => {
       
       // Footer text for technical sheets pages
       const footerY = 285;
-      doc.text('www.cosolar.com.co', margin, footerY);
+      doc.text('www.condominio360.com.co', margin, footerY);
       doc.text(`Página ${i} de ${pageCount}`, 180, footerY);
     }
   }
@@ -818,7 +818,7 @@ export const generateQuotationPDF = async (quotation: ManualQuotation) => {
     
     // Footer text
     const footerY = 285;
-    doc.text('www.cosolar.com.co', margin, footerY);
+    doc.text('www.condominio360.com.co', margin, footerY);
     doc.text(`Página ${i} de ${pageCount}`, 180, footerY);
     
     // Created by

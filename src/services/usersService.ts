@@ -466,7 +466,7 @@ export async function syncUserProfile(
         canViewReports: true,
         canManageProjects: false,
       },
-      organizationId: 'cosolar',
+      organizationId: 'condominio360',
       branch: '',
       isFirstLogin: true,
       passwordConfigured: true, // Ya configuró en Firebase Auth

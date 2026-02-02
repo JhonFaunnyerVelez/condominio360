@@ -38,7 +38,7 @@ export default function Users() {
 
   const loadUsers = async () => {
     try {
-      const data = await getUsers('cosolar');
+      const data = await getUsers('condominio360');
       setUsers(data);
     } catch (error) {
       console.error('Error al cargar usuarios:', error);
@@ -91,7 +91,7 @@ export default function Users() {
         const createData = data as CreateUserInput;
         await createUser(
           createData,
-          'cosolar',
+          'condominio360',
           currentUser?.uid || 'system',
           photoFile
         );

@@ -110,7 +110,7 @@ export default function CotizacionesPage() {
       await notifications.showSuccess('¡Cotización Actualizada!', `La cotización manual de "${formData.clientName}" ha sido actualizada exitosamente`);
       return idToUpdate;
     } else {
-      const newQuotationId = await createManualQuotation(formData, user.uid, userName, 'cosolar', userPhotoURL);
+      const newQuotationId = await createManualQuotation(formData, user.uid, userName, 'condominio360', userPhotoURL);
       await notifications.showSuccess('¡Cotización Creada!', `La cotización manual de "${formData.clientName}" ha sido creada exitosamente`);
       return newQuotationId;
     }

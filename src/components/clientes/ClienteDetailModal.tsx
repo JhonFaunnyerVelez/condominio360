@@ -72,7 +72,7 @@ export default function ClienteDetailModal({
 
     // Mensaje predefinido opcional (puedes personalizarlo)
     const message = encodeURIComponent(
-      `Hola ${cliente.nombre}, te contacto desde COSOLAR.`
+      `Hola ${cliente.nombre}, te contacto desde condominio360.`
     );
 
     // Abrir WhatsApp Web/App con el número y mensaje

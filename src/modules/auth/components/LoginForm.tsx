@@ -8,7 +8,7 @@ export default function LoginForm() {
   const { loading, error, handleLogin, clearError } = useLogin();
 
   const [formData, setFormData] = useState({
-    emailUsername: '', // Solo el username, sin @cosolar.com.co
+    emailUsername: '', // Solo el username, sin @condominio360.com.co
     password: '',
   });
 
@@ -25,8 +25,8 @@ export default function LoginForm() {
       return;
     }
 
-    // Construir el email completo con @cosolar.com.co
-    const fullEmail = `${formData.emailUsername.trim().toLowerCase()}@cosolar.com.co`;
+    // Construir el email completo con @condominio360.com.co
+    const fullEmail = `${formData.emailUsername.trim().toLowerCase()}@condominio360.com.co`;
 
     await handleLogin({
       email: fullEmail,
@@ -106,7 +106,7 @@ export default function LoginForm() {
                   flex items-center
                   whitespace-nowrap
                 ">
-                  @cosolar.com.co
+                  @condominio360.com.co
                 </div>
               </div>
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">

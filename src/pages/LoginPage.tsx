@@ -26,8 +26,8 @@ export default function LoginPage() {
     setError('');
     setLoading(true);
 
-    // Construir el email completo con @cosolar.com.co
-    const cleanEmail = `${emailUsername.trim().toLowerCase()}@cosolar.com.co`;
+    // Construir el email completo con @condominio360.com.co
+    const cleanEmail = `${emailUsername.trim().toLowerCase()}@condominio360.com.co`;
 
     try {
       // Intentar login
@@ -110,7 +110,7 @@ export default function LoginPage() {
       return;
     }
 
-    const cleanEmail = `${emailUsername.trim().toLowerCase()}@cosolar.com.co`;
+    const cleanEmail = `${emailUsername.trim().toLowerCase()}@condominio360.com.co`;
     
     try {
       setResetLoading(true);
@@ -200,7 +200,7 @@ export default function LoginPage() {
                 />
                 <div className="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none">
                   <span className="text-gray-500 dark:text-gray-400 font-medium text-sm">
-                    @cosolar.com.co
+                    @condominio360.com.co
                   </span>
                 </div>
               </div>

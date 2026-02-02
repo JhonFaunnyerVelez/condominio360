@@ -95,7 +95,7 @@ export default function ConfiguracionPage() {
                 Configuración
               </h1>
               <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">
-                Personaliza y configura tu portal COSOLAR
+                Personaliza y configura tu portal condominio360
               </p>
             </div>
           </div>

@@ -203,7 +203,7 @@ export default function BranchModal({ isOpen, onClose, onSave, branch, mode }: B
                   required
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  placeholder="Ej: sucursal@cosolar.com.co"
+                  placeholder="Ej: sucursal@condominio360.com.co"
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
                 />
               </div>

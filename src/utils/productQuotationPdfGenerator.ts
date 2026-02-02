@@ -58,13 +58,13 @@ export const generateProductQuotationPDF = async (quotation: ProductQuotation) =
   // Company Logo
   try {
     const logoImg = new Image();
-    logoImg.src = '/images/cosolar-logo.png';
+    logoImg.src = '/images/condominio360-logo.png';
     doc.addImage(logoImg, 'PNG', margin, 6, 80, 35);
   } catch (error) {
     doc.setTextColor(0, 0, 0);
     doc.setFontSize(28);
     doc.setFont('helvetica', 'bold');
-    doc.text('COSOLAR', margin, 22);
+    doc.text('condominio360', margin, 22);
   }
 
   // Quotation Info Box (right side)

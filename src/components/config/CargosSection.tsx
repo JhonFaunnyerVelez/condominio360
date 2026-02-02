@@ -35,7 +35,7 @@ export default function CargosSection() {
   const loadCargos = async () => {
     try {
       setLoading(true);
-      const data = await getCargos('cosolar');
+      const data = await getCargos('condominio360');
       setCargos(data);
     } catch (error) {
       console.error('Error al cargar cargos:', error);
@@ -75,11 +75,7 @@ export default function CargosSection() {
   const handleSaveCargo = async (data: CreateCargoInput | UpdateCargoInput) => {
     try {
       if (modalMode === 'create') {
-        await createCargo(
-          data as CreateCargoInput,
-          'cosolar',
-          user?.uid || 'system'
-        );
+        await createCargo(data as CreateCargoInput, 'condominio360', user?.uid || 'system');
         await notifications.showSuccess('¡Cargo Creado!', `El cargo "${data.nombre}" ha sido creado exitosamente`);
       } else if (selectedCargo) {
         await updateCargo(

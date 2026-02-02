@@ -59,8 +59,8 @@ export default function UserModal({ isOpen, onClose, onSave, user, mode }: UserM
     try {
       setLoadingData(true);
       const [sucursalesData, cargosData] = await Promise.all([
-        getBranches('cosolar'),
-        getCargos('cosolar'),
+        getBranches('condominio360'),
+        getCargos('condominio360'),
       ]);
       setSucursales(sucursalesData.filter(s => s.status === 'active'));
       setCargos(cargosData.filter(c => c.status === 'active'));

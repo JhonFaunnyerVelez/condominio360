@@ -60,7 +60,7 @@ export default function ProductQuotationViewModal({
     const phoneNumber = quotation.clientPhone.replace(/\s+/g, '').replace(/-/g, '').replace(/\(/g, '').replace(/\)/g, '');
     
     // Crear mensaje predeterminado
-    const message = encodeURIComponent(`Hola ${quotation.clientName}, te contacto desde COSOLAR sobre tu cotización #${quotation.id?.substring(0, 8).toUpperCase()}. ¿Podemos conversar sobre los detalles?`);
+    const message = encodeURIComponent(`Hola ${quotation.clientName}, te contacto desde condominio360 sobre tu cotización #${quotation.id?.substring(0, 8).toUpperCase()}. ¿Podemos conversar sobre los detalles?`);
     
     // Abrir WhatsApp Web
     const whatsappUrl = `https://wa.me/57${phoneNumber}?text=${message}`;

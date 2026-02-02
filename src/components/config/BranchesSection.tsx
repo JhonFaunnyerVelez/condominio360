@@ -36,7 +36,7 @@ export default function BranchesSection() {
   const loadBranches = async () => {
     try {
       setLoading(true);
-      const data = await getBranches('cosolar');
+      const data = await getBranches('condominio360');
       setBranches(data);
     } catch (error) {
       console.error('Error al cargar sucursales:', error);
@@ -79,7 +79,7 @@ export default function BranchesSection() {
       if (modalMode === 'create') {
         await createBranch(
           data as CreateBranchInput,
-          'cosolar',
+          'condominio360',
           user?.uid || 'system'
         );
         await notifications.showSuccess('¡Sucursal Creada!', `La sucursal "${data.name}" ha sido creada exitosamente`);

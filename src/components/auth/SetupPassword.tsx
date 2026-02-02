@@ -73,7 +73,7 @@ export default function SetupPassword({ userId, userEmail, onComplete }: SetupPa
             Configura tu Contraseña
           </h2>
           <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
-            Bienvenido a COSOLAR. Por favor, configura tu contraseña para continuar.
+            Bienvenido a condominio360. Por favor, configura tu contraseña para continuar.
           </p>
           <p className="mt-1 text-xs text-gray-500 dark:text-gray-500">
             {userEmail}

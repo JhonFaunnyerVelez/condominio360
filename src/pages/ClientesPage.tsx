@@ -73,7 +73,7 @@ export default function ClientesPage() {
     try {
       console.log('Iniciando carga de clientes...');
       setLoading(true);
-      const data = await obtenerClientes('cosolar');
+      const data = await obtenerClientes('condominio360');
       console.log('Clientes cargados:', data);
       setClientes(data);
     } catch (error) {
@@ -141,7 +141,7 @@ export default function ClientesPage() {
       if (modalMode === 'create') {
         await crearCliente(
           data as CreateClienteInput,
-          'cosolar',
+          'condominio360',
           currentUser?.uid || 'system'
         );
         await notifications.showSuccess('¡Cliente Creado!', `El cliente "${data.nombre} ${data.apellido}" ha sido creado exitosamente`);
